@@ -1,4 +1,5 @@
 scrape.log
+scrape.log.err
 finish.log
 run.log
 unmapped_subjects.txt

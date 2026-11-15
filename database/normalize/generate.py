@@ -186,10 +186,11 @@ CREATE TEMP TABLE _normalized(isbn13 varchar(20) PRIMARY KEY, category varchar(1
 INSERT INTO _normalized (isbn13, category) VALUES
     {values};
 
+-- Replace every link of the targeted books with the new one. The junk
+-- categories must go too, or the DELETE FROM category below hits the FK.
 DELETE FROM book_category bc
- WHERE bc.category_id IN (SELECT id FROM category WHERE name IN ({
-   ", ".join(sql_str(c) for c in CATEGORIES)}))
-   AND bc.book_id IN (SELECT b.id FROM book b JOIN _normalized n ON n.isbn13 = b.isbn13);
+ USING book b, _normalized n
+ WHERE bc.book_id = b.id AND b.isbn13 = n.isbn13;
 
 INSERT INTO book_category (book_id, category_id)
 SELECT b.id, c.id
