@@ -18,6 +18,18 @@ fine where they are. Total: **2401 of 6109** books.
 
 ## Pipeline
 
+No WSL needed: the scripts are plain Python 3 (stdlib only). On Windows, `run.ps1`
+runs the whole chain — scrape, generate V10, apply, verify:
+
+```powershell
+cd database\normalize
+powershell -ExecutionPolicy Bypass -File .\run.ps1 -Limit 20       # 20 books first
+powershell -ExecutionPolicy Bypass -File .\run.ps1 -Background     # full scrape, detached
+powershell -ExecutionPolicy Bypass -File .\run.ps1 -SkipScrape     # generate + apply + verify
+```
+
+The same steps by hand (any OS, `python` = `python3` on Linux/macOS):
+
 ```bash
 # 1. target list (needs lms-postgres-1 running)
 docker exec -i lms-postgres-1 psql -U lms -d lms -X -q -v ON_ERROR_STOP=1 -f - \

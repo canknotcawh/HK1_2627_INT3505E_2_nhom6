@@ -30,6 +30,11 @@ TARGETS = HERE / "targets.csv"
 OUT = HERE / "subjects.csv"
 FIELDS = ["gg_id", "isbn13", "status", "subject_l1", "subject_l2", "subjects", "http_status", "fetched_at"]
 
+# Subject names are not ASCII and the Windows console defaults to cp1252;
+# an unencodable print would kill a five-hour run.
+for _stream in (sys.stdout, sys.stderr):
+    _stream.reconfigure(encoding="utf-8", errors="replace")
+
 URL = "https://books.google.com/books/about/?id={}&hl=en"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
