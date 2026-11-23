@@ -26,6 +26,25 @@ const logPath = "/admin/book-preview-logs";
 const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" });
 const inputClass = "h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
+async function clipboardImageAsPng(file: File): Promise<File> {
+  if (file.type === "image/png") return file;
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.drawImage(bitmap, 0, 0);
+    const png = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!png) throw new Error("PNG encoding failed");
+    return new File([png], "clipboard.png", { type: "image/png" });
+  } finally {
+    bitmap.close();
+  }
+}
+
 function LogTable({ logs, label }: { logs: PreviewLog[]; label: string }) {
   return (
     <div className="overflow-x-auto">
@@ -140,9 +159,35 @@ export default function PreviewLogsPage() {
   const [listError, setListError] = useState("");
   const [fingerprint, setFingerprint] = useState("");
   const [image, setImage] = useState<File>();
+  const [imageError, setImageError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageSelection = useRef(0);
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [match, setMatch] = useState<{ log: PreviewLog; uploadedImage?: File }>();
+
+  useEffect(() => {
+    let active = true;
+    function pasteImage(event: ClipboardEvent) {
+      const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith("image/"));
+      if (!file) return;
+      event.preventDefault();
+      const selection = ++imageSelection.current;
+      setImage(undefined);
+      setImageError("");
+      void clipboardImageAsPng(file).then(png => {
+        if (active && imageSelection.current === selection) setImage(png);
+      }).catch(() => {
+        if (active && imageSelection.current === selection) setImageError("Không đọc được ảnh đã dán.");
+      });
+    }
+
+    window.addEventListener("paste", pasteImage);
+    return () => {
+      active = false;
+      window.removeEventListener("paste", pasteImage);
+    };
+  }, []);
 
   useEffect(() => {
     const request = new AbortController();
@@ -213,14 +258,31 @@ export default function PreviewLogsPage() {
             </div>
           </form>
           <form className="grid min-w-0 gap-2" onSubmit={event => void lookup(event, "image")}>
-            <label htmlFor="preview-image" className="text-sm font-medium">Ảnh PNG</label>
-            <div className="flex flex-wrap gap-2">
-              <input id="preview-image" type="file" accept=".png,image/png" className={`${inputClass} py-2 file:mr-2 file:font-medium`}
-                onChange={event => setImage(event.target.files?.[0])} />
+            <span id="preview-image-label" className="text-sm font-medium">Ảnh PNG</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={fileInputRef} aria-labelledby="preview-image-label" type="file" accept=".png,image/png" hidden
+                onChange={event => {
+                  const selected = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (!selected) return;
+                  imageSelection.current++;
+                  setImage(selected);
+                  setImageError("");
+                }} />
+              <div className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-input bg-background px-2 py-1 text-sm">
+                <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                  Choose File
+                </Button>
+                <span className="whitespace-nowrap text-muted-foreground" title="Ctrl+V">or Paste Image</span>
+                <span className="min-w-0 max-w-full truncate" title={image?.name} aria-live="polite">
+                  {image?.name ?? "Chưa chọn ảnh"}
+                </span>
+              </div>
               <Button type="submit" variant="outline" className="h-10 px-3" disabled={lookingUp || !image}>
                 <FileImage aria-hidden="true" /> Tra từ ảnh
               </Button>
             </div>
+            {imageError && <p className="text-sm text-destructive" role="alert">{imageError}</p>}
           </form>
         </div>
         {lookingUp && <p className="px-5 pb-4 text-sm text-muted-foreground" role="status">Đang tra cứu…</p>}
