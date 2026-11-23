@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ChevronLeft, ChevronRight, FileImage, RefreshCw, Search } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -14,6 +14,7 @@ type PreviewLog = {
   readerName: string | null;
   createdAt: string;
   expiresAt: string;
+  pageNumbers?: number[];
 };
 
 type LogPage = {
@@ -61,6 +62,76 @@ function LogTable({ logs, label }: { logs: PreviewLog[]; label: string }) {
   );
 }
 
+function ComparisonImage({ image, label }: { image: Blob; label: string }) {
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const element = imageRef.current;
+    if (!element) return;
+    const url = URL.createObjectURL(image);
+    element.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
+
+  return <img ref={imageRef} alt={label} className="block max-h-[70vh] w-full object-contain object-top" />;
+}
+
+function PageComparison({ log, uploadedImage }: { log: PreviewLog; uploadedImage: File }) {
+  const pages = log.pageNumbers ?? [];
+  const [pageNumber, setPageNumber] = useState<number | undefined>(pages[0]);
+  const [original, setOriginal] = useState<{ pageNumber: number; image?: Blob }>();
+  const currentOriginal = original?.pageNumber === pageNumber ? original : undefined;
+
+  useEffect(() => {
+    if (pageNumber === undefined) return;
+    const request = new AbortController();
+    apiClient.get<Blob>(`${logPath}/original-page`, {
+      params: { fingerprint: log.fingerprint, pageNumber },
+      responseType: "blob", signal: request.signal,
+    }).then(({ data }) => {
+      if (!request.signal.aborted) setOriginal({ pageNumber, image: data });
+    }).catch(() => {
+      if (!request.signal.aborted) setOriginal({ pageNumber });
+    });
+    return () => request.abort();
+  }, [log.fingerprint, pageNumber]);
+
+  return (
+    <div className="grid gap-4 border-t border-border p-4 sm:p-5">
+      {pageNumber === undefined ? (
+        <p className="text-sm text-muted-foreground">Ảnh tải lên chưa xác định được số trang.</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm font-semibold">Trang ở {pageNumber}</p>
+          {pages.length > 1 && (
+            <select aria-label="Chọn trang đối chứng" value={pageNumber} className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+              onChange={event => { setOriginal(undefined); setPageNumber(Number(event.target.value)); }}>
+              {pages.map(number => <option key={number} value={number}>Trang {number}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+      {pageNumber !== undefined && <h2 className="text-sm font-semibold">Đối chứng</h2>}
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <figure className="grid min-w-0 gap-2">
+          <figcaption className="text-sm font-medium">Ảnh tải lên</figcaption>
+          <ComparisonImage image={uploadedImage} label="Ảnh tải lên" />
+        </figure>
+        {pageNumber !== undefined && (
+          <figure className="grid min-w-0 gap-2">
+            <figcaption className="text-sm font-medium">Ảnh gốc</figcaption>
+            {currentOriginal?.image
+              ? <ComparisonImage image={currentOriginal.image} label={`Ảnh gốc trang ${pageNumber}`} />
+              : currentOriginal
+                ? <p className="text-sm text-destructive" role="alert">Không tải được ảnh gốc của trang này.</p>
+                : <p className="text-sm text-muted-foreground" role="status">Đang tải ảnh gốc…</p>}
+          </figure>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function PreviewLogsPage() {
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
@@ -71,7 +142,7 @@ export default function PreviewLogsPage() {
   const [image, setImage] = useState<File>();
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState("");
-  const [match, setMatch] = useState<PreviewLog>();
+  const [match, setMatch] = useState<{ log: PreviewLog; uploadedImage?: File }>();
 
   useEffect(() => {
     const request = new AbortController();
@@ -110,7 +181,7 @@ export default function PreviewLogsPage() {
       const { data } = kind === "code"
         ? await apiClient.get<PreviewLog>(`${logPath}/lookup`, { params: { fingerprint: code } })
         : await apiClient.post<PreviewLog>(`${logPath}/lookup-image`, image, { headers: { "Content-Type": "image/png" } });
-      setMatch(data);
+      setMatch({ log: data, uploadedImage: kind === "image" ? image : undefined });
     } catch (error) {
       setLookupError(actionErrorMessage(error, "Tra cứu thất bại. Vui lòng thử lại."));
     } finally {
@@ -156,8 +227,8 @@ export default function PreviewLogsPage() {
         {lookupError && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{lookupError}</p>}
         {match && (
           <>
-            <h2 className="px-5 pb-3 text-sm font-semibold" role="status">Tìm thấy phiên đọc thử</h2>
-            <LogTable logs={[match]} label="Kết quả tra cứu" />
+            <LogTable logs={[match.log]} label="Kết quả tra cứu" />
+            {match.uploadedImage && <PageComparison log={match.log} uploadedImage={match.uploadedImage} />}
           </>
         )}
       </section>

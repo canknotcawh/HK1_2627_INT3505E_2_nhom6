@@ -1,7 +1,8 @@
 # Khôi phục mã phiên từ ảnh chụp bản đọc thử
 
 Backend lặp lại cùng một QR trên nhiều vùng của mỗi trang với độ trong suốt 99%.
-QR chỉ mang mã tra cứu. Backend lấy 12 ký tự hex đầu của SHA-256 trên chuỗi UTF-8
+QR mang mã tra cứu và số trang trong bản đọc thử, ví dụ `LMS:B8BF0613A605:27`.
+Backend lấy 12 ký tự hex đầu của SHA-256 trên chuỗi UTF-8
 `lms-preview-v1|userId|bookId|sessionNonce`. Repo hiện quản lý bản đọc thử theo sách,
 nên dùng `bookId`. Với khách, `userId` trong chuỗi là `null`. `sessionNonce` là giá trị
 ngẫu nhiên riêng cho mỗi lần mở phiên. PostgreSQL dùng mã tra cứu làm khóa chính.
@@ -13,11 +14,14 @@ Từ thư mục gốc của repo, dùng Python 3.10 trở lên để cài thư v
 ```powershell
 python -m pip install numpy opencv-python-headless
 python dev/preview-watermark/decode.py "C:/duong-dan/anh-chup.png"
+python dev/preview-watermark/decode.py "C:/duong-dan/anh-chup.png" --show-page
 ```
 
 Script in ra mã 12 ký tự khi đọc được đúng một mã. Dán kết quả vào ô **Mã phiên**
 trong **Nhật ký đọc thử** (`/admin/logs`) để xem sách, thời điểm mở phiên và tài khoản
-nếu người đọc đã đăng nhập. Trang tra cứu yêu cầu quyền admin.
+nếu người đọc đã đăng nhập. Dùng `--show-page` để in thêm số trang nếu ảnh mang QR mới.
+Admin cũng thấy số trang khi tra trực tiếp từ ảnh. Đây là số trang trong bản đọc thử PDF,
+tính từ 1. Trang tra cứu yêu cầu quyền admin.
 
 ## Các bước xử lý ảnh
 
@@ -26,9 +30,10 @@ nếu người đọc đã đăng nhập. Trang tra cứu yêu cầu quyền adm
 2. Tính `B - R` cho từng pixel. Giá trị dương thành màu đen, phần còn lại
    thành màu trắng. Mặt nạ này làm nổi các ô QR vốn chỉ khác nhẹ về màu.
 3. Thêm viền trắng và dùng `QRCodeDetector.detectAndDecodeMulti` để đọc các QR.
-   Nếu chưa đọc được mã LMS, thử lại sau khi phóng mặt nạ lên 2× bằng nội suy lân cận gần nhất.
-4. Chỉ giữ payload có dạng `LMS:` theo sau bởi 12 ký tự hex. Gộp các bản sao của cùng
-   một mã. Nếu đọc được nhiều mã khác nhau, script báo lỗi và trả mã thoát `2`.
+   Nếu chưa đọc được mã LMS, thử bộ đọc một QR rồi thử lại trên mặt nạ phóng 2×.
+4. Giữ payload có dạng `LMS:` theo sau bởi 12 ký tự hex và số trang nếu có.
+   Gộp các bản sao của cùng mã phiên và sắp xếp số trang đọc được. Nếu nhận ra nhiều
+   mã phiên khác nhau, script báo lỗi và trả mã thoát `2`.
 
 Ưu tiên ảnh chụp PNG còn màu. Ảnh cắt cần giữ đủ ô QR để bộ đọc nhận diện và sửa lỗi.
 Chuyển sang ảnh xám, nén mạnh hoặc thu nhỏ quá mức có thể làm mất tín hiệu.

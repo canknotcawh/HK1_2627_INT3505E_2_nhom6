@@ -37,4 +37,10 @@ public class AdminBookPreviewController {
     public ResponseEntity<BookPreviewLogResponse> lookupImage(InputStream png) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(previews.lookupImage(png));
     }
+
+    @GetMapping(value = "/original-page", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> originalPage(@RequestParam String fingerprint, @RequestParam int pageNumber) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                .body(previews.originalPage(fingerprint, pageNumber));
+    }
 }

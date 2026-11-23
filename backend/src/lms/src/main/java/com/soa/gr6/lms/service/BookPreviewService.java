@@ -19,4 +19,6 @@ public interface BookPreviewService {
     BookPreviewLogResponse lookup(String fingerprint);
 
     BookPreviewLogResponse lookupImage(InputStream png);
+
+    byte[] originalPage(String fingerprint, int pageNumber);
 }

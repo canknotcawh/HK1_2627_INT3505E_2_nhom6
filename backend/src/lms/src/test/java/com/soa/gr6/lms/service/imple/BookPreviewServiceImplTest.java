@@ -90,11 +90,41 @@ class BookPreviewServiceImplTest {
         assertThat(byCode.bookId()).isEqualTo(bookId);
         assertThat(byCode.userId()).isEqualTo(userId);
         assertThat(byCode.readerName()).isEqualTo("Nguyễn An");
+        assertThat(byCode.pageNumbers()).isEmpty();
         for (int page = 1; page <= reader.pageCount(); page++) {
             byte[] png = service.page(bookId, page, reader.token());
-            assertThat(ImageIO.read(new ByteArrayInputStream(png)).getHeight()).isBetween(1599, 1600);
-            assertThat(service.lookupImage(new ByteArrayInputStream(png))).isEqualTo(byCode);
+            var image = ImageIO.read(new ByteArrayInputStream(png));
+            assertThat(image.getHeight()).isBetween(1633, 1634);
+            int[] footer = image.getRGB(0, image.getHeight() - 30, image.getWidth(), 30, null, 0, image.getWidth());
+            assertThat(footer).contains(Color.WHITE.getRGB(), 0xffa3a3a3);
+            var byImage = service.lookupImage(new ByteArrayInputStream(png));
+            assertThat(byImage).usingRecursiveComparison().ignoringFields("pageNumbers").isEqualTo(byCode);
+            assertThat(byImage.pageNumbers()).containsExactly(page);
         }
+
+        var first = markedPage(readerLog.getFingerprint(), 1);
+        var second = markedPage(readerLog.getFingerprint(), 2);
+        assertThat(service.lookupImage(combinePages(second, first)).pageNumbers()).containsExactly(1, 2);
+        assertThat(service.lookupImage(combinePages(markedPage(readerLog.getFingerprint(), null),
+                markedPage(readerLog.getFingerprint(), null)))).isEqualTo(byCode);
+        var outOfRangeImage = combinePages(first, markedPage(readerLog.getFingerprint(), 3));
+        assertError(() -> service.lookupImage(outOfRangeImage), ErrorCode.PREVIEW_IMAGE_INVALID);
+    }
+
+    @Test
+    void rendersTheUnmarkedOriginalPageForAnExpiredReadingSession() throws IOException {
+        writePreview();
+        Instant now = Instant.now();
+        var session = new BookPreviewSession("a".repeat(12), "0".repeat(64), book, null,
+                2, now.minusSeconds(240), now.minusSeconds(60));
+        when(sessions.findByFingerprintAndCreatedAtGreaterThanEqual(eq(session.getFingerprint()), any()))
+                .thenReturn(Optional.of(session));
+
+        var original = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 2)));
+        assertThat(original.getHeight()).isBetween(1599, 1600);
+        assertThat(BookPreviewQrMarks.read(original)).isEmpty();
+        assertError(() -> service.originalPage(session.getFingerprint(), 3), ErrorCode.PREVIEW_PAGE_NOT_FOUND);
+        assertError(() -> service.originalPage("b".repeat(12), 1), ErrorCode.PREVIEW_SESSION_NOT_FOUND);
     }
 
     @Test
@@ -128,18 +158,28 @@ class BookPreviewServiceImplTest {
         var screenshotCrop = screenshot.getSubimage(65, 100, 360, 390);
         var screenshotPng = new ByteArrayOutputStream();
         ImageIO.write(screenshotCrop, "png", screenshotPng);
-        assertThat(service.lookupImage(new ByteArrayInputStream(screenshotPng.toByteArray())).fingerprint())
-                .isEqualTo(session.getFingerprint());
+        var traced = service.lookupImage(new ByteArrayInputStream(screenshotPng.toByteArray()));
+        assertThat(traced.fingerprint()).isEqualTo(session.getFingerprint());
+        assertThat(traced.pageNumbers()).containsExactly(1);
     }
 
     @Test
     void rejectsAnImageContainingTwoDifferentSessionCodes() throws IOException {
-        var first = new BufferedImage(360, 360, BufferedImage.TYPE_INT_RGB);
-        var second = new BufferedImage(360, 360, BufferedImage.TYPE_INT_RGB);
-        BookPreviewQrMarks.draw(first, "123abc123abc");
-        BookPreviewQrMarks.draw(second, "987fed987fed");
+        var first = markedPage("123abc123abc", 1);
+        var second = markedPage("987fed987fed", 2);
 
-        var combined = new BufferedImage(720, 360, BufferedImage.TYPE_INT_RGB);
+        var mixedImage = combinePages(first, second);
+        assertError(() -> service.lookupImage(mixedImage), ErrorCode.PREVIEW_IMAGE_AMBIGUOUS);
+    }
+
+    private static BufferedImage markedPage(String fingerprint, Integer page) throws IOException {
+        var image = new BufferedImage(360, 360, BufferedImage.TYPE_INT_RGB);
+        BookPreviewQrMarks.draw(image, fingerprint, page);
+        return image;
+    }
+
+    private static ByteArrayInputStream combinePages(BufferedImage first, BufferedImage second) throws IOException {
+        var combined = new BufferedImage(first.getWidth() + second.getWidth(), first.getHeight(), BufferedImage.TYPE_INT_RGB);
         var graphics = combined.createGraphics();
         graphics.drawImage(first, 0, 0, null);
         graphics.drawImage(second, first.getWidth(), 0, null);
@@ -147,8 +187,7 @@ class BookPreviewServiceImplTest {
         var png = new ByteArrayOutputStream();
         ImageIO.write(combined, "png", png);
 
-        assertError(() -> service.lookupImage(new ByteArrayInputStream(png.toByteArray())),
-                ErrorCode.PREVIEW_IMAGE_AMBIGUOUS);
+        return new ByteArrayInputStream(png.toByteArray());
     }
 
     @Test

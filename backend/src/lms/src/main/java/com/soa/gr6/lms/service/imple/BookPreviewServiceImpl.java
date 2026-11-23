@@ -38,6 +38,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -105,21 +106,30 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         BookPreviewSession session = sessions.findByTokenHashAndBookId(hash(HEX.parseHex(token)), bookId)
                 .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN));
         requireUnexpired(session);
-        if (pageNumber < 1 || pageNumber > session.getPageCount()) {
-            throw new ApiException(ErrorCode.PREVIEW_PAGE_NOT_FOUND);
-        }
+        requirePageNumber(session, pageNumber);
         requireActiveBook(bookId);
-        byte[] png;
+        byte[] png = renderPage(bookId, pageNumber, session.getFingerprint());
+        requireUnexpired(session);
+        return png;
+    }
+
+    @Override
+    public byte[] originalPage(String fingerprint, int pageNumber) {
+        var session = requireLogSession(fingerprint);
+        requirePageNumber(session, pageNumber);
+        return renderPage(session.getBookId(), pageNumber, null);
+    }
+
+    private byte[] renderPage(UUID bookId, int pageNumber, String fingerprint) {
         try (PDDocument pdf = openPdf(bookId)) {
             if (pageNumber > pdf.getNumberOfPages()) {
                 throw new ApiException(ErrorCode.PREVIEW_PAGE_NOT_FOUND);
             }
-            png = BookPreviewImages.render(pdf, pageNumber - 1, session.getFingerprint());
+            return fingerprint == null ? BookPreviewImages.renderOriginal(pdf, pageNumber - 1)
+                    : BookPreviewImages.render(pdf, pageNumber - 1, fingerprint);
         } catch (IOException | IllegalArgumentException error) {
             throw unreadablePdf(bookId, error);
         }
-        requireUnexpired(session);
-        return png;
     }
 
     @Override
@@ -134,25 +144,37 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         if (!userIds.isEmpty()) {
             users.findAllById(userIds).forEach(user -> readerNames.put(user.getId(), user.getFullName()));
         }
-        return logPage.map(session -> toLog(session, readerNames.get(session.getUserId())));
+        return logPage.map(session -> toLog(session, readerNames.get(session.getUserId()), List.of()));
     }
 
     @Override
     public BookPreviewLogResponse lookup(String fingerprint) {
+        return lookup(fingerprint, List.of());
+    }
+
+    private BookPreviewLogResponse lookup(String fingerprint, List<Integer> pageNumbers) {
+        var session = requireLogSession(fingerprint);
+        if (pageNumbers.stream().anyMatch(page -> page > session.getPageCount())) {
+            throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
+        }
+        String readerName = session.getUserId() == null ? null
+                : users.findById(session.getUserId()).map(User::getFullName).orElse(null);
+        return toLog(session, readerName, pageNumbers);
+    }
+
+    private BookPreviewSession requireLogSession(String fingerprint) {
         String code = fingerprint.strip().toLowerCase(Locale.ROOT);
         if (!FINGERPRINT.matcher(code).matches()) {
             throw new ApiException(ErrorCode.PREVIEW_CODE_INVALID);
         }
-        var session = sessions.findByFingerprintAndCreatedAtGreaterThanEqual(code, retentionCutoff())
+        return sessions.findByFingerprintAndCreatedAtGreaterThanEqual(code, retentionCutoff())
                 .orElseThrow(() -> new ApiException(ErrorCode.PREVIEW_SESSION_NOT_FOUND));
-        String readerName = session.getUserId() == null ? null
-                : users.findById(session.getUserId()).map(User::getFullName).orElse(null);
-        return toLog(session, readerName);
     }
 
     @Override
     public BookPreviewLogResponse lookupImage(InputStream png) {
-        return lookup(BookPreviewImages.readFingerprint(png));
+        var trace = BookPreviewImages.readTrace(png);
+        return lookup(trace.fingerprint(), trace.pageNumbers());
     }
 
     @Scheduled(cron = "0 30 3 * * *", zone = "Asia/Ho_Chi_Minh")
@@ -197,13 +219,19 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         }
     }
 
+    private static void requirePageNumber(BookPreviewSession session, int pageNumber) {
+        if (pageNumber < 1 || pageNumber > session.getPageCount()) {
+            throw new ApiException(ErrorCode.PREVIEW_PAGE_NOT_FOUND);
+        }
+    }
+
     private static Instant retentionCutoff() {
         return Instant.now().minus(LOG_RETENTION_DAYS, ChronoUnit.DAYS);
     }
 
-    private static BookPreviewLogResponse toLog(BookPreviewSession session, String readerName) {
+    private static BookPreviewLogResponse toLog(BookPreviewSession session, String readerName, List<Integer> pageNumbers) {
         return new BookPreviewLogResponse(session.getFingerprint(), session.getBookId(), session.getBookTitle(),
-                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt());
+                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers);
     }
 
     private static byte[] randomBytes(int length) {

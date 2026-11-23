@@ -19,20 +19,25 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class BookPreviewQrMarks {
     private static final String PREFIX = "LMS:";
-    private static final Pattern PAYLOAD = Pattern.compile("LMS:[0-9A-F]{12}");
+    private static final Pattern PAYLOAD = Pattern.compile("LMS:([0-9A-F]{12})(?::([1-9][0-9]{0,9}))?");
     private static final int OPACITY_PERCENT = 1;
 
     private BookPreviewQrMarks() {
     }
 
-    static void draw(BufferedImage image, String fingerprint) throws IOException {
+    static void draw(BufferedImage image, String fingerprint, Integer pageNumber) throws IOException {
+        String payload = PREFIX + fingerprint.toUpperCase(Locale.ROOT);
+        if (pageNumber != null) {
+            payload += ":" + pageNumber;
+        }
         BitMatrix matrix;
         try {
-            matrix = new QRCodeWriter().encode(PREFIX + fingerprint.toUpperCase(Locale.ROOT),
+            matrix = new QRCodeWriter().encode(payload,
                     BarcodeFormat.QR_CODE, 1, 1, Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
         } catch (WriterException error) {
             throw new IOException("Unable to encode the preview session mark", error);
@@ -73,7 +78,7 @@ final class BookPreviewQrMarks {
         return ((100 - OPACITY_PERCENT) * channel + OPACITY_PERCENT * tint + 50) / 100;
     }
 
-    static List<String> read(BufferedImage image) {
+    static List<Mark> read(BufferedImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
@@ -87,12 +92,18 @@ final class BookPreviewQrMarks {
         try {
             return Arrays.stream(new QRCodeMultiReader().decodeMultiple(bitmap))
                     .map(Result::getText)
-                    .filter(code -> PAYLOAD.matcher(code).matches())
-                    .map(code -> code.substring(PREFIX.length()).toLowerCase(Locale.ROOT))
+                    .map(PAYLOAD::matcher)
+                    .filter(Matcher::matches)
+                    .map(match -> new Mark(match.group(1).toLowerCase(Locale.ROOT),
+                            match.group(2) == null ? 0 : Long.parseLong(match.group(2))))
+                    .filter(mark -> mark.pageNumber() <= Integer.MAX_VALUE)
                     .distinct()
                     .toList();
         } catch (NotFoundException absent) {
             return List.of();
         }
+    }
+
+    record Mark(String fingerprint, long pageNumber) {
     }
 }

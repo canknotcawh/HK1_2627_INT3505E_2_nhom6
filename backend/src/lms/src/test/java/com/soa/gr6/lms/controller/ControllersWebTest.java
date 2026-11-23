@@ -167,10 +167,14 @@ class ControllersWebTest {
     @Test
     void adminTraceEndpointsAcceptCodesAndRawPngAndReturnTheSameLogShape() throws Exception {
         var log = new BookPreviewLogResponse("a".repeat(12), bookId, "Preview book", UUID.randomUUID(),
-                "Nguyễn An", Instant.now(), Instant.now());
+                "Nguyễn An", Instant.now(), Instant.now(), List.of());
+        var imageMatch = new BookPreviewLogResponse(log.fingerprint(), log.bookId(), log.bookTitle(), log.userId(),
+                log.readerName(), log.createdAt(), log.expiresAt(), List.of(27));
         when(previewService.logs(0)).thenReturn(paged(log));
         when(previewService.lookup(log.fingerprint())).thenReturn(log);
-        when(previewService.lookupImage(any())).thenReturn(log);
+        when(previewService.lookupImage(any())).thenReturn(imageMatch);
+        byte[] original = {1, 2, 3};
+        when(previewService.originalPage(log.fingerprint(), 27)).thenReturn(original);
         var base = "/api/v1/admin/book-preview-logs";
 
         mvc.perform(get(base)).andExpect(status().isOk()).andExpect(jsonPath("$.page.size").value(20))
@@ -181,7 +185,11 @@ class ControllersWebTest {
                 .andExpect(jsonPath("$.readerName").value(log.readerName()));
         mvc.perform(post(base + "/lookup-image").contentType(MediaType.IMAGE_PNG).content(new byte[]{1, 2, 3}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bookId").value(bookId.toString()))
-                .andExpect(jsonPath("$.readerName").value(log.readerName()));
+                .andExpect(jsonPath("$.readerName").value(log.readerName()))
+                .andExpect(jsonPath("$.pageNumbers[0]").value(27));
+        mvc.perform(get(base + "/original-page").param("fingerprint", log.fingerprint()).param("pageNumber", "27"))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(content().bytes(original));
     }
 
     @Test

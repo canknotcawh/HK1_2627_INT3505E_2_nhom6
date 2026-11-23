@@ -10,16 +10,21 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
 final class BookPreviewImages {
     private static final int PREVIEW_EDGE = 1600;
+    private static final int FOOTER_HEIGHT = 34;
     private static final int MAX_UPLOAD_BYTES = 10_000_000;
     private static final int MAX_UPLOAD_PIXELS = 12_000_000;
     private static final int MIN_DECODE_PIXELS = 200 * 200;
@@ -35,6 +40,20 @@ final class BookPreviewImages {
     }
 
     static byte[] render(PDDocument pdf, int pageIndex, String fingerprint) throws IOException {
+        BufferedImage image = renderPage(pdf, pageIndex);
+        if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
+            throw new IOException("PDF page is too small for its fingerprint");
+        }
+        int pageNumber = pageIndex + 1;
+        BookPreviewQrMarks.draw(image, fingerprint, pageNumber);
+        return toPng(addSessionFooter(image, fingerprint));
+    }
+
+    static byte[] renderOriginal(PDDocument pdf, int pageIndex) throws IOException {
+        return toPng(renderPage(pdf, pageIndex));
+    }
+
+    private static BufferedImage renderPage(PDDocument pdf, int pageIndex) throws IOException {
         PDRectangle crop = pdf.getPage(pageIndex).getCropBox();
         float shortest = Math.min(crop.getWidth(), crop.getHeight());
         float longest = Math.max(crop.getWidth(), crop.getHeight());
@@ -43,14 +62,35 @@ final class BookPreviewImages {
         }
         PDFRenderer renderer = new PDFRenderer(pdf);
         renderer.setSubsamplingAllowed(true);
-        BufferedImage image = renderer.renderImage(pageIndex, PREVIEW_EDGE / longest, ImageType.RGB);
-        if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
-            throw new IOException("PDF page is too small for its fingerprint");
-        }
-        BookPreviewQrMarks.draw(image, fingerprint);
+        return renderer.renderImage(pageIndex, PREVIEW_EDGE / longest, ImageType.RGB);
+    }
+
+    private static byte[] toPng(BufferedImage image) throws IOException {
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(image, "png", png);
         return png.toByteArray();
+    }
+
+    private static BufferedImage addSessionFooter(BufferedImage page, String text) {
+        int width = page.getWidth();
+        int height = page.getHeight();
+        var image = new BufferedImage(width, height + FOOTER_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        var graphics = image.createGraphics();
+        try {
+            graphics.drawImage(page, 0, 0, null);
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, height, width, FOOTER_HEIGHT);
+            graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            graphics.setFont(new Font(Font.MONOSPACED, Font.PLAIN, Math.min(18, width / text.length())));
+            graphics.setColor(new Color(0xA3A3A3));
+            var metrics = graphics.getFontMetrics();
+            int x = (width - metrics.stringWidth(text)) / 2;
+            int y = height + (FOOTER_HEIGHT - metrics.getHeight()) / 2 + metrics.getAscent();
+            graphics.drawString(text, x, y);
+        } finally {
+            graphics.dispose();
+        }
+        return image;
     }
 
     private static int[][] patterns() {
@@ -64,7 +104,7 @@ final class BookPreviewImages {
         return patterns;
     }
 
-    static String readFingerprint(InputStream png) {
+    static Trace readTrace(InputStream png) {
         try {
             byte[] bytes = png.readNBytes(MAX_UPLOAD_BYTES + 1);
             if (bytes.length > MAX_UPLOAD_BYTES) {
@@ -86,12 +126,15 @@ final class BookPreviewImages {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_TOO_LARGE);
                     }
                     BufferedImage image = reader.read(0);
-                    var codes = BookPreviewQrMarks.read(image);
+                    var marks = BookPreviewQrMarks.read(image);
+                    var codes = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
                     if (codes.size() > 1) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_AMBIGUOUS);
                     }
                     if (!codes.isEmpty()) {
-                        return codes.getFirst();
+                        var pageNumbers = marks.stream().filter(mark -> mark.pageNumber() > 0)
+                                .map(mark -> (int) mark.pageNumber()).distinct().sorted().toList();
+                        return new Trace(codes.getFirst(), pageNumbers);
                     }
                     if (pixels < MIN_DECODE_PIXELS) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
@@ -100,7 +143,7 @@ final class BookPreviewImages {
                     if (mark.confidence() < MIN_CONFIDENCE) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
                     }
-                    return mark.code();
+                    return new Trace(mark.code(), List.of());
                 } finally {
                     reader.dispose();
                 }
@@ -108,6 +151,9 @@ final class BookPreviewImages {
         } catch (IOException | IllegalArgumentException error) {
             throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
         }
+    }
+
+    record Trace(String fingerprint, List<Integer> pageNumbers) {
     }
 
     private record Mark(String code, double confidence) {
