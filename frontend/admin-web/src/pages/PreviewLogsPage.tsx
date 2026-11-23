@@ -26,7 +26,7 @@ const logPath = "/admin/book-preview-logs";
 const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" });
 const inputClass = "h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
-async function clipboardImageAsPng(file: File): Promise<File> {
+async function imageAsPng(file: File): Promise<Blob> {
   if (file.type === "image/png") return file;
 
   const bitmap = await createImageBitmap(file);
@@ -39,7 +39,7 @@ async function clipboardImageAsPng(file: File): Promise<File> {
     context.drawImage(bitmap, 0, 0);
     const png = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
     if (!png) throw new Error("PNG encoding failed");
-    return new File([png], "clipboard.png", { type: "image/png" });
+    return png;
   } finally {
     bitmap.close();
   }
@@ -159,34 +159,21 @@ export default function PreviewLogsPage() {
   const [listError, setListError] = useState("");
   const [fingerprint, setFingerprint] = useState("");
   const [image, setImage] = useState<File>();
-  const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageSelection = useRef(0);
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [match, setMatch] = useState<{ log: PreviewLog; uploadedImage?: File }>();
 
   useEffect(() => {
-    let active = true;
     function pasteImage(event: ClipboardEvent) {
       const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith("image/"));
       if (!file) return;
       event.preventDefault();
-      const selection = ++imageSelection.current;
-      setImage(undefined);
-      setImageError("");
-      void clipboardImageAsPng(file).then(png => {
-        if (active && imageSelection.current === selection) setImage(png);
-      }).catch(() => {
-        if (active && imageSelection.current === selection) setImageError("Không đọc được ảnh đã dán.");
-      });
+      setImage(file);
     }
 
     window.addEventListener("paste", pasteImage);
-    return () => {
-      active = false;
-      window.removeEventListener("paste", pasteImage);
-    };
+    return () => window.removeEventListener("paste", pasteImage);
   }, []);
 
   useEffect(() => {
@@ -223,9 +210,14 @@ export default function PreviewLogsPage() {
 
     setLookingUp(true);
     try {
-      const { data } = kind === "code"
-        ? await apiClient.get<PreviewLog>(`${logPath}/lookup`, { params: { fingerprint: code } })
-        : await apiClient.post<PreviewLog>(`${logPath}/lookup-image`, image, { headers: { "Content-Type": "image/png" } });
+      const png = kind === "image" && image ? await imageAsPng(image).catch(() => null) : undefined;
+      if (png === null) {
+        setLookupError("Không đọc được ảnh này. Hãy kiểm tra tệp hoặc thử ảnh PNG, JPG hay WebP.");
+        return;
+      }
+      const { data } = png
+        ? await apiClient.post<PreviewLog>(`${logPath}/lookup-image`, png, { headers: { "Content-Type": "image/png" } })
+        : await apiClient.get<PreviewLog>(`${logPath}/lookup`, { params: { fingerprint: code } });
       setMatch({ log: data, uploadedImage: kind === "image" ? image : undefined });
     } catch (error) {
       setLookupError(actionErrorMessage(error, "Tra cứu thất bại. Vui lòng thử lại."));
@@ -244,7 +236,7 @@ export default function PreviewLogsPage() {
       <section className="overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="preview-lookup-heading">
         <div className="border-b border-border p-4 sm:p-5">
           <h1 id="preview-lookup-heading" className="text-xl font-semibold tracking-tight">Nhật ký đọc thử</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Tra cứu bằng mã phiên hoặc ảnh chụp màn hình PNG có chứa dấu nhận diện trên trang.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Tra cứu bằng mã phiên hoặc ảnh có dấu nhận diện. Hỗ trợ PNG, JPG, WebP và các định dạng ảnh mà trình duyệt đọc được.</p>
         </div>
         <div className="grid gap-5 p-4 sm:p-5 xl:grid-cols-2">
           <form className="grid min-w-0 gap-2" onSubmit={event => void lookup(event, "code")}>
@@ -258,16 +250,13 @@ export default function PreviewLogsPage() {
             </div>
           </form>
           <form className="grid min-w-0 gap-2" onSubmit={event => void lookup(event, "image")}>
-            <span id="preview-image-label" className="text-sm font-medium">Ảnh PNG</span>
+            <span id="preview-image-label" className="text-sm font-medium">Ảnh tra cứu</span>
             <div className="flex flex-wrap items-center gap-2">
-              <input ref={fileInputRef} aria-labelledby="preview-image-label" type="file" accept=".png,image/png" hidden
+              <input ref={fileInputRef} aria-labelledby="preview-image-label" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif" hidden
                 onChange={event => {
                   const selected = event.currentTarget.files?.[0];
                   event.currentTarget.value = "";
-                  if (!selected) return;
-                  imageSelection.current++;
-                  setImage(selected);
-                  setImageError("");
+                  if (selected) setImage(selected);
                 }} />
               <div className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-input bg-background px-2 py-1 text-sm">
                 <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
@@ -282,7 +271,6 @@ export default function PreviewLogsPage() {
                 <FileImage aria-hidden="true" /> Tra từ ảnh
               </Button>
             </div>
-            {imageError && <p className="text-sm text-destructive" role="alert">{imageError}</p>}
           </form>
         </div>
         {lookingUp && <p className="px-5 pb-4 text-sm text-muted-foreground" role="status">Đang tra cứu…</p>}
