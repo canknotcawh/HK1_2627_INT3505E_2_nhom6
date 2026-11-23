@@ -40,18 +40,10 @@ type Analysis = {
   dwtChecked: number;
   dwtStatus: "CHECKED" | "SKIPPED_QR_MATCH" | "NOT_CONFIGURED";
   session: PreviewLog | null;
-  distributions: {
-    id: string;
-    canonicalImageId: string;
-    pageNumber: number;
-    canonicalVersion: string;
-    algorithmVersion: string;
-    configVersion: string;
-  }[];
   alignment: Alignment | null;
 };
 
-type ComparisonMode = "side-by-side" | "overlay" | "difference";
+type CodeMarker = Region & { color: string };
 
 type LogPage = {
   content: PreviewLog[];
@@ -142,13 +134,12 @@ function ComparisonImage({ image, label }: { image: Blob; label: string }) {
   return <img ref={imageRef} alt={label} className="block max-h-[70vh] w-full rounded-lg border border-border bg-muted/30 object-contain object-top" />;
 }
 
-function EvidenceCanvas({ suspect, original, alignment, mode, qr, dwt }: {
-  suspect: Blob;
-  original?: Blob;
-  alignment?: Alignment;
-  mode: ComparisonMode;
-  qr: Region[];
-  dwt: Region[];
+function MarkedImage({ image, label, markers, offsetX = 0, offsetY = 0 }: {
+  image: Blob;
+  label: string;
+  markers: CodeMarker[];
+  offsetX?: number;
+  offsetY?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
@@ -156,67 +147,49 @@ function EvidenceCanvas({ suspect, original, alignment, mode, qr, dwt }: {
   useEffect(() => {
     let cancelled = false;
     async function draw() {
-      const bitmap = await createImageBitmap(suspect, { imageOrientation: "none" });
-      let reference: ImageBitmap | undefined;
+      const bitmap = await createImageBitmap(image, { imageOrientation: "none" });
       try {
-        if (original && alignment && mode !== "side-by-side") reference = await createImageBitmap(original);
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
-        canvas.width = reference && alignment ? Math.min(bitmap.width, reference.width - alignment.x) : bitmap.width;
-        canvas.height = reference && alignment ? Math.min(bitmap.height, reference.height - alignment.y) : bitmap.height;
-        const context = canvas.getContext("2d", { willReadFrequently: mode === "difference" });
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d");
         if (!context) throw new Error("Canvas unavailable");
         context.drawImage(bitmap, 0, 0);
-        if (reference && alignment) {
-          const { width, height } = canvas;
-          const source = mode === "difference" ? context.getImageData(0, 0, width, height) : undefined;
-          context.globalAlpha = mode === "overlay" ? 0.5 : 1;
-          context.drawImage(reference, alignment.x, alignment.y, width, height, 0, 0, width, height);
-          context.globalAlpha = 1;
-          if (source) {
-            const canonical = context.getImageData(0, 0, width, height);
-            for (let i = 0; i < canonical.data.length; i += 4) {
-              for (let channel = 0; channel < 3; channel++) {
-                canonical.data[i + channel] = 12 * Math.abs(canonical.data[i + channel] - source.data[i + channel]);
-              }
-            }
-            context.putImageData(canonical, 0, 0);
-          }
-        }
-        context.lineWidth = Math.max(1, canvas.width / 500);
-        for (const [regions, recovered, detected] of [[dwt, "#15803d", "#64748b"], [qr, "#2563eb", "#d97706"]] as const) {
-          for (const region of regions) {
-            context.strokeStyle = region.fingerprint ? recovered : detected;
-            context.setLineDash(region.fingerprint ? [] : [5, 5]);
-            context.strokeRect(region.x, region.y, region.width, region.height);
-          }
+        context.lineWidth = Math.max(2, canvas.width / 350);
+        const inset = context.lineWidth / 2;
+        for (const marker of markers) {
+          context.strokeStyle = marker.color;
+          context.strokeRect(marker.x + offsetX + inset, marker.y + offsetY + inset,
+            marker.width - 2 * inset, marker.height - 2 * inset);
         }
       } finally {
         bitmap.close();
-        reference?.close();
       }
     }
     void draw().catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [suspect, original, alignment, mode, qr, dwt]);
+  }, [image, markers, offsetX, offsetY]);
 
-  if (failed) return <ComparisonImage image={suspect} label="Ảnh nghi vấn" />;
-  return <canvas ref={canvasRef} role="img" aria-label="Ảnh nghi vấn và các vùng watermark" className="block max-h-[70vh] max-w-full rounded-lg border border-border bg-muted/30 object-contain" />;
+  if (failed) return <ComparisonImage image={image} label={label} />;
+  return <canvas ref={canvasRef} role="img" aria-label={`${label} có đánh dấu vị trí mã`}
+    className="block h-auto max-h-[70vh] w-full rounded-lg border border-border bg-muted/30 object-contain object-top" />;
 }
 
 function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploadedImage: Blob }) {
   const log = analysis.session;
-  const pages = log?.pageNumbers ?? [];
-  const [pageNumber, setPageNumber] = useState<number | undefined>(pages[0]);
+  const pageNumber = analysis.alignment?.pageNumber ?? log?.pageNumbers?.[0];
   const [original, setOriginal] = useState<{ pageNumber: number; image?: Blob }>();
-  const [mode, setMode] = useState<ComparisonMode>("side-by-side");
-  const [showQr, setShowQr] = useState(true);
-  const [showDwt, setShowDwt] = useState(true);
+  const [showMarkers, setShowMarkers] = useState(false);
   const fingerprint = log?.fingerprint;
   const currentOriginal = original?.pageNumber === pageNumber ? original : undefined;
-  const alignment = analysis.alignment && analysis.alignment.pageNumber === pageNumber && currentOriginal?.image
-    ? analysis.alignment : undefined;
-  const view = alignment ? mode : "side-by-side";
+  const markers = [
+    ...analysis.qrRegions.filter(region => region.fingerprint).map(region => ({ ...region, color: "#2563eb" })),
+    ...analysis.dwtRegions.filter(region => region.fingerprint).map(region => ({ ...region, color: "#15803d" })),
+  ];
+  const alignment = analysis.alignment;
+  const referenceMarkers = alignment ? markers.filter(marker => marker.pageNumber === alignment.pageNumber
+    && marker.fingerprint === fingerprint) : [];
 
   useEffect(() => {
     if (pageNumber === undefined || !fingerprint) return;
@@ -236,44 +209,36 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
     <div className="grid gap-3 border-t border-border px-4 py-5 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Ảnh đối chứng</h3>
-        {pages.length > 1 && (
-          <select aria-label="Chọn trang đối chứng" value={pageNumber} className="rounded-md border border-input bg-background px-2 py-1 text-sm"
-            onChange={event => { setOriginal(undefined); setMode("side-by-side"); setPageNumber(Number(event.target.value)); }}>
-            {pages.map(number => <option key={number} value={number}>Trang {number}</option>)}
-          </select>
-        )}
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={showMarkers} onChange={event => setShowMarkers(event.target.checked)} disabled={!markers.length} />
+          Hiển thị vị trí mã
+        </label>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={showQr} onChange={event => setShowQr(event.target.checked)} /> QR (xanh dương: đã đọc, cam: phát hiện)</label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={showDwt} onChange={event => setShowDwt(event.target.checked)} /> DWT (xanh lá: đã đọc, xám: đã kiểm tra)</label>
-        {alignment && (
-          <select aria-label="Chế độ đối chứng" value={view} className="rounded-md border border-input bg-background px-2 py-1"
-            onChange={event => setMode(event.target.value as ComparisonMode)}>
-            <option value="side-by-side">Cạnh nhau</option>
-            <option value="overlay">Chồng ảnh 50%</option>
-            <option value="difference">Bản đồ sai khác (×12)</option>
-          </select>
-        )}
-      </div>
-      <div className={view === "side-by-side" ? "grid items-start gap-4 @min-[32rem]:grid-cols-2" : "grid gap-4"}>
+      <div className="grid items-start gap-4 @min-[32rem]:grid-cols-2">
         <figure className="grid min-w-0 gap-2">
-          <figcaption className="text-sm font-medium">{view === "overlay" ? "Ảnh chồng đã căn chỉnh" : view === "difference" ? "Chênh lệch tuyệt đối theo kênh RGB ×12" : "Ảnh nghi vấn"}</figcaption>
-          <EvidenceCanvas suspect={uploadedImage} original={currentOriginal?.image} alignment={alignment} mode={view}
-            qr={showQr ? analysis.qrRegions : emptyRegions} dwt={showDwt ? analysis.dwtRegions : emptyRegions} />
+          <figcaption className="text-sm font-medium">Ảnh nghi vấn</figcaption>
+          {showMarkers ? <MarkedImage image={uploadedImage} label="Ảnh nghi vấn" markers={markers} />
+            : <ComparisonImage image={uploadedImage} label="Ảnh nghi vấn" />}
         </figure>
-        {view === "side-by-side" && <figure className="grid min-w-0 gap-2">
-          <figcaption className="text-sm font-medium">Ảnh Canonical</figcaption>
+        <figure className="grid min-w-0 gap-2">
+          <figcaption className="text-sm font-medium">Bản gốc</figcaption>
           {pageNumber === undefined ? <p className="text-sm text-muted-foreground">Chưa xác định được trang gốc.</p>
-            : currentOriginal?.image ? <ComparisonImage image={currentOriginal.image} label={`Ảnh gốc trang ${pageNumber}`} />
+            : currentOriginal?.image ? (
+              showMarkers && alignment && referenceMarkers.length > 0
+                ? <MarkedImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} markers={referenceMarkers}
+                  offsetX={alignment.x} offsetY={alignment.y} />
+                : <>
+                  <ComparisonImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} />
+                  {showMarkers && <p className="text-xs text-muted-foreground">Chưa xác định được vị trí mã trên bản gốc.</p>}
+                </>
+            )
               : currentOriginal ? <p className="text-sm text-destructive" role="alert">Không tải được ảnh gốc của trang này.</p>
                 : <p className="text-sm text-muted-foreground" role="status">Đang tải ảnh gốc…</p>}
-        </figure>}
+        </figure>
       </div>
     </div>
   );
 }
-
-const emptyRegions: Region[] = [];
 
 function SessionDetails({ log }: { log: PreviewLog }) {
   const pages = log.pageNumbers ?? [];
@@ -301,9 +266,11 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
       <div className="grid gap-4 px-4 py-5 wrap-anywhere sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
-          <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${analysis.status === "CONFLICT" ? "bg-destructive/10 text-destructive" : "bg-muted"}`}>
-            {analysis.status}
-          </span>
+          {analysis.status !== "QR_ONLY" && (
+            <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${analysis.status === "CONFLICT" ? "bg-destructive/10 text-destructive" : "bg-muted"}`}>
+              {analysis.status}
+            </span>
+          )}
         </div>
         <dl className="grid gap-4 text-sm @min-[24rem]:grid-cols-2">
           <div>
@@ -332,23 +299,9 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
             Tra dấu nhận diện cũ
           </Button>
         )}
-        {analysis.distributions.length > 0 && (
-          <ul className="grid gap-1 text-xs text-muted-foreground">
-            {analysis.distributions.map(distribution => (
-              <li key={distribution.id}>
-                <details>
-                  <summary className="cursor-pointer">Trang {distribution.pageNumber} · {distribution.algorithmVersion} · Bản phân phối <span className="font-mono">{distribution.id}</span></summary>
-                  <dl className="mt-1 grid gap-x-3 gap-y-1 @min-[28rem]:grid-cols-[auto_minmax(0,1fr)]">
-                    <dt>Ảnh Canonical</dt><dd className="font-mono">{distribution.canonicalImageId}</dd>
-                    <dt>Phiên bản Canonical</dt><dd className="font-mono">{distribution.canonicalVersion}</dd>
-                    <dt>Cấu hình nhúng</dt><dd className="font-mono">{distribution.configVersion}</dd>
-                  </dl>
-                </details>
-              </li>
-            ))}
-          </ul>
+        {analysis.status === "DWT_ONLY" && (
+          <p className="text-xs text-muted-foreground">Mã phân tích <span className="font-mono">{analysis.analysisId}</span></p>
         )}
-        <p className="text-xs text-muted-foreground">Mã phân tích <span className="font-mono">{analysis.analysisId}</span></p>
       </div>
       <PageComparison analysis={analysis} uploadedImage={uploadedImage} />
     </section>

@@ -7,7 +7,7 @@ Công bố phiên bản PDF mới bằng cách thay tệp nguyên tử trên cù
 Backend giữ bản Master theo SHA-256 khi mở phiên. Nó dùng PDFBox để áp dụng hướng
 trang từ PDF, render RGB ở cạnh dài 1600 px như trình đọc hiện tại rồi lưu PNG
 Canonical không có watermark hoặc metadata nguồn. Không có bước thu nhỏ thêm.
-Migration V13 ghi kích thước, SHA-256, phiên bản render và đường dẫn Canonical.
+Migration V14 ghi kích thước, SHA-256, phiên bản render và đường dẫn Canonical.
 
 - `APP_BOOK_PREVIEW_DWT_SECRET` nhận khóa ngẫu nhiên riêng tối thiểu 32 byte UTF-8.
   Có thể tạo bằng `openssl rand -base64 48` và lưu trong cấu hình bí mật của backend.
@@ -44,10 +44,10 @@ fingerprint 12 ký tự, cũng là khóa ngoại của bản phân phối.
 
 ## Phân tích ảnh trong admin
 
-Tại `/admin/logs`, chọn tệp hoặc dán ảnh nghi vấn để phân tích ngay. Kết quả hiển thị từng lớp, vùng đã
-phát hiện hoặc đọc được, và bản phân phối có trong cơ sở dữ liệu. Khi xác định
-được Canonical và căn chỉnh được ảnh theo tọa độ pixel, có thể xem chồng ảnh hoặc
-bản đồ sai khác RGB. Kết quả xung đột cần đối chứng thủ công.
+Tại `/admin/logs`, chọn tệp hoặc dán ảnh nghi vấn để phân tích ngay. Kết quả
+hiển thị từng lớp và số trang khớp. Chọn **Hiển thị vị trí mã** để đánh dấu mã
+đã đọc trên ảnh nghi vấn và vùng tương ứng trên **Bản gốc** khi căn chỉnh thành
+công. Kết quả xung đột cần đối chứng thủ công.
 Backend thử QR trong suốt trước. Nếu QR xác minh được phiên,
 kết quả trả `QR_ONLY` với `dwtStatus=SKIPPED_QR_MATCH`. Khi QR chưa xác minh
 được phiên, backend thử DWT nếu có khóa.

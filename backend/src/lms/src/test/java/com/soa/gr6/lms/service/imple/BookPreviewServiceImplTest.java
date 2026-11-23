@@ -103,6 +103,8 @@ class BookPreviewServiceImplTest {
         assertThat(guestLog.getFingerprint()).matches("[0-9a-f]{12}").isNotEqualTo(readerLog.getFingerprint());
         assertThat(readerLog.getTokenHash()).isNotEqualTo(reader.token());
         assertThat(reader.pageCount()).isEqualTo(2);
+        assertThat(reader.dwtLayout().blockSize()).isEqualTo(128);
+        assertThat(reader.dwtLayout().footerHeight()).isEqualTo(34);
         assertThat(reader.expiresAt()).isEqualTo(readerLog.getCreatedAt().plusSeconds(180));
 
         when(sessions.findByTokenHashAndBookId(eq(readerLog.getTokenHash()), eq(bookId)))

@@ -2,6 +2,7 @@ package com.soa.gr6.lms.service.imple;
 
 import com.soa.gr6.lms.domain.Book;
 import com.soa.gr6.lms.domain.BookPreviewSession;
+import com.soa.gr6.lms.controller.admin.AdminBookPreviewController;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Status;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.DwtStatus;
 import com.soa.gr6.lms.repository.BookPreviewSessionRepository;
@@ -18,6 +19,8 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
@@ -33,6 +36,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @EnabledIfEnvironmentVariable(named = "PREVIEW_TEST_JDBC_URL", matches = ".+")
 class BookPreviewForensicsIntegrationTest {
@@ -51,7 +57,7 @@ class BookPreviewForensicsIntegrationTest {
             datasource.setSchema(schema);
             new ResourceDatabasePopulator(
                     new ClassPathResource("db/migration/V12__add_book_preview_sessions.sql"),
-                    new ClassPathResource("db/migration/V13__add_preview_forensics.sql")).execute(datasource);
+                    new ClassPathResource("db/migration/V14__add_preview_forensics.sql")).execute(datasource);
             verifyPipeline(new JdbcTemplate(datasource));
         } finally {
             server.execute("DROP SCHEMA " + schema + " CASCADE");
@@ -110,12 +116,16 @@ class BookPreviewForensicsIntegrationTest {
         assertThat(conflicted.session()).isNull();
         assertThat(conflicted.distributions()).isEmpty();
 
-        var waveletOnly = BookPreviewDwtTest.page(480, 480);
-        new BookPreviewDwt(BookPreviewDwtTest.KEY).draw(waveletOnly, session.getFingerprint(), 1);
-        var fallback = service.analyzeImage(new ByteArrayInputStream(BookPreviewImages.toPng(waveletOnly)), null, null);
-        assertThat(fallback.status()).isEqualTo(Status.DWT_ONLY);
-        assertThat(fallback.dwtStatus()).isEqualTo(DwtStatus.CHECKED);
-        assertThat(fallback.session().fingerprint()).isEqualTo(session.getFingerprint());
+        var markedPage = ImageIO.read(new ByteArrayInputStream(distributed));
+        var tile = markedPage.getSubimage(0, 0, BookPreviewDwt.TILE, BookPreviewDwt.TILE);
+        var api = MockMvcBuilders.standaloneSetup(new AdminBookPreviewController(service)).build();
+        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
+                        .content(BookPreviewImages.toPng(tile)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DWT_ONLY"))
+                .andExpect(jsonPath("$.qrTokens").isEmpty())
+                .andExpect(jsonPath("$.dwtStatus").value("CHECKED"))
+                .andExpect(jsonPath("$.session.fingerprint").value(session.getFingerprint()));
 
         var jpeg = new ByteArrayOutputStream();
         ImageIO.write(BookPreviewDwtTest.page(320, 320), "jpeg", jpeg);

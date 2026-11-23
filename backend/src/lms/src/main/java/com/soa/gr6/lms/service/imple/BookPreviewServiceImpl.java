@@ -132,7 +132,9 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         Instant expiresAt = now.plusSeconds(SESSION_SECONDS);
         sessions.save(new BookPreviewSession(fingerprint, hash(token), book, userId, pageCount, now, expiresAt,
                 masterVersion, configVersion));
-        return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt);
+        var layout = mode == Mode.QR_ONLY ? null
+                : new BookPreviewSessionResponse.DwtLayout(BookPreviewDwt.TILE, BookPreviewImages.FOOTER_HEIGHT);
+        return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt, layout);
     }
 
     @Override

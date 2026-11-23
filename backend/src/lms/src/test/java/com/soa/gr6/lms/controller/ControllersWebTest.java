@@ -146,7 +146,8 @@ class ControllersWebTest {
 
     @Test
     void previewEndpointsAcceptGuestsAndBindSignedInReadersToTheirAccount() throws Exception {
-        var session = new BookPreviewSessionResponse("opaque-token", 2, Instant.now().plusSeconds(180));
+        var session = new BookPreviewSessionResponse("opaque-token", 2, Instant.now().plusSeconds(180),
+                new BookPreviewSessionResponse.DwtLayout(128, 34));
         when(previewService.hasPdf(bookId)).thenReturn(true);
         when(previewService.start(bookId, userId)).thenReturn(session);
         when(previewService.start(bookId, null)).thenReturn(session);
@@ -155,7 +156,9 @@ class ControllersWebTest {
 
         mvc.perform(get(base + "/source")).andExpect(status().isOk()).andExpect(jsonPath("$.hasPdf").value(true));
         mvc.perform(post(base + "/sessions")).andExpect(status().isCreated())
-                .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.pageCount").value(2));
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.pageCount").value(2))
+                .andExpect(jsonPath("$.dwtLayout.blockSize").value(128))
+                .andExpect(jsonPath("$.dwtLayout.footerHeight").value(34));
         verify(previewService).start(bookId, userId);
         SecurityContextHolder.clearContext();
         mvc.perform(post(base + "/sessions")).andExpect(status().isCreated());

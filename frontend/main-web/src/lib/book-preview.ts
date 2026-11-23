@@ -5,6 +5,7 @@ export type PdfPreviewSession = {
   token: string;
   pageCount: number;
   expiresAt: string;
+  dwtLayout?: { blockSize: number; footerHeight: number } | null;
 };
 
 function previewPath(bookId: string): string {

@@ -196,11 +196,58 @@
     min-height: 92dvh;
 }
 
+.book-preview-dialog__image-frame {
+    position: relative;
+    width: min(100%, 40rem);
+    margin-inline: auto;
+}
+
 .book-preview-dialog__page-image {
     display: block;
-    width: min(100%, 40rem);
+    width: 100%;
     height: auto;
-    margin-inline: auto;
+}
+
+.book-preview-dialog__dwt-grid {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    pointer-events: none;
+    background-color: rgb(14 116 144 / 2%);
+    background-image:
+        linear-gradient(to right, rgb(14 116 144 / 36%) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(14 116 144 / 36%) 1px, transparent 1px);
+    box-shadow: inset -1px -1px rgb(14 116 144 / 36%);
+    animation: book-preview-dwt-fade 4s ease-out forwards;
+}
+
+.book-preview-dialog__dwt-full-blocks {
+    position: absolute;
+    inset: 0 auto auto 0;
+    background: rgb(14 116 144 / 5%);
+}
+
+.book-preview-dialog__dwt-grid span {
+    position: relative;
+    display: inline-block;
+    margin: 8px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: #ecfeff;
+    color: #155e75;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+@keyframes book-preview-dwt-fade {
+    0%, 80% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .book-preview-dialog__dwt-grid {
+        animation-timing-function: steps(1, end);
+    }
 }
 
 .dark .book-preview-dialog__pdf-scroll {
