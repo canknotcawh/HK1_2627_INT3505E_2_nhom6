@@ -5,6 +5,7 @@ import com.soa.gr6.lms.domain.BookPreviewSession;
 import com.soa.gr6.lms.controller.admin.AdminBookPreviewController;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Status;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.DwtStatus;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
 import com.soa.gr6.lms.repository.BookPreviewSessionRepository;
 import com.soa.gr6.lms.repository.BookRepository;
 import com.soa.gr6.lms.repository.UserRepository;
@@ -25,6 +26,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.util.Optional;
@@ -95,37 +98,100 @@ class BookPreviewForensicsIntegrationTest {
         var original = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
         assertThat(original.getWidth()).isEqualTo((int) (612 * (1600f / 792)));
         var result = service.analyzeImage(new ByteArrayInputStream(distributed), null, null);
-        assertThat(result.status()).isEqualTo(Status.QR_ONLY);
-        assertThat(result.dwtStatus()).isEqualTo(DwtStatus.SKIPPED_QR_MATCH);
-        assertThat(result.dwtChecked()).isZero();
+        assertThat(result.status()).isEqualTo(Status.MATCH);
+        assertThat(result.dwtStatus()).isEqualTo(DwtStatus.CHECKED);
+        assertThat(result.dwtChecked()).isPositive();
         assertThat(result.qrTokens()).containsExactly(session.getFingerprint());
-        assertThat(result.dwtTokens()).isEmpty();
+        assertThat(result.dwtTokens()).containsExactly(session.getFingerprint());
         assertThat(result.session().fingerprint()).isEqualTo(session.getFingerprint());
         assertThat(result.alignment()).isNotNull();
         assertThat(result.distributions()).singleElement().satisfies(distribution ->
                 assertThat(distribution.canonicalVersion()).endsWith(session.getMasterVersion()));
         assertThat(jdbc.queryForObject("SELECT verification_status FROM book_preview_leak_analysis WHERE analysis_id = ?",
-                String.class, result.analysisId())).isEqualTo("QR_ONLY");
+                String.class, result.analysisId())).isEqualTo("MATCH");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM book_preview_distribution", Integer.class)).isEqualTo(1);
 
         var mixed = BookPreviewDwtTest.page(480, 480);
-        new BookPreviewDwt(BookPreviewDwtTest.KEY).draw(mixed, session.getFingerprint(), 1);
-        BookPreviewQrMarks.draw(mixed, "ff11bb99e099", 1);
+        new BookPreviewDwt(BookPreviewDwtTest.KEY).draw(mixed, "ff11bb99e099", 1);
+        BookPreviewQrMarks.draw(mixed, session.getFingerprint(), 1);
         var conflicted = service.analyzeImage(new ByteArrayInputStream(BookPreviewImages.toPng(mixed)), null, null);
         assertThat(conflicted.status()).isEqualTo(Status.CONFLICT);
         assertThat(conflicted.session()).isNull();
         assertThat(conflicted.distributions()).isEmpty();
 
         var markedPage = ImageIO.read(new ByteArrayInputStream(distributed));
-        var tile = markedPage.getSubimage(0, 0, BookPreviewDwt.TILE, BookPreviewDwt.TILE);
+        var qrOnlyPage = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
+        BookPreviewQrMarks.draw(qrOnlyPage, session.getFingerprint(), 1);
         var api = MockMvcBuilders.standaloneSetup(new AdminBookPreviewController(service)).build();
+        var qrBox = BookPreviewQrMarks.originalBox(original.getWidth(), original.getHeight(), new Cell(2, 2));
+        var qrCrop = qrOnlyPage.getSubimage(qrBox.x(), qrBox.y(), qrBox.width(), qrBox.height());
+        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
+                        .content(BookPreviewImages.toPng(qrCrop)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("QR_ONLY"))
+                .andExpect(jsonPath("$.alignment").isEmpty())
+                .andExpect(jsonPath("$.qrRegions[0].cell.row").value(2))
+                .andExpect(jsonPath("$.qrRegions[0].cell.column").value(2))
+                .andExpect(jsonPath("$.qrRegions[0].original.x").value(qrBox.x()))
+                .andExpect(jsonPath("$.qrRegions[0].original.y").value(qrBox.y()))
+                .andExpect(jsonPath("$.qrRegions[0].original.width").value(qrBox.width()))
+                .andExpect(jsonPath("$.qrRegions[0].original.height").value(qrBox.height()));
+
+        var previousQr = BookPreviewQrMarks.originalBox(original.getWidth(), original.getHeight(), new Cell(2, 1));
+        int left = previousQr.x() + previousQr.width() - 24;
+        int cropWidth = qrBox.x() + qrBox.width() - left;
+        var partialQr = qrOnlyPage.getSubimage(left, qrBox.y(), cropWidth, qrBox.height());
+        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
+                        .content(BookPreviewImages.toPng(partialQr)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("QR_ONLY"))
+                .andExpect(jsonPath("$.coverage.original.x").value(left))
+                .andExpect(jsonPath("$.coverage.suspect.width").value(cropWidth));
+
+        int screenshotLeft = Math.max(0, qrBox.x() - 90);
+        int screenshotTop = qrBox.y() - 80;
+        var fullScaleCrop = markedPage.getSubimage(screenshotLeft, screenshotTop, 420, 360);
+        var screenshot = new BufferedImage(239, 205, BufferedImage.TYPE_INT_RGB);
+        var graphics = screenshot.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.drawImage(fullScaleCrop, 0, 0, screenshot.getWidth(), screenshot.getHeight(), null);
+        } finally {
+            graphics.dispose();
+        }
+        var scaled = service.analyzeImage(new ByteArrayInputStream(BookPreviewImages.toPng(screenshot)), null, null);
+        assertThat(scaled.qrTokens()).containsExactly(session.getFingerprint());
+        assertThat(scaled.dwtStatus()).isEqualTo(DwtStatus.CHECKED);
+        assertThat(scaled.coverage().original().x()).isBetween(screenshotLeft - 5, screenshotLeft + 5);
+        assertThat(scaled.coverage().original().y()).isBetween(screenshotTop - 5, screenshotTop + 5);
+        assertThat(scaled.coverage().suspect().width()).isGreaterThan(qrBox.width() * 4 / 5);
+
+        var tile = markedPage.getSubimage(512, 384, BookPreviewDwt.TILE, BookPreviewDwt.TILE);
         api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
                         .content(BookPreviewImages.toPng(tile)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DWT_ONLY"))
                 .andExpect(jsonPath("$.qrTokens").isEmpty())
                 .andExpect(jsonPath("$.dwtStatus").value("CHECKED"))
-                .andExpect(jsonPath("$.session.fingerprint").value(session.getFingerprint()));
+                .andExpect(jsonPath("$.session.fingerprint").value(session.getFingerprint()))
+                .andExpect(jsonPath("$.dwtRegions[0].cell.row").value(4))
+                .andExpect(jsonPath("$.dwtRegions[0].cell.column").value(5))
+                .andExpect(jsonPath("$.dwtRegions[0].original.x").value(512))
+                .andExpect(jsonPath("$.dwtRegions[0].original.y").value(384))
+                .andExpect(jsonPath("$.dwtRegions[0].original.width").value(128))
+                .andExpect(jsonPath("$.dwtRegions[0].original.height").value(128));
+
+        var partialDwt = markedPage.getSubimage(487, 373, 210, 145);
+        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
+                        .content(BookPreviewImages.toPng(partialDwt)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DWT_ONLY"))
+                .andExpect(jsonPath("$.coverage.original.x").value(487))
+                .andExpect(jsonPath("$.coverage.original.y").value(373))
+                .andExpect(jsonPath("$.coverage.original.width").value(210))
+                .andExpect(jsonPath("$.coverage.original.height").value(145))
+                .andExpect(jsonPath("$.coverage.suspect.x").value(0))
+                .andExpect(jsonPath("$.coverage.suspect.y").value(0));
 
         var jpeg = new ByteArrayOutputStream();
         ImageIO.write(BookPreviewDwtTest.page(320, 320), "jpeg", jpeg);

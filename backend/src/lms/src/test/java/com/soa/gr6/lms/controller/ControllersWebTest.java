@@ -179,8 +179,8 @@ class ControllersWebTest {
         when(previewService.lookupImage(any())).thenReturn(imageMatch);
         when(previewService.analyzeImage(any(), eq(null), eq(null))).thenReturn(new BookPreviewAnalysisResponse(
                 UUID.randomUUID(), BookPreviewAnalysisResponse.Status.QR_ONLY, List.of(log.fingerprint()),
-                List.of(), List.of(), List.of(), 0, BookPreviewAnalysisResponse.DwtStatus.SKIPPED_QR_MATCH,
-                imageMatch, List.of(), null));
+                List.of(), List.of(), List.of(), 1, BookPreviewAnalysisResponse.DwtStatus.CHECKED,
+                imageMatch, List.of(), null, null));
         byte[] original = {1, 2, 3};
         when(previewService.originalPage(log.fingerprint(), 27)).thenReturn(original);
         var base = "/api/v1/admin/book-preview-logs";
@@ -200,7 +200,7 @@ class ControllersWebTest {
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.status").value("QR_ONLY"))
                 .andExpect(jsonPath("$.qrTokens[0]").value(log.fingerprint()))
-                .andExpect(jsonPath("$.dwtStatus").value("SKIPPED_QR_MATCH"));
+                .andExpect(jsonPath("$.dwtStatus").value("CHECKED"));
         mvc.perform(get(base + "/original-page").param("fingerprint", log.fingerprint()).param("pageNumber", "27"))
                 .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string("Cache-Control", "no-store")).andExpect(content().bytes(original));

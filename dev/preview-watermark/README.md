@@ -23,19 +23,21 @@ Migration V14 ghi kích thước, SHA-256, phiên bản render và đường d�
   Lưu Master, Canonical và ảnh nghi vấn ở đây. Phiên và ảnh nghi vấn có thời hạn 30
   ngày. Master và Canonical được giữ theo nội dung để phục vụ đối chứng các phiên bản.
 
-### Tham số DWT v1
+### Tham số DWT v2
 
 | Thành phần | Cấu hình |
 | --- | --- |
 | Wavelet | Haar cấp 2, chi tiết ngang HL trên kênh xanh lá, hỗ trợ 4×4 px |
 | QIM | Hai lớp chỉ số chẵn/lẻ, bước 100 theo tổng 8 pixel bên trái trừ 8 pixel bên phải |
-| Vùng | 128×128 px, gốc (0,0), lặp payload trên mỗi vùng đầy đủ |
+| Vùng | 128×128 px, gốc (0,0), mỗi vùng đầy đủ mang vị trí riêng |
 | Đồng bộ | Pilot 24 bit, chấp nhận tối đa 2 bit sai trước khi chạy ECC |
-| Dữ liệu | 6 byte fingerprint hiện hành, 4 byte số trang big-endian |
+| Dữ liệu | 6 byte fingerprint, 4 byte số trang big-endian, 1 byte hàng, 1 byte cột |
 | Xác thực | HMAC-SHA256 cắt 6 byte để kiểm tra payload; layout xáo trộn bằng HMAC với nhãn riêng |
 | ECC | 12 byte Reed–Solomon trên GF(256), sửa tối đa 6 codeword byte mỗi vùng |
 
-Backend nhúng DWT rồi nhúng QR 1% với payload hiện có và kiểm tra ảnh kết quả.
+Backend nhúng DWT rồi nhúng QR 1% và kiểm tra ảnh kết quả. QR mới có dạng
+`LMS:<fingerprint>:<trang>:<hàng>:<cột>`. Cả hai lớp đánh số hàng, cột và
+trang từ 1. Backend tiếp tục đọc QR cũ và DWT v1.
 Khi bắt buộc một lớp mà kiểm tra thất bại, yêu cầu trang trả lỗi. Bộ nhớ đệm 8 MiB
 dùng fingerprint, trang, ID Canonical và cấu hình làm khóa. Phiên được xác thực
 trước khi tra cache, ảnh đệm hết hạn cùng phiên, và HTTP trả `Cache-Control: no-store`.
@@ -45,18 +47,24 @@ fingerprint 12 ký tự, cũng là khóa ngoại của bản phân phối.
 ## Phân tích ảnh trong admin
 
 Tại `/admin/logs`, chọn tệp hoặc dán ảnh nghi vấn để phân tích ngay. Kết quả
-hiển thị từng lớp và số trang khớp. Chọn **Hiển thị vị trí mã** để đánh dấu mã
-đã đọc trên ảnh nghi vấn và vùng tương ứng trên **Bản gốc** khi căn chỉnh thành
-công. Kết quả xung đột cần đối chứng thủ công.
-Backend thử QR trong suốt trước. Nếu QR xác minh được phiên,
-kết quả trả `QR_ONLY` với `dwtStatus=SKIPPED_QR_MATCH`. Khi QR chưa xác minh
-được phiên, backend thử DWT nếu có khóa.
+hiển thị mã phiên và số trang khớp. Chọn **Hiển thị** để đánh dấu mã
+đã đọc trên ảnh nghi vấn. Với mã mang vị trí, backend dùng hàng, cột và kích
+thước trang đã phân phối để trả chính xác hình vuông trên **Bản gốc**. Giao diện
+vẽ một khung ngoài bao các vùng mã còn thấy trong crop, kể cả phần ô ở mép,
+khi xác định được vị trí crop trên Bản gốc. Mã cũ có thể dùng căn chỉnh ảnh
+khi tìm được kết quả rõ ràng. Kết quả xung đột cần đối chứng thủ công.
+Backend đọc các QR trên toàn bộ ảnh trước, rồi chạy DWT nếu có khóa. Hai lớp
+cùng mã thì trả `MATCH`. Khi QR cho biết vị trí và tỷ lệ của ảnh chụp màn hình,
+backend đối chiếu với Bản gốc, đưa ảnh về gần tỷ lệ gốc để đọc DWT và khoanh
+các vùng theo cấu hình nhúng của bản phân phối.
 
 `POST /api/v1/admin/book-preview-logs/analyze-image` nhận body PNG hoặc JPEG tùy
 theo `Content-Type`. Có thể gửi thêm hai query parameter `referenceFingerprint`
 và `referencePage` để chỉ định ảnh đối chứng. Phản hồi chứa `analysisId`, `dwtStatus`, trạng
 thái `MATCH`, `QR_ONLY`, `DWT_ONLY`, `CONFLICT` hoặc `NOT_DETECTED`, token mỗi lớp, các
 rect pixel, thông tin phiên/bản phân phối nếu xác minh được và tọa độ căn chỉnh nếu có.
+Mỗi vùng có thể có `cell` (hàng và cột trong payload) và `original` (hình vuông
+tính bằng pixel trên Bản gốc sau đối chiếu với bản phân phối).
 Endpoint cũ `/lookup-image` vẫn nhận PNG. Admin có thể gọi nó từ nút **Tra dấu
 nhận diện cũ** khi phân tích mới trả `NOT_DETECTED`.
 
@@ -90,8 +98,9 @@ chụp điện thoại thật hoặc corpus tài liệu production. Số vùng v
 
 ## Công cụ QR dòng lệnh
 
-Trong các chế độ có QR, backend lặp lại cùng một QR trên nhiều vùng của mỗi trang với độ trong suốt 99%.
-QR mang mã tra cứu và số trang trong bản đọc thử, ví dụ `LMS:B8BF0613A605:27`.
+Trong các chế độ có QR, backend nhúng QR với độ trong suốt 99% trên nhiều vùng
+của mỗi trang. Các QR cùng mang mã tra cứu và số trang, với hàng và cột riêng
+cho từng vùng, ví dụ `LMS:B8BF0613A605:27:2:3`.
 Backend lấy 12 ký tự hex đầu của SHA-256 trên chuỗi UTF-8
 `lms-preview-v1|userId|bookId|sessionNonce`. Repo hiện quản lý bản đọc thử theo sách,
 nên dùng `bookId`. Với khách, `userId` trong chuỗi là `null`. `sessionNonce` là giá trị
@@ -121,7 +130,7 @@ tính từ 1. Trang tra cứu yêu cầu quyền admin.
    thành màu trắng. Mặt nạ này làm nổi các ô QR vốn chỉ khác nhẹ về màu.
 3. Thêm viền trắng và dùng `QRCodeDetector.detectAndDecodeMulti` để đọc các QR.
    Nếu chưa đọc được mã LMS, thử bộ đọc một QR rồi thử lại trên mặt nạ phóng 2×.
-4. Giữ payload có dạng `LMS:` theo sau bởi 12 ký tự hex và số trang nếu có.
+4. Giữ payload có dạng `LMS:` theo sau bởi 12 ký tự hex, số trang và vị trí nếu có.
    Gộp các bản sao của cùng mã phiên và sắp xếp số trang đọc được. Nếu nhận ra nhiều
    mã phiên khác nhau, script báo lỗi và trả mã thoát `2`.
 

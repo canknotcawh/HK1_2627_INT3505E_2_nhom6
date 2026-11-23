@@ -193,7 +193,9 @@ class BookPreviewBenchmarkTest {
                         : tokens.size() == 1 && tokens.contains(sample.token)) correct++;
                 if (mode.dwt && tileX >= 0 && tileX + BookPreviewDwt.TILE <= image.getWidth()
                         && tileY + BookPreviewDwt.TILE <= image.getHeight()) {
-                    errorBits += DWT.bitErrors(image, tileX, tileY, sample.token, PAGE);
+                    int sourceRow = tileY == 0 ? 1 : 2;
+                    int sourceColumn = tileX == 0 ? 1 : 2;
+                    errorBits += DWT.bitErrors(image, tileX, tileY, sample.token, PAGE, sourceRow, sourceColumn);
                     totalBits += BookPreviewDwt.encodedBits();
                 }
             }

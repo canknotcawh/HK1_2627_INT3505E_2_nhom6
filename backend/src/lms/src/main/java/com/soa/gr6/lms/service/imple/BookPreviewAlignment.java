@@ -40,7 +40,7 @@ final class BookPreviewAlignment {
         return minimum <= 10 && runnerUp - minimum >= 2 ? best : null;
     }
 
-    private static double score(BufferedImage suspect, BufferedImage canonical, int left, int top) {
+    static double score(BufferedImage suspect, BufferedImage canonical, int left, int top) {
         // QR uses red/blue and DWT uses green. Compare the less perturbed red/blue mean.
         long error = 0;
         for (int row = 0; row < 48; row++) {
@@ -53,7 +53,7 @@ final class BookPreviewAlignment {
         return error / (48.0 * 48);
     }
 
-    private static int tone(int pixel) {
+    static int tone(int pixel) {
         return (((pixel >>> 16) & 255) + (pixel & 255)) / 2;
     }
 }

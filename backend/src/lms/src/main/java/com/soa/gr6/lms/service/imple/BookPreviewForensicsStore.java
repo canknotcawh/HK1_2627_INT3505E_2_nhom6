@@ -99,14 +99,14 @@ class BookPreviewForensicsStore {
 
     List<Distribution> distributions(String fingerprint) {
         return jdbc.query("""
-                SELECT d.distribution_id, d.canonical_image_id, d.page_number, c.version,
+                SELECT d.distribution_id, d.canonical_image_id, d.page_number, c.version, c.width, c.height,
                        d.algorithm_version, d.embedding_config_version
                   FROM book_preview_distribution d JOIN book_preview_canonical c ON c.image_id = d.canonical_image_id
                  WHERE d.session_id = ? ORDER BY d.page_number
                 """, (row, index) -> new Distribution(row.getObject("distribution_id", UUID.class),
                         row.getObject("canonical_image_id", UUID.class), row.getInt("page_number"),
                         row.getString("version"), row.getString("algorithm_version"),
-                        row.getString("embedding_config_version")), fingerprint);
+                        row.getString("embedding_config_version"), row.getInt("width"), row.getInt("height")), fingerprint);
     }
 
     Optional<Canonical> distributedPage(String fingerprint, int page) {

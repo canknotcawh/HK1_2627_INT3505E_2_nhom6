@@ -5,6 +5,8 @@ import com.google.zxing.common.reedsolomon.ReedSolomonDecoder;
 import com.google.zxing.common.reedsolomon.ReedSolomonEncoder;
 import com.google.zxing.common.reedsolomon.ReedSolomonException;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Box;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,13 +22,15 @@ import java.util.List;
 import java.util.TreeSet;
 
 final class BookPreviewDwt {
-    static final String VERSION = "haar2-hl-qim-rs-v1";
+    static final String VERSION = "haar2-hl-qim-rs-v2";
     static final int TILE = 128;
     static final int STEP = 100;
     private static final int SUPPORT = 4;
     private static final int PILOT_BITS = 24;
-    private static final int PILOT = 0xD6B429;
-    private static final int DATA = 10;
+    private static final int LEGACY_PILOT = 0xD6B429;
+    private static final int PILOT = 0xA36E1C;
+    private static final int LEGACY_DATA = 10;
+    private static final int DATA = 12;
     private static final int TAG = 6;
     private static final int PARITY = 12;
     private static final int WORDS = DATA + TAG + PARITY;
@@ -68,15 +72,17 @@ final class BookPreviewDwt {
     }
 
     void draw(BufferedImage image, String fingerprint, int page) {
-        int[] words = encode(fingerprint, page);
         int width = image.getWidth();
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+        var tagger = mac();
+        var encoder = new ReedSolomonEncoder(GenericGF.QR_CODE_FIELD_256);
         for (int y = 0; y + tile <= height; y += tile) {
             for (int x = 0; x + tile <= width; x += tile) {
+                int[] words = encode(fingerprint, page, y / tile + 1, x / tile + 1, tagger, encoder);
                 for (int i = 0; i < slots.length; i++) {
                     int dataBit = i - PILOT_BITS;
-                    int bit = dataBit < 0 ? pilotBit(i) : (words[dataBit / 8] >>> (7 - dataBit % 8)) & 1;
+                    int bit = dataBit < 0 ? pilotBit(PILOT, i) : (words[dataBit / 8] >>> (7 - dataBit % 8)) & 1;
                     var slot = slots[i];
                     if (kernel == Kernel.HAAR_2_HL) embed(pixels, width, x + slot.x(), y + slot.y(), bit);
                     else embedWeighted(pixels, width, x + slot.x(), y + slot.y(), bit);
@@ -100,8 +106,9 @@ final class BookPreviewDwt {
                 for (int x = 0; x + tile <= coefficients.width(); x++) {
                     if (x % tile == 0 && y % tile == 0) continue;
                     checked++;
-                    if (pilotMatches(coefficients, x, y)) {
-                        var mark = decode(coefficients, x, y, decoder, tagger);
+                    int dataLength = pilotDataLength(coefficients, x, y);
+                    if (dataLength != 0) {
+                        var mark = decode(coefficients, x, y, dataLength, decoder, tagger);
                         if (mark != null) {
                             tokens.add(mark.fingerprint());
                             addRegion(regions, mark);
@@ -120,7 +127,8 @@ final class BookPreviewDwt {
         for (int y = top; y + tile <= coefficients.height(); y += tile) {
             for (int x = left; x + tile <= coefficients.width(); x += tile) {
                 checked++;
-                var mark = pilotMatches(coefficients, x, y) ? decode(coefficients, x, y, decoder, tagger) : null;
+                int dataLength = pilotDataLength(coefficients, x, y);
+                var mark = dataLength == 0 ? null : decode(coefficients, x, y, dataLength, decoder, tagger);
                 if (mark != null) tokens.add(mark.fingerprint());
                 addRegion(regions, mark == null ? new Region(x, y, tile, tile, null, null, null) : mark);
             }
@@ -132,40 +140,46 @@ final class BookPreviewDwt {
         if (regions.size() < MAX_REPORTED_REGIONS || region.fingerprint() != null) regions.add(region);
     }
 
-    private boolean pilotMatches(Coefficients coefficients, int x, int y) {
+    private int pilotDataLength(Coefficients coefficients, int x, int y) {
         int mismatches = 0;
+        int legacyMismatches = 0;
         for (int i = 0; i < PILOT_BITS; i++) {
-            if (readBit(coefficients, x, y, slots[i]) != pilotBit(i) && ++mismatches > 2) return false;
+            int bit = readBit(coefficients, x, y, slots[i]);
+            if (bit != pilotBit(PILOT, i)) mismatches++;
+            if (bit != pilotBit(LEGACY_PILOT, i)) legacyMismatches++;
+            if (mismatches > 2 && legacyMismatches > 2) return 0;
         }
-        return true;
+        return mismatches <= 2 ? DATA : LEGACY_DATA;
     }
 
-    private Region decode(Coefficients coefficients, int x, int y, ReedSolomonDecoder decoder, Mac tagger) {
-        int[] words = rawWords(coefficients, x, y);
+    private Region decode(Coefficients coefficients, int x, int y, int dataLength, ReedSolomonDecoder decoder, Mac tagger) {
+        int[] words = rawWords(coefficients, x, y, dataLength + TAG + PARITY);
         try {
             int corrected = decoder.decodeWithECCount(words, PARITY);
-            byte[] payload = new byte[DATA + TAG];
+            byte[] payload = new byte[dataLength + TAG];
             for (int i = 0; i < payload.length; i++) payload[i] = (byte) words[i];
-            byte[] expected = Arrays.copyOf(sign(tagger, Arrays.copyOf(payload, DATA)), TAG);
+            byte[] expected = Arrays.copyOf(sign(tagger, Arrays.copyOf(payload, dataLength)), TAG);
             int page = ByteBuffer.wrap(payload).getInt(6);
-            if (page < 1 || !MessageDigest.isEqual(expected, Arrays.copyOfRange(payload, DATA, payload.length))) return null;
-            return new Region(x, y, tile, tile, HexFormat.of().formatHex(payload, 0, 6), page, corrected);
+            if (page < 1 || !MessageDigest.isEqual(expected, Arrays.copyOfRange(payload, dataLength, payload.length))) return null;
+            Cell cell = dataLength == DATA ? new Cell(Byte.toUnsignedInt(payload[10]), Byte.toUnsignedInt(payload[11])) : null;
+            if (cell != null && (cell.row() == 0 || cell.column() == 0)) return null;
+            return new Region(x, y, tile, tile, HexFormat.of().formatHex(payload, 0, 6), page, corrected, cell, null, true);
         } catch (ReedSolomonException | IllegalArgumentException invalid) {
             return null;
         }
     }
 
-    private int[] rawWords(Coefficients coefficients, int x, int y) {
-        int[] words = new int[WORDS];
-        for (int i = 0; i < 8 * WORDS; i++) {
+    private int[] rawWords(Coefficients coefficients, int x, int y, int length) {
+        int[] words = new int[length];
+        for (int i = 0; i < 8 * length; i++) {
             words[i / 8] = (words[i / 8] << 1) | readBit(coefficients, x, y, slots[PILOT_BITS + i]);
         }
         return words;
     }
 
-    int bitErrors(BufferedImage image, int x, int y, String fingerprint, int page) {
-        int[] measured = rawWords(coefficients(image), x, y);
-        int[] expected = encode(fingerprint, page);
+    int bitErrors(BufferedImage image, int x, int y, String fingerprint, int page, int row, int column) {
+        int[] measured = rawWords(coefficients(image), x, y, WORDS);
+        int[] expected = encode(fingerprint, page, row, column, mac(), new ReedSolomonEncoder(GenericGF.QR_CODE_FIELD_256));
         int errors = 0;
         for (int i = 0; i < WORDS; i++) errors += Integer.bitCount(measured[i] ^ expected[i]);
         return errors;
@@ -175,18 +189,48 @@ final class BookPreviewDwt {
         return 8 * WORDS;
     }
 
-    private int[] encode(String fingerprint, int page) {
-        byte[] data = ByteBuffer.allocate(DATA).put(HexFormat.of().parseHex(fingerprint)).putInt(page).array();
-        byte[] tag = sign(mac(), data);
+    private static int[] encode(String fingerprint, int page, int row, int column, Mac tagger, ReedSolomonEncoder encoder) {
+        byte[] data = ByteBuffer.allocate(DATA).put(HexFormat.of().parseHex(fingerprint)).putInt(page)
+                .put((byte) row).put((byte) column).array();
+        byte[] tag = sign(tagger, data);
         int[] words = new int[WORDS];
         for (int i = 0; i < DATA; i++) words[i] = data[i] & 255;
         for (int i = 0; i < TAG; i++) words[DATA + i] = tag[i] & 255;
-        new ReedSolomonEncoder(GenericGF.QR_CODE_FIELD_256).encode(words, PARITY);
+        encoder.encode(words, PARITY);
         return words;
     }
 
-    private static int pilotBit(int index) {
-        return (PILOT >>> index) & 1;
+    private static int pilotBit(int pilot, int index) {
+        return (pilot >>> index) & 1;
+    }
+
+    static Box originalBox(int width, int height, Cell cell) {
+        if (cell.row() < 1 || cell.column() < 1 || cell.row() > height / TILE || cell.column() > width / TILE) return null;
+        return new Box((cell.column() - 1) * TILE, (cell.row() - 1) * TILE, TILE, TILE);
+    }
+
+    Region bestAlignedTile(BufferedImage image, List<Region> candidates) {
+        var coefficients = coefficients(image);
+        Region best = candidates.getFirst();
+        double minimum = Double.POSITIVE_INFINITY;
+        int fewestNegativePilot = Integer.MAX_VALUE;
+        for (var mark : candidates) {
+            double residual = 0;
+            int negativePilot = 0;
+            for (int i = 0; i < slots.length; i++) {
+                var slot = slots[i];
+                double value = coefficients.at(mark.x() + slot.x(), mark.y() + slot.y());
+                residual += Math.abs(value - quantize(value) * step);
+                if (i < PILOT_BITS && pilotBit(PILOT, i) == 1 && value < 0) negativePilot++;
+            }
+            // On flat areas the embedder resolves a zero coefficient to the positive odd bin.
+            if (residual < minimum || residual == minimum && negativePilot < fewestNegativePilot) {
+                minimum = residual;
+                fewestNegativePilot = negativePilot;
+                best = mark;
+            }
+        }
+        return best;
     }
 
     private int readBit(Coefficients coefficients, int x, int y, Slot slot) {

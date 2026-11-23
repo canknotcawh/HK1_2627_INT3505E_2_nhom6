@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 
-PAYLOAD = re.compile(r"LMS:([0-9A-F]{12})(?::([1-9][0-9]{0,9}))?", re.IGNORECASE)
+PAYLOAD = re.compile(r"LMS:([0-9A-F]{12})(?::([1-9][0-9]{0,9})(?::[1-9][0-9]{0,2}:[1-9][0-9]{0,2})?)?", re.IGNORECASE)
 
 
 def recover_marks(image):

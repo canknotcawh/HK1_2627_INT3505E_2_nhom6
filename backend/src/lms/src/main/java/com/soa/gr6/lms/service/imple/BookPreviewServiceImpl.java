@@ -96,7 +96,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         if (mode != Mode.QR_ONLY && (dwt == null || !keyId.matches("[A-Za-z0-9_-]{1,40}"))) {
             throw new IllegalArgumentException("DWT requires a secret and a valid key ID");
         }
-        this.configVersion = mode == Mode.QR_ONLY ? "qr-1-percent-v1"
+        this.configVersion = mode == Mode.QR_ONLY ? "qr-1-percent-v2"
                 : mode + ":" + BookPreviewDwt.VERSION + ":" + BookPreviewDwt.TILE + ":" + BookPreviewDwt.STEP + ":" + keyId;
     }
 
@@ -312,15 +312,22 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         }
 
         var qrMatch = findMatch(qrTokens, recoveredPages(qrRegions, List.of()));
-        DwtStatus dwtStatus;
-        if (dwt == null) dwtStatus = DwtStatus.NOT_CONFIGURED;
-        else if (qrMatch != null) dwtStatus = DwtStatus.SKIPPED_QR_MATCH;
-        else dwtStatus = DwtStatus.CHECKED;
-        var wavelet = dwtStatus == DwtStatus.CHECKED ? dwt.read(suspect, true) : new BookPreviewDwt.Read(List.of(), 0);
+        DwtStatus dwtStatus = dwt == null ? DwtStatus.NOT_CONFIGURED : DwtStatus.CHECKED;
+        BookPreviewCoverage.ScaledCrop scaled = null;
+        if (qrMatch != null && qrMatch.distributions().size() == 1) {
+            var page = qrMatch.distributions().getFirst();
+            var qrAnchors = anchors(locateOriginals(qrRegions, qrMatch, true), page.pageNumber());
+            if (BookPreviewCoverage.hasScaledQr(qrAnchors)) {
+                var original = referenceImage(qrMatch.session(), page.pageNumber());
+                scaled = BookPreviewCoverage.findScaled(suspect, original, page, qrAnchors);
+            }
+        }
+        var wavelet = dwt == null ? new BookPreviewDwt.Read(List.of(), 0)
+                : scaled == null ? dwt.read(suspect, true) : scaled.readDwt(suspect, dwt);
         var tokens = new TreeSet<>(qrTokens);
         tokens.addAll(wavelet.tokens());
 
-        if (alignment == null && tokens.size() == 1) {
+        if (alignment == null && scaled == null && tokens.size() == 1) {
             if (reference == null) reference = qrMatch == null ? findLogSession(tokens.first()).orElse(null) : qrMatch.session();
             var pages = referencePage == null ? recoveredPages(qrRegions, wavelet.regions()) : List.of(referencePage);
             // A stitched image can contain multiple pages. Only align a single identified page.
@@ -331,7 +338,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
 
         tokens.addAll(qrTokens);
         Status status = verificationStatus(qrTokens, wavelet.tokens());
-        var match = qrMatch != null ? qrMatch : findMatch(tokens, recoveredPages(qrRegions, wavelet.regions()));
+        var match = findMatch(tokens, recoveredPages(qrRegions, wavelet.regions()));
         BookPreviewLogResponse session = null;
         List<BookPreviewAnalysisResponse.Distribution> distributions = List.of();
         UUID canonical = null;
@@ -347,10 +354,48 @@ public class BookPreviewServiceImpl implements BookPreviewService {
                 || !session.fingerprint().equals(reference.getFingerprint()))) {
             alignment = null;
         }
+        var locatedQr = locateOriginals(qrRegions, match, true);
+        var locatedDwt = locateOriginals(wavelet.regions(), match, false);
+        BookPreviewAnalysisResponse.Coverage coverage = null;
+        if (distributions.size() == 1) {
+            var page = distributions.getFirst();
+            var qrAnchors = anchors(locatedQr, page.pageNumber());
+            var dwtAnchors = anchors(locatedDwt, page.pageNumber());
+            if (!qrAnchors.isEmpty() || !dwtAnchors.isEmpty()) {
+                if (scaled != null && !qrAnchors.isEmpty()) {
+                    coverage = scaled.coverage(suspect, page);
+                } else {
+                    var original = dwtAnchors.isEmpty() ? referenceImage(match.session(), page.pageNumber()) : null;
+                    coverage = BookPreviewCoverage.find(suspect, original, page, qrAnchors, dwtAnchors, dwt);
+                }
+            }
+        }
         var result = new BookPreviewAnalysisResponse(UUID.randomUUID(), status, List.copyOf(qrTokens), wavelet.tokens(),
-                List.copyOf(qrRegions), wavelet.regions(), wavelet.checked(), dwtStatus, session, distributions, alignment);
+                locatedQr, locatedDwt, wavelet.checked(), dwtStatus, session, distributions, alignment, coverage);
         storage.recordAnalysis(result, canonical, evidence);
         return result;
+    }
+
+    private static List<Region> anchors(List<Region> regions, int page) {
+        return regions.stream().filter(region -> region.original() != null && region.pageNumber() == page).toList();
+    }
+
+    private static List<Region> locateOriginals(List<Region> regions, TraceMatch match, boolean qr) {
+        if (match == null || match.distributions().isEmpty()) return List.copyOf(regions);
+        var byPage = new HashMap<Integer, BookPreviewAnalysisResponse.Distribution>();
+        match.distributions().forEach(distribution -> byPage.put(distribution.pageNumber(), distribution));
+        return regions.stream().map(region -> {
+            if (region.cell() == null || !match.session().getFingerprint().equals(region.fingerprint())) return region;
+            var distribution = byPage.get(region.pageNumber());
+            if (distribution == null) return region;
+            var algorithm = distribution.algorithmVersion();
+            if (qr && !algorithm.startsWith(BookPreviewQrMarks.VERSION) || !qr && !algorithm.endsWith(BookPreviewDwt.VERSION)) {
+                return region;
+            }
+            var box = qr ? BookPreviewQrMarks.originalBox(distribution.width(), distribution.height(), region.cell())
+                    : BookPreviewDwt.originalBox(distribution.width(), distribution.height(), region.cell());
+            return region.withOriginal(box);
+        }).toList();
     }
 
     private Alignment alignAndReadQr(BufferedImage suspect, BookPreviewSession reference, int page, List<Region> wavelet,
@@ -496,7 +541,8 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     }
 
     private enum Mode {
-        QR_ONLY("qr-v1"), DWT_ONLY(BookPreviewDwt.VERSION), HYBRID("qr-v1+" + BookPreviewDwt.VERSION);
+        QR_ONLY(BookPreviewQrMarks.VERSION), DWT_ONLY(BookPreviewDwt.VERSION),
+        HYBRID(BookPreviewQrMarks.VERSION + "+" + BookPreviewDwt.VERSION);
 
         private final String algorithm;
 

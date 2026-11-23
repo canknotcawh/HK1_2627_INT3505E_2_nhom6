@@ -16,6 +16,8 @@ import com.google.zxing.qrcode.decoder.Decoder;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.google.zxing.qrcode.decoder.Version;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Box;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -26,47 +28,37 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 final class BookPreviewQrMarks {
+    static final String VERSION = "qr-v2";
     private static final String PREFIX = "LMS:";
-    private static final Pattern PAYLOAD = Pattern.compile("LMS:([0-9A-F]{12})(?::([1-9][0-9]{0,9}))?");
+    private static final Pattern PAYLOAD = Pattern.compile("LMS:([0-9A-F]{12})(?::([1-9][0-9]{0,9})(?::([1-9][0-9]{0,2}):([1-9][0-9]{0,2}))?)?");
     private static final int OPACITY_PERCENT = 1;
+    private static final int LOCATION_VERSION = 2;
+    private static final int MARGIN = 4;
+    private static final int LOCATION_MODULES = Version.getVersionForNumber(LOCATION_VERSION).getDimensionForVersion() + 2 * MARGIN;
 
     private BookPreviewQrMarks() {
     }
 
     static void draw(BufferedImage image, String fingerprint, Integer pageNumber) throws IOException {
         String payload = PREFIX + fingerprint.toUpperCase(Locale.ROOT);
-        if (pageNumber != null) {
-            payload += ":" + pageNumber;
-        }
-        BitMatrix matrix;
-        try {
-            matrix = new QRCodeWriter().encode(payload,
-                    BarcodeFormat.QR_CODE, 1, 1, Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
-        } catch (WriterException error) {
-            throw new IOException("Unable to encode the preview session mark", error);
-        }
-        int width = image.getWidth();
-        int pageHeight = image.getHeight();
-        int shortest = Math.min(width, pageHeight);
-        if (shortest < matrix.getWidth()) {
-            throw new IOException("PDF page is too narrow for the preview session mark");
-        }
-        int module = Math.clamp(shortest / (matrix.getWidth() * 4), 1, 7);
-        int size = matrix.getWidth() * module;
-        int columns = Math.max(1, width / (size * 3 / 2));
-        int rows = Math.max(1, pageHeight / (size * 3 / 2));
+        BitMatrix legacy = pageNumber == null ? encode(payload, false) : null;
+        var layout = layout(image.getWidth(), image.getHeight(), legacy == null ? LOCATION_MODULES : legacy.getWidth());
+        if (layout == null) throw new IOException("PDF page is too narrow for the preview session mark");
 
         // Opposite red/blue tints give the QR reader contrast while keeping the page text readable.
-        for (int row = 0; row < rows; row++) {
-            int top = (2 * row + 1) * pageHeight / (2 * rows) - size / 2;
-            for (int column = 0; column < columns; column++) {
-                int left = (2 * column + 1) * width / (2 * columns) - size / 2;
+        for (int row = 1; row <= layout.rows(); row++) {
+            for (int column = 1; column <= layout.columns(); column++) {
+                BitMatrix matrix = legacy == null ? encode(payload + ":" + pageNumber + ":" + row + ":" + column, true) : legacy;
+                var box = layout.box(row, column);
+                int size = box.width();
+                int left = box.x();
+                int top = box.y();
                 int[] pixels = image.getRGB(left, top, size, size, null, 0, size);
                 for (int y = 0; y < size; y++) {
                     for (int x = 0; x < size; x++) {
                         int index = y * size + x;
                         int rgb = pixels[index];
-                        int blueTint = matrix.get(x / module, y / module) ? 255 : 0;
+                        int blueTint = matrix.get(x / layout.module(), y / layout.module()) ? 255 : 0;
                         int red = blend((rgb >>> 16) & 255, 255 - blueTint);
                         int blue = blend(rgb & 255, blueTint);
                         pixels[index] = (red << 16) | (rgb & 0x00ff00) | blue;
@@ -74,6 +66,60 @@ final class BookPreviewQrMarks {
                 }
                 image.setRGB(left, top, size, size, pixels, 0, size);
             }
+        }
+    }
+
+    private static BitMatrix encode(String payload, boolean withLocation) throws IOException {
+        var hints = withLocation ? Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M,
+                EncodeHintType.QR_VERSION, LOCATION_VERSION, EncodeHintType.MARGIN, MARGIN)
+                : Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+        try {
+            return new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 1, 1, hints);
+        } catch (WriterException error) {
+            throw new IOException("Unable to encode the preview session mark", error);
+        }
+    }
+
+    static Box originalBox(int width, int height, Cell cell) {
+        var layout = layout(width, height, LOCATION_MODULES);
+        if (layout == null || cell.row() < 1 || cell.column() < 1
+                || cell.row() > layout.rows() || cell.column() > layout.columns()) return null;
+        return layout.box(cell.row(), cell.column());
+    }
+
+    static Box symbolBox(Box embedding) {
+        int margin = MARGIN * (embedding.width() / LOCATION_MODULES);
+        return new Box(embedding.x() + margin, embedding.y() + margin,
+                embedding.width() - 2 * margin, embedding.height() - 2 * margin);
+    }
+
+    static Box visibleBounds(int width, int height, Box crop) {
+        var layout = layout(width, height, LOCATION_MODULES);
+        if (layout == null) return null;
+        Box bounds = null;
+        for (int row = 1; row <= layout.rows(); row++) {
+            for (int column = 1; column <= layout.columns(); column++) {
+                var visible = layout.box(row, column).intersection(crop);
+                if (visible != null) bounds = bounds == null ? visible : bounds.union(visible);
+            }
+        }
+        return bounds;
+    }
+
+    private static Layout layout(int width, int height, int modules) {
+        int shortest = Math.min(width, height);
+        if (shortest < modules) return null;
+        int module = Math.clamp(shortest / (modules * 4), 1, 7);
+        int size = modules * module;
+        int columns = Math.max(1, width / (size * 3 / 2));
+        int rows = Math.max(1, height / (size * 3 / 2));
+        return new Layout(width, height, module, size, rows, columns);
+    }
+
+    private record Layout(int width, int height, int module, int size, int rows, int columns) {
+        Box box(int row, int column) {
+            return new Box((2 * column - 1) * width / (2 * columns) - size / 2,
+                    (2 * row - 1) * height / (2 * rows) - size / 2, size, size);
         }
     }
 
@@ -112,8 +158,11 @@ final class BookPreviewQrMarks {
                     if (!match.matches()) continue;
                     long page = match.group(2) == null ? 0 : Long.parseLong(match.group(2));
                     if (page > Integer.MAX_VALUE) continue;
+                    Cell cell = match.group(3) == null ? null
+                            : new Cell(Integer.parseInt(match.group(3)), Integer.parseInt(match.group(4)));
 
                     var version = Version.getProvisionalVersionForDimension(bits.getWidth());
+                    if (cell != null && version.getVersionNumber() != LOCATION_VERSION) continue;
                     var level = ErrorCorrectionLevel.valueOf(result.getECLevel());
                     var blocks = version.getECBlocksForLevel(level);
                     int correctionLimit = (blocks.getECCodewordsPerBlock() / 2) * blocks.getNumBlocks();
@@ -121,7 +170,8 @@ final class BookPreviewQrMarks {
                     Double confidence = corrected == null ? null : 100.0 * Math.max(0, correctionLimit - corrected) / correctionLimit;
                     marks.add(new Mark(match.group(1).toLowerCase(Locale.ROOT), page, confidence));
                     regions.set(regions.size() - 1, new Region(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
-                            match.group(1).toLowerCase(Locale.ROOT), page == 0 ? null : (int) page, corrected));
+                            match.group(1).toLowerCase(Locale.ROOT), page == 0 ? null : (int) page, corrected, cell, null,
+                            upright(candidate.getPoints())));
                 } catch (FormatException | ChecksumException unreadable) {
                     // Another copy of the same QR may still be readable.
                 }
@@ -130,6 +180,15 @@ final class BookPreviewQrMarks {
             // No QR candidates.
         }
         return new Scan(List.copyOf(marks), List.copyOf(regions));
+    }
+
+    private static boolean upright(ResultPoint[] points) {
+        var bottomLeft = points[0];
+        var topLeft = points[1];
+        var topRight = points[2];
+        return topRight.getX() > topLeft.getX() && bottomLeft.getY() > topLeft.getY()
+                && Math.abs(topRight.getY() - topLeft.getY()) <= 2
+                && Math.abs(bottomLeft.getX() - topLeft.getX()) <= 2;
     }
 
     private static int chroma(int rgb) {

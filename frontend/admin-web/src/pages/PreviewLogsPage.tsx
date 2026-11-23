@@ -18,14 +18,19 @@ type PreviewLog = {
   pageNumbers?: number[];
 };
 
-type Region = {
+type Box = {
   x: number;
   y: number;
   width: number;
   height: number;
+};
+
+type Region = Box & {
   fingerprint: string | null;
   pageNumber: number | null;
   correctedCodewords: number | null;
+  cell?: { row: number; column: number } | null;
+  original?: Box | null;
 };
 
 type Alignment = { pageNumber: number; x: number; y: number };
@@ -39,9 +44,11 @@ type Analysis = {
   dwtRegions: Region[];
   session: PreviewLog | null;
   alignment: Alignment | null;
+  coverage?: { pageNumber: number; suspect: Box; original: Box } | null;
 };
 
-type CodeMarker = Region & { color: string };
+type CodeOutline = Box & { kind: "qr" | "dwt" };
+type CodeMarker = Region & CodeOutline;
 
 type LogPage = {
   content: PreviewLog[];
@@ -132,12 +139,10 @@ function ComparisonImage({ image, label }: { image: Blob; label: string }) {
   return <img ref={imageRef} alt={label} className="block max-h-[70vh] w-full rounded-lg border border-border bg-muted/30 object-contain object-top" />;
 }
 
-function MarkedImage({ image, label, markers, offsetX = 0, offsetY = 0 }: {
+function MarkedImage({ image, label, markers }: {
   image: Blob;
   label: string;
-  markers: CodeMarker[];
-  offsetX?: number;
-  offsetY?: number;
+  markers: CodeOutline[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
@@ -156,10 +161,19 @@ function MarkedImage({ image, label, markers, offsetX = 0, offsetY = 0 }: {
         context.drawImage(bitmap, 0, 0);
         context.lineWidth = Math.max(2, canvas.width / 350);
         const inset = context.lineWidth / 2;
-        for (const marker of markers) {
-          context.strokeStyle = marker.color;
-          context.strokeRect(marker.x + offsetX + inset, marker.y + offsetY + inset,
-            marker.width - 2 * inset, marker.height - 2 * inset);
+        if (markers.length > 0) {
+          let left = canvas.width;
+          let top = canvas.height;
+          let right = 0;
+          let bottom = 0;
+          for (const marker of markers) {
+            left = Math.min(left, marker.x);
+            top = Math.min(top, marker.y);
+            right = Math.max(right, marker.x + marker.width);
+            bottom = Math.max(bottom, marker.y + marker.height);
+          }
+          context.strokeStyle = markers.some(marker => marker.kind === "qr") ? "#2563eb" : "#15803d";
+          context.strokeRect(left + inset, top + inset, right - left - 2 * inset, bottom - top - 2 * inset);
         }
       } finally {
         bitmap.close();
@@ -167,7 +181,7 @@ function MarkedImage({ image, label, markers, offsetX = 0, offsetY = 0 }: {
     }
     void draw().catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [image, markers, offsetX, offsetY]);
+  }, [image, markers]);
 
   if (failed) return <ComparisonImage image={image} label={label} />;
   return <canvas ref={canvasRef} role="img" aria-label={`${label} có đánh dấu vị trí mã`}
@@ -176,18 +190,28 @@ function MarkedImage({ image, label, markers, offsetX = 0, offsetY = 0 }: {
 
 function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploadedImage: Blob }) {
   const log = analysis.session;
-  const pageNumber = analysis.alignment?.pageNumber ?? log?.pageNumbers?.[0];
+  const pageNumber = analysis.coverage?.pageNumber ?? analysis.alignment?.pageNumber ?? log?.pageNumbers?.[0];
   const [original, setOriginal] = useState<{ pageNumber: number; image?: Blob }>();
   const [showMarkers, setShowMarkers] = useState(false);
   const fingerprint = log?.fingerprint;
   const currentOriginal = original?.pageNumber === pageNumber ? original : undefined;
-  const markers = [
-    ...analysis.qrRegions.filter(region => region.fingerprint).map(region => ({ ...region, color: "#2563eb" })),
-    ...analysis.dwtRegions.filter(region => region.fingerprint).map(region => ({ ...region, color: "#15803d" })),
+  const markers: CodeMarker[] = [
+    ...analysis.qrRegions.filter(region => region.fingerprint).map(region => ({ ...region, kind: "qr" as const })),
+    ...analysis.dwtRegions.filter(region => region.fingerprint).map(region => ({ ...region, kind: "dwt" as const })),
   ];
   const alignment = analysis.alignment;
-  const referenceMarkers = alignment ? markers.filter(marker => marker.pageNumber === alignment.pageNumber
-    && marker.fingerprint === fingerprint) : [];
+  const coverage = analysis.coverage;
+  const kind = markers.some(marker => marker.kind === "qr") ? "qr" : "dwt";
+  const suspectMarkers: CodeOutline[] = coverage ? [...markers, { ...coverage.suspect, kind }] : markers;
+  const referenceMarkers: CodeOutline[] = coverage ? [{ ...coverage.original, kind }] : markers.flatMap(marker => {
+    if (marker.pageNumber !== pageNumber || marker.fingerprint !== fingerprint) return [];
+    if (marker.original) return [{ ...marker, ...marker.original }];
+    if (marker.cell || alignment?.pageNumber !== pageNumber) return [];
+    return alignment ? [{ ...marker, x: marker.x + alignment.x, y: marker.y + alignment.y }] : [];
+  });
+
+  const hasMarkers = markers.length > 0;
+  useEffect(() => { if (hasMarkers) setShowMarkers(true); }, [hasMarkers]);
 
   useEffect(() => {
     if (pageNumber === undefined || !fingerprint) return;
@@ -209,22 +233,21 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
         <h3 className="text-sm font-semibold">Ảnh đối chứng</h3>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={showMarkers} onChange={event => setShowMarkers(event.target.checked)} disabled={!markers.length} />
-          Hiển thị vị trí mã
+          Hiển thị
         </label>
       </div>
       <div className="grid items-start gap-4 @min-[32rem]:grid-cols-2">
         <figure className="grid min-w-0 gap-2">
           <figcaption className="text-sm font-medium">Ảnh nghi vấn</figcaption>
-          {showMarkers ? <MarkedImage image={uploadedImage} label="Ảnh nghi vấn" markers={markers} />
+          {showMarkers ? <MarkedImage image={uploadedImage} label="Ảnh nghi vấn" markers={suspectMarkers} />
             : <ComparisonImage image={uploadedImage} label="Ảnh nghi vấn" />}
         </figure>
         <figure className="grid min-w-0 gap-2">
           <figcaption className="text-sm font-medium">Bản gốc</figcaption>
           {pageNumber === undefined ? <p className="text-sm text-muted-foreground">Chưa xác định được trang gốc.</p>
             : currentOriginal?.image ? (
-              showMarkers && alignment && referenceMarkers.length > 0
-                ? <MarkedImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} markers={referenceMarkers}
-                  offsetX={alignment.x} offsetY={alignment.y} />
+              showMarkers && referenceMarkers.length > 0
+                ? <MarkedImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} markers={referenceMarkers} />
                 : <>
                   <ComparisonImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} />
                   {showMarkers && <p className="text-xs text-muted-foreground">Chưa xác định được vị trí mã trên bản gốc.</p>}

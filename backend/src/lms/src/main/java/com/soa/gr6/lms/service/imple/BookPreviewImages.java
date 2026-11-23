@@ -51,7 +51,9 @@ final class BookPreviewImages {
         if (qr) BookPreviewQrMarks.draw(body, fingerprint, pageNumber);
         // PNG preserves RGB exactly. Verify the final raster including the existing footer.
         if (dwt != null && !dwt.read(marked, false).regions().stream().anyMatch(mark ->
-                fingerprint.equals(mark.fingerprint()) && mark.pageNumber() == pageNumber)) {
+                fingerprint.equals(mark.fingerprint()) && mark.pageNumber() == pageNumber
+                        && mark.cell() != null && mark.cell().row() == mark.y() / BookPreviewDwt.TILE + 1
+                        && mark.cell().column() == mark.x() / BookPreviewDwt.TILE + 1)) {
             throw new IOException("DWT verification failed on the rendered page");
         }
         if (qr && !matchesQr(BookPreviewQrMarks.read(marked), fingerprint, pageNumber)

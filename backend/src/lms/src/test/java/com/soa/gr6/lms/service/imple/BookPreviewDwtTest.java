@@ -29,6 +29,8 @@ class BookPreviewDwtTest {
             assertThat(region.pageNumber()).isEqualTo(19);
             assertThat(region.x()).isEqualTo(85);
             assertThat(region.y()).isEqualTo(57);
+            assertThat(region.cell().row()).isEqualTo(2);
+            assertThat(region.cell().column()).isEqualTo(2);
         });
         assertThat(dwt.read(page.getSubimage(100, 100, 127, 127), true).tokens()).isEmpty();
     }
@@ -53,7 +55,7 @@ class BookPreviewDwtTest {
                 for (int row = 0; row < 4; row++) {
                     for (int col = 0; col < 4; col++) page.setRGB(x + col, y + row, 0xffffffff);
                 }
-                if (dwt.bitErrors(page, 0, 0, TOKEN, 1) > 0) {
+                if (dwt.bitErrors(page, 0, 0, TOKEN, 1, 1, 1) > 0) {
                     assertThat(dwt.read(page, false).regions()).singleElement().satisfies(mark -> {
                         assertThat(mark.fingerprint()).isEqualTo(TOKEN);
                         assertThat(mark.correctedCodewords()).isEqualTo(1);
