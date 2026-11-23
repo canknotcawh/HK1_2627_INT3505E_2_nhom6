@@ -1,25 +1,26 @@
 package com.soa.gr6.lms.service.imple;
 
 import com.google.zxing.BarcodeFormat;
-import com.google.zxing.BinaryBitmap;
+import com.google.zxing.ChecksumException;
 import com.google.zxing.EncodeHintType;
+import com.google.zxing.FormatException;
 import com.google.zxing.NotFoundException;
 import com.google.zxing.RGBLuminanceSource;
-import com.google.zxing.Result;
 import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
-import com.google.zxing.multi.qrcode.QRCodeMultiReader;
+import com.google.zxing.multi.qrcode.detector.MultiDetector;
 import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.Decoder;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import com.google.zxing.qrcode.decoder.Version;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class BookPreviewQrMarks {
@@ -88,22 +89,37 @@ final class BookPreviewQrMarks {
             pixels[i] = blueMinusRed > 0 ? 0 : 0xffffff;
         }
         var source = new RGBLuminanceSource(width, height, pixels);
-        var bitmap = new BinaryBitmap(new HybridBinarizer(source));
+        var binarizer = new HybridBinarizer(source);
+        var marks = new ArrayList<Mark>();
+        var decoder = new Decoder();
         try {
-            return Arrays.stream(new QRCodeMultiReader().decodeMultiple(bitmap))
-                    .map(Result::getText)
-                    .map(PAYLOAD::matcher)
-                    .filter(Matcher::matches)
-                    .map(match -> new Mark(match.group(1).toLowerCase(Locale.ROOT),
-                            match.group(2) == null ? 0 : Long.parseLong(match.group(2))))
-                    .filter(mark -> mark.pageNumber() <= Integer.MAX_VALUE)
-                    .distinct()
-                    .toList();
+            var candidates = new MultiDetector(binarizer.getBlackMatrix()).detectMulti(Map.of());
+            for (var candidate : candidates) {
+                try {
+                    var bits = candidate.getBits();
+                    var result = decoder.decode(bits);
+                    var match = PAYLOAD.matcher(result.getText());
+                    if (!match.matches()) continue;
+                    long page = match.group(2) == null ? 0 : Long.parseLong(match.group(2));
+                    if (page > Integer.MAX_VALUE) continue;
+
+                    var version = Version.getProvisionalVersionForDimension(bits.getWidth());
+                    var level = ErrorCorrectionLevel.valueOf(result.getECLevel());
+                    var blocks = version.getECBlocksForLevel(level);
+                    int correctionLimit = (blocks.getECCodewordsPerBlock() / 2) * blocks.getNumBlocks();
+                    Integer corrected = result.getErrorsCorrected();
+                    Double confidence = corrected == null ? null : 100.0 * Math.max(0, correctionLimit - corrected) / correctionLimit;
+                    marks.add(new Mark(match.group(1).toLowerCase(Locale.ROOT), page, confidence));
+                } catch (FormatException | ChecksumException unreadable) {
+                    // Another copy of the same QR may still be readable.
+                }
+            }
         } catch (NotFoundException absent) {
             return List.of();
         }
+        return marks;
     }
 
-    record Mark(String fingerprint, long pageNumber) {
+    record Mark(String fingerprint, long pageNumber, Double confidencePercent) {
     }
 }

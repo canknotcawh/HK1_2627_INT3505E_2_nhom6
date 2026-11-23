@@ -1,5 +1,11 @@
 package com.soa.gr6.lms.service.imple;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.soa.gr6.lms.domain.Book;
 import com.soa.gr6.lms.domain.BookPreviewSession;
 import com.soa.gr6.lms.domain.User;
@@ -31,6 +37,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -91,6 +98,7 @@ class BookPreviewServiceImplTest {
         assertThat(byCode.userId()).isEqualTo(userId);
         assertThat(byCode.readerName()).isEqualTo("Nguyễn An");
         assertThat(byCode.pageNumbers()).isEmpty();
+        assertThat(byCode.confidencePercent()).isNull();
         for (int page = 1; page <= reader.pageCount(); page++) {
             byte[] png = service.page(bookId, page, reader.token());
             var image = ImageIO.read(new ByteArrayInputStream(png));
@@ -98,17 +106,47 @@ class BookPreviewServiceImplTest {
             int[] footer = image.getRGB(0, image.getHeight() - 30, image.getWidth(), 30, null, 0, image.getWidth());
             assertThat(footer).contains(Color.WHITE.getRGB(), 0xffa3a3a3);
             var byImage = service.lookupImage(new ByteArrayInputStream(png));
-            assertThat(byImage).usingRecursiveComparison().ignoringFields("pageNumbers").isEqualTo(byCode);
+            assertThat(byImage).usingRecursiveComparison().ignoringFields("pageNumbers", "confidencePercent").isEqualTo(byCode);
             assertThat(byImage.pageNumbers()).containsExactly(page);
+            assertThat(byImage.confidencePercent()).isBetween(0.0, 100.0);
         }
 
         var first = markedPage(readerLog.getFingerprint(), 1);
         var second = markedPage(readerLog.getFingerprint(), 2);
         assertThat(service.lookupImage(combinePages(second, first)).pageNumbers()).containsExactly(1, 2);
         assertThat(service.lookupImage(combinePages(markedPage(readerLog.getFingerprint(), null),
-                markedPage(readerLog.getFingerprint(), null)))).isEqualTo(byCode);
+                markedPage(readerLog.getFingerprint(), null))))
+                .usingRecursiveComparison().ignoringFields("confidencePercent").isEqualTo(byCode);
         var outOfRangeImage = combinePages(first, markedPage(readerLog.getFingerprint(), 3));
         assertError(() -> service.lookupImage(outOfRangeImage), ErrorCode.PREVIEW_IMAGE_INVALID);
+    }
+
+    @Test
+    void calculatesConfidenceFromQrErrorsActuallyCorrected() throws WriterException {
+        var matrix = new QRCodeWriter().encode("LMS:123ABC123ABC:19", BarcodeFormat.QR_CODE, 1, 1,
+                Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
+        assertThat(BookPreviewQrMarks.read(qrImage(matrix))).singleElement().satisfies(mark -> {
+            assertThat(mark.pageNumber()).isEqualTo(19);
+            assertThat(mark.confidencePercent()).isEqualTo(100.0);
+        });
+
+        int lastDataModule = matrix.getWidth() - 5;
+        matrix.flip(lastDataModule, lastDataModule);
+        assertThat(BookPreviewQrMarks.read(qrImage(matrix))).singleElement().satisfies(mark -> {
+            assertThat(mark.fingerprint()).isEqualTo("123abc123abc");
+            assertThat(mark.confidencePercent()).isEqualTo(80.0);
+        });
+    }
+
+    private static BufferedImage qrImage(BitMatrix matrix) {
+        int size = matrix.getWidth() * 8;
+        var image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                image.setRGB(x, y, matrix.get(x / 8, y / 8) ? 0xfcffff : 0xfffffc);
+            }
+        }
+        return image;
     }
 
     @Test

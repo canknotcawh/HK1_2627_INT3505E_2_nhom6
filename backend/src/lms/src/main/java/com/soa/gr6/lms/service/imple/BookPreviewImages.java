@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Random;
 
 final class BookPreviewImages {
@@ -134,7 +135,9 @@ final class BookPreviewImages {
                     if (!codes.isEmpty()) {
                         var pageNumbers = marks.stream().filter(mark -> mark.pageNumber() > 0)
                                 .map(mark -> (int) mark.pageNumber()).distinct().sorted().toList();
-                        return new Trace(codes.getFirst(), pageNumbers);
+                        Double confidence = marks.stream().map(BookPreviewQrMarks.Mark::confidencePercent)
+                                .filter(Objects::nonNull).max(Double::compareTo).orElse(null);
+                        return new Trace(codes.getFirst(), pageNumbers, confidence);
                     }
                     if (pixels < MIN_DECODE_PIXELS) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
@@ -143,7 +146,7 @@ final class BookPreviewImages {
                     if (mark.confidence() < MIN_CONFIDENCE) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
                     }
-                    return new Trace(mark.code(), List.of());
+                    return new Trace(mark.code(), List.of(), null);
                 } finally {
                     reader.dispose();
                 }
@@ -153,7 +156,7 @@ final class BookPreviewImages {
         }
     }
 
-    record Trace(String fingerprint, List<Integer> pageNumbers) {
+    record Trace(String fingerprint, List<Integer> pageNumbers, Double confidencePercent) {
     }
 
     private record Mark(String code, double confidence) {

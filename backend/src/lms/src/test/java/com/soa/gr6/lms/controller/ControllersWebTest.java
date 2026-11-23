@@ -167,9 +167,9 @@ class ControllersWebTest {
     @Test
     void adminTraceEndpointsAcceptCodesAndRawPngAndReturnTheSameLogShape() throws Exception {
         var log = new BookPreviewLogResponse("a".repeat(12), bookId, "Preview book", UUID.randomUUID(),
-                "Nguyễn An", Instant.now(), Instant.now(), List.of());
+                "Nguyễn An", Instant.now(), Instant.now(), List.of(), null);
         var imageMatch = new BookPreviewLogResponse(log.fingerprint(), log.bookId(), log.bookTitle(), log.userId(),
-                log.readerName(), log.createdAt(), log.expiresAt(), List.of(27));
+                log.readerName(), log.createdAt(), log.expiresAt(), List.of(27), 80.0);
         when(previewService.logs(0)).thenReturn(paged(log));
         when(previewService.lookup(log.fingerprint())).thenReturn(log);
         when(previewService.lookupImage(any())).thenReturn(imageMatch);
@@ -186,7 +186,8 @@ class ControllersWebTest {
         mvc.perform(post(base + "/lookup-image").contentType(MediaType.IMAGE_PNG).content(new byte[]{1, 2, 3}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bookId").value(bookId.toString()))
                 .andExpect(jsonPath("$.readerName").value(log.readerName()))
-                .andExpect(jsonPath("$.pageNumbers[0]").value(27));
+                .andExpect(jsonPath("$.pageNumbers[0]").value(27))
+                .andExpect(jsonPath("$.confidencePercent").value(80.0));
         mvc.perform(get(base + "/original-page").param("fingerprint", log.fingerprint()).param("pageNumber", "27"))
                 .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string("Cache-Control", "no-store")).andExpect(content().bytes(original));

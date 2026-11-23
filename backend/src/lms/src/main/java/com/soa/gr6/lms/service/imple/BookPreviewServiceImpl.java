@@ -144,22 +144,22 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         if (!userIds.isEmpty()) {
             users.findAllById(userIds).forEach(user -> readerNames.put(user.getId(), user.getFullName()));
         }
-        return logPage.map(session -> toLog(session, readerNames.get(session.getUserId()), List.of()));
+        return logPage.map(session -> toLog(session, readerNames.get(session.getUserId()), List.of(), null));
     }
 
     @Override
     public BookPreviewLogResponse lookup(String fingerprint) {
-        return lookup(fingerprint, List.of());
+        return lookup(fingerprint, List.of(), null);
     }
 
-    private BookPreviewLogResponse lookup(String fingerprint, List<Integer> pageNumbers) {
+    private BookPreviewLogResponse lookup(String fingerprint, List<Integer> pageNumbers, Double confidencePercent) {
         var session = requireLogSession(fingerprint);
         if (pageNumbers.stream().anyMatch(page -> page > session.getPageCount())) {
             throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
         }
         String readerName = session.getUserId() == null ? null
                 : users.findById(session.getUserId()).map(User::getFullName).orElse(null);
-        return toLog(session, readerName, pageNumbers);
+        return toLog(session, readerName, pageNumbers, confidencePercent);
     }
 
     private BookPreviewSession requireLogSession(String fingerprint) {
@@ -174,7 +174,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     @Override
     public BookPreviewLogResponse lookupImage(InputStream png) {
         var trace = BookPreviewImages.readTrace(png);
-        return lookup(trace.fingerprint(), trace.pageNumbers());
+        return lookup(trace.fingerprint(), trace.pageNumbers(), trace.confidencePercent());
     }
 
     @Scheduled(cron = "0 30 3 * * *", zone = "Asia/Ho_Chi_Minh")
@@ -229,9 +229,10 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         return Instant.now().minus(LOG_RETENTION_DAYS, ChronoUnit.DAYS);
     }
 
-    private static BookPreviewLogResponse toLog(BookPreviewSession session, String readerName, List<Integer> pageNumbers) {
+    private static BookPreviewLogResponse toLog(BookPreviewSession session, String readerName, List<Integer> pageNumbers,
+                                               Double confidencePercent) {
         return new BookPreviewLogResponse(session.getFingerprint(), session.getBookId(), session.getBookTitle(),
-                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers);
+                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers, confidencePercent);
     }
 
     private static byte[] randomBytes(int length) {
