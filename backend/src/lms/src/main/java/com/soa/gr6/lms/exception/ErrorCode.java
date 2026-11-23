@@ -11,6 +11,8 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "access denied"),
     PREVIEW_UNAVAILABLE(HttpStatus.NOT_FOUND, "Sách chưa có bản đọc thử PDF."),
     PREVIEW_PDF_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể đọc bản PDF xem trước."),
+    PREVIEW_ANALYSIS_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "Hệ thống đang phân tích ảnh. Vui lòng thử lại."),
+    PREVIEW_ANALYSIS_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể hoàn tất phân tích ảnh."),
     PREVIEW_EXPIRED(HttpStatus.GONE, "Phiên đọc thử đã hết hạn."),
     PREVIEW_PAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "Không có trang này trong bản đọc thử."),
     PREVIEW_CODE_INVALID(HttpStatus.BAD_REQUEST, "Mã phiên phải gồm 12 ký tự hex (0–9, a–f)."),

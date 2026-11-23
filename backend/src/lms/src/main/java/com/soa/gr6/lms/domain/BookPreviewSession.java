@@ -42,6 +42,12 @@ public class BookPreviewSession implements Persistable<String> {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    @Column(name = "master_version", length = 64)
+    private String masterVersion;
+
+    @Column(name = "embedding_config", length = 160)
+    private String embeddingConfig;
+
     @Transient
     private boolean newSession = true;
 
@@ -50,6 +56,11 @@ public class BookPreviewSession implements Persistable<String> {
 
     public BookPreviewSession(String fingerprint, String tokenHash, Book book, UUID userId,
                               int pageCount, Instant createdAt, Instant expiresAt) {
+        this(fingerprint, tokenHash, book, userId, pageCount, createdAt, expiresAt, null, null);
+    }
+
+    public BookPreviewSession(String fingerprint, String tokenHash, Book book, UUID userId, int pageCount,
+                              Instant createdAt, Instant expiresAt, String masterVersion, String embeddingConfig) {
         this.fingerprint = fingerprint;
         this.tokenHash = tokenHash;
         this.bookId = book.getId();
@@ -58,6 +69,8 @@ public class BookPreviewSession implements Persistable<String> {
         this.pageCount = pageCount;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
+        this.masterVersion = masterVersion;
+        this.embeddingConfig = embeddingConfig;
     }
 
     @Override

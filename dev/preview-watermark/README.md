@@ -1,6 +1,96 @@
-# Khôi phục mã phiên từ ảnh chụp bản đọc thử
+# Watermark và truy vết bản đọc thử
 
-Backend lặp lại cùng một QR trên nhiều vùng của mỗi trang với độ trong suốt 99%.
+## Cấu hình backend
+
+Đặt PDF do thư viện quản lý vào `APP_BOOK_PREVIEW_DIRECTORY` với tên `<bookId>.pdf`.
+Công bố phiên bản PDF mới bằng cách thay tệp nguyên tử trên cùng filesystem.
+Backend giữ bản Master theo SHA-256 khi mở phiên. Nó dùng PDFBox để áp dụng hướng
+trang từ PDF, render RGB ở cạnh dài 1600 px như trình đọc hiện tại rồi lưu PNG
+Canonical không có watermark hoặc metadata nguồn. Không có bước thu nhỏ thêm.
+Migration V13 ghi kích thước, SHA-256, phiên bản render và đường dẫn Canonical.
+
+- `APP_BOOK_PREVIEW_DWT_SECRET` nhận khóa ngẫu nhiên riêng tối thiểu 32 byte UTF-8.
+  Có thể tạo bằng `openssl rand -base64 48` và lưu trong cấu hình bí mật của backend.
+- `APP_BOOK_PREVIEW_WATERMARK_MODE` nhận `HYBRID`, `QR_ONLY` hoặc `DWT_ONLY`.
+  Để trống sẽ chọn `HYBRID` nếu có khóa DWT và `QR_ONLY` cho cài đặt cũ chưa có khóa.
+  Chọn rõ `HYBRID` hoặc `DWT_ONLY` mà thiếu khóa làm cấu hình khởi động thất bại.
+- `APP_BOOK_PREVIEW_DWT_KEY_ID` mặc định là `v1`. Đặt ID mới khi đổi khóa. ID cấu
+  hình được lưu cùng bản phân phối. Khi cần điều tra ảnh cũ, chạy bộ giải mã với
+  khóa tương ứng từ nơi lưu bí mật. Backend hiện nạp một khóa DWT mỗi lần chạy.
+- `APP_BOOK_PREVIEW_STORAGE_DIRECTORY` mặc định là `./private/preview-forensics`.
+  Trên môi trường triển khai, trỏ đến volume riêng bền vững, cấp quyền đọc/ghi cho
+  tiến trình backend và dùng cùng một volume cho các instance chia sẻ cơ sở dữ liệu.
+  Lưu Master, Canonical và ảnh nghi vấn ở đây. Phiên và ảnh nghi vấn có thời hạn 30
+  ngày. Master và Canonical được giữ theo nội dung để phục vụ đối chứng các phiên bản.
+
+### Tham số DWT v1
+
+| Thành phần | Cấu hình |
+| --- | --- |
+| Wavelet | Haar cấp 2, chi tiết ngang HL trên kênh xanh lá, hỗ trợ 4×4 px |
+| QIM | Hai lớp chỉ số chẵn/lẻ, bước 100 theo tổng 8 pixel bên trái trừ 8 pixel bên phải |
+| Vùng | 128×128 px, gốc (0,0), lặp payload trên mỗi vùng đầy đủ |
+| Đồng bộ | Pilot 24 bit, chấp nhận tối đa 2 bit sai trước khi chạy ECC |
+| Dữ liệu | 6 byte fingerprint hiện hành, 4 byte số trang big-endian |
+| Xác thực | HMAC-SHA256 cắt 6 byte để kiểm tra payload; layout xáo trộn bằng HMAC với nhãn riêng |
+| ECC | 12 byte Reed–Solomon trên GF(256), sửa tối đa 6 codeword byte mỗi vùng |
+
+Backend nhúng DWT rồi nhúng QR 1% với payload hiện có và kiểm tra ảnh kết quả.
+Khi bắt buộc một lớp mà kiểm tra thất bại, yêu cầu trang trả lỗi. Bộ nhớ đệm 8 MiB
+dùng fingerprint, trang, ID Canonical và cấu hình làm khóa. Phiên được xác thực
+trước khi tra cache, ảnh đệm hết hạn cùng phiên, và HTTP trả `Cache-Control: no-store`.
+Khóa truy cập đọc thử chỉ được lưu dạng hash. ID phiên trong dữ liệu truy vết là
+fingerprint 12 ký tự, cũng là khóa ngoại của bản phân phối.
+
+## Phân tích ảnh trong admin
+
+Tại `/admin/logs`, chọn tệp hoặc dán ảnh nghi vấn để phân tích ngay. Kết quả hiển thị từng lớp, vùng đã
+phát hiện hoặc đọc được, và bản phân phối có trong cơ sở dữ liệu. Khi xác định
+được Canonical và căn chỉnh được ảnh theo tọa độ pixel, có thể xem chồng ảnh hoặc
+bản đồ sai khác RGB. Kết quả xung đột cần đối chứng thủ công.
+Backend thử QR trong suốt trước. Nếu QR xác minh được phiên,
+kết quả trả `QR_ONLY` với `dwtStatus=SKIPPED_QR_MATCH`. Khi QR chưa xác minh
+được phiên, backend thử DWT nếu có khóa.
+
+`POST /api/v1/admin/book-preview-logs/analyze-image` nhận body PNG hoặc JPEG tùy
+theo `Content-Type`. Có thể gửi thêm hai query parameter `referenceFingerprint`
+và `referencePage` để chỉ định ảnh đối chứng. Phản hồi chứa `analysisId`, `dwtStatus`, trạng
+thái `MATCH`, `QR_ONLY`, `DWT_ONLY`, `CONFLICT` hoặc `NOT_DETECTED`, token mỗi lớp, các
+rect pixel, thông tin phiên/bản phân phối nếu xác minh được và tọa độ căn chỉnh nếu có.
+Endpoint cũ `/lookup-image` vẫn nhận PNG. Admin có thể gọi nó từ nút **Tra dấu
+nhận diện cũ** khi phân tích mới trả `NOT_DETECTED`.
+
+## Benchmark tái lập
+
+Từ thư mục gốc, chạy với Java 25 và Python 3.10 trở lên.
+
+```powershell
+python dev/preview-watermark/run-benchmark.py
+python -m pip install playwright
+python -m playwright install chromium
+python dev/preview-watermark/run-benchmark.py --browser
+```
+
+Có thể dùng `--browser --channel msedge` nếu máy đã có Microsoft Edge. Kết quả
+nằm trong `backend/src/lms/target/preview-benchmark/report.md`. Để đo ảnh chụp
+điện thoại thật, hiển thị các PNG nhúng được tạo trong thư mục đó và chụp bằng
+thiết bị. Đặt JPEG vào một thư mục riêng với tên như `text-HYBRID.jpg`,
+`illustrated-QR_ONLY.jpg` hoặc `scan-DWT_ONLY.jpg` rồi chạy với
+`--phone-directory <thư-mục>`. Mẫu thiếu được bỏ khỏi mẫu số.
+
+Xem [báo cáo benchmark](BENCHMARK.md) để biết số liệu theo từng biến đổi.
+Vùng 128×128 và bước QIM 100 được chọn sau thử nghiệm. Trong bộ mẫu này, vùng
+512×512 không còn nguyên sau crop lệch 25%, còn bước 100 khôi phục 2/3 JPEG Q90
+ở chế độ DWT_ONLY.
+Đồng bộ hiện tại tìm tịnh tiến nguyên pixel. Crop cần giữ đủ một vùng DWT,
+và việc căn chỉnh Canonical còn phụ thuộc nội dung đủ phân biệt giữa các vị trí.
+Xoay, đổi tỷ lệ, phối cảnh và nén JPEG làm suy giảm tín hiệu DWT. Chưa có bộ ảnh
+chụp điện thoại thật hoặc corpus tài liệu production. Số vùng và số codeword
+được sửa là số đo của decoder, không phải xác suất quy trách nhiệm.
+
+## Công cụ QR dòng lệnh
+
+Trong các chế độ có QR, backend lặp lại cùng một QR trên nhiều vùng của mỗi trang với độ trong suốt 99%.
 QR mang mã tra cứu và số trang trong bản đọc thử, ví dụ `LMS:B8BF0613A605:27`.
 Backend lấy 12 ký tự hex đầu của SHA-256 trên chuỗi UTF-8
 `lms-preview-v1|userId|bookId|sessionNonce`. Repo hiện quản lý bản đọc thử theo sách,

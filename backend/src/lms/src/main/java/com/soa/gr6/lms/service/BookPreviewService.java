@@ -1,6 +1,7 @@
 package com.soa.gr6.lms.service;
 
 import com.soa.gr6.lms.dto.BookPreviewLogResponse;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse;
 import com.soa.gr6.lms.dto.BookPreviewSessionResponse;
 import org.springframework.data.domain.Page;
 
@@ -19,6 +20,8 @@ public interface BookPreviewService {
     BookPreviewLogResponse lookup(String fingerprint);
 
     BookPreviewLogResponse lookupImage(InputStream png);
+
+    BookPreviewAnalysisResponse analyzeImage(InputStream image, String referenceFingerprint, Integer referencePage);
 
     byte[] originalPage(String fingerprint, int pageNumber);
 }

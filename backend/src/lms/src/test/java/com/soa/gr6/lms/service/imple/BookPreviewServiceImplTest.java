@@ -15,6 +15,7 @@ import com.soa.gr6.lms.repository.BookPreviewSessionRepository;
 import com.soa.gr6.lms.repository.BookRepository;
 import com.soa.gr6.lms.repository.UserRepository;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -44,6 +46,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -59,11 +62,26 @@ class BookPreviewServiceImplTest {
     private final BookRepository books = mock(BookRepository.class);
     private final BookPreviewSessionRepository sessions = mock(BookPreviewSessionRepository.class);
     private final UserRepository users = mock(UserRepository.class);
+    private final BookPreviewForensicsStore storage = mock(BookPreviewForensicsStore.class);
     private BookPreviewServiceImpl service;
 
     @BeforeEach
-    void setUp() {
-        service = new BookPreviewServiceImpl(books, sessions, users, directory.toString());
+    void setUp() throws IOException {
+        service = new BookPreviewServiceImpl(books, sessions, users, storage, directory.toString(),
+                "HYBRID", "test key for preview service at least 32 bytes", "test");
+        when(storage.snapshotMaster(pdfPath())).thenReturn("0".repeat(64));
+        when(storage.masterPath("0".repeat(64))).thenReturn(pdfPath());
+        when(storage.canonical(any(), anyInt())).thenAnswer(call -> {
+            String pageNumber = String.valueOf(call.getArgument(1, Integer.class));
+            UUID id = UUID.nameUUIDFromBytes((bookId + ":" + pageNumber).getBytes(StandardCharsets.US_ASCII));
+            return new BookPreviewForensicsStore.Canonical(id, pageNumber);
+        });
+        when(storage.image(any())).thenAnswer(call -> {
+            BookPreviewForensicsStore.Canonical canonical = call.getArgument(0);
+            try (var pdf = Loader.loadPDF(pdfPath().toFile())) {
+                return BookPreviewImages.renderPage(pdf, Integer.parseInt(canonical.path()) - 1);
+            }
+        });
         when(books.findById(bookId)).thenReturn(Optional.of(book));
     }
 
@@ -119,6 +137,26 @@ class BookPreviewServiceImplTest {
                 .usingRecursiveComparison().ignoringFields("confidencePercent").isEqualTo(byCode);
         var outOfRangeImage = combinePages(first, markedPage(readerLog.getFingerprint(), 3));
         assertError(() -> service.lookupImage(outOfRangeImage), ErrorCode.PREVIEW_IMAGE_INVALID);
+    }
+
+    @Test
+    void cachesVerifiedImagesBySessionEvenWhenTheyShareACanonicalPage() throws Exception {
+        writePreview();
+        var first = service.start(bookId, null);
+        var second = service.start(bookId, UUID.randomUUID());
+        var saved = ArgumentCaptor.forClass(BookPreviewSession.class);
+        verify(sessions, times(2)).save(saved.capture());
+        var firstSession = saved.getAllValues().getFirst();
+        var secondSession = saved.getAllValues().getLast();
+        when(sessions.findByTokenHashAndBookId(firstSession.getTokenHash(), bookId)).thenReturn(Optional.of(firstSession));
+        when(sessions.findByTokenHashAndBookId(secondSession.getTokenHash(), bookId)).thenReturn(Optional.of(secondSession));
+        byte[] firstPage = service.page(bookId, 1, first.token());
+        byte[] secondPage = service.page(bookId, 1, second.token());
+        assertThat(service.page(bookId, 1, first.token())).isEqualTo(firstPage);
+        assertThat(service.page(bookId, 1, second.token())).isEqualTo(secondPage);
+        assertThat(BookPreviewImages.readTrace(new ByteArrayInputStream(firstPage)).fingerprint()).isEqualTo(firstSession.getFingerprint());
+        assertThat(BookPreviewImages.readTrace(new ByteArrayInputStream(secondPage)).fingerprint()).isEqualTo(secondSession.getFingerprint());
+        verify(storage, times(2)).image(any());
     }
 
     @Test

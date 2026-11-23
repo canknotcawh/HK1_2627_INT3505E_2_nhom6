@@ -1,6 +1,7 @@
 package com.soa.gr6.lms.controller.admin;
 
 import com.soa.gr6.lms.dto.BookPreviewLogResponse;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse;
 import com.soa.gr6.lms.service.BookPreviewService;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.CacheControl;
@@ -36,6 +37,13 @@ public class AdminBookPreviewController {
     @PostMapping(path = "/lookup-image", consumes = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<BookPreviewLogResponse> lookupImage(InputStream png) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(previews.lookupImage(png));
+    }
+
+    @PostMapping(path = "/analyze-image", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    public ResponseEntity<BookPreviewAnalysisResponse> analyzeImage(InputStream image,
+            @RequestParam(required = false) String referenceFingerprint, @RequestParam(required = false) Integer referencePage) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(previews.analyzeImage(image, referenceFingerprint, referencePage));
     }
 
     @GetMapping(value = "/original-page", produces = MediaType.IMAGE_PNG_VALUE)

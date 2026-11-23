@@ -21,6 +21,10 @@ spring:
 app:
   book-preview:
     directory: ${APP_BOOK_PREVIEW_DIRECTORY:}
+    storage-directory: ${APP_BOOK_PREVIEW_STORAGE_DIRECTORY:./private/preview-forensics}
+    watermark-mode: ${APP_BOOK_PREVIEW_WATERMARK_MODE:}
+    dwt-secret: ${APP_BOOK_PREVIEW_DWT_SECRET:}
+    dwt-key-id: ${APP_BOOK_PREVIEW_DWT_KEY_ID:v1}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5175,http://localhost:3000}
   bootstrap-admin-emails: ${APP_BOOTSTRAP_ADMIN_EMAILS:}

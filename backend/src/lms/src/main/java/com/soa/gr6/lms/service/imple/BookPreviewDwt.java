@@ -1,0 +1,351 @@
+package com.soa.gr6.lms.service.imple;
+
+import com.google.zxing.common.reedsolomon.GenericGF;
+import com.google.zxing.common.reedsolomon.ReedSolomonDecoder;
+import com.google.zxing.common.reedsolomon.ReedSolomonEncoder;
+import com.google.zxing.common.reedsolomon.ReedSolomonException;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.awt.image.BufferedImage;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.TreeSet;
+
+final class BookPreviewDwt {
+    static final String VERSION = "haar2-hl-qim-rs-v1";
+    static final int TILE = 128;
+    static final int STEP = 100;
+    private static final int SUPPORT = 4;
+    private static final int PILOT_BITS = 24;
+    private static final int PILOT = 0xD6B429;
+    private static final int DATA = 10;
+    private static final int TAG = 6;
+    private static final int PARITY = 12;
+    private static final int WORDS = DATA + TAG + PARITY;
+    private static final int MAX_REPORTED_REGIONS = 1024;
+
+    private final SecretKeySpec key;
+    private final Slot[] slots;
+    private final int tile;
+    private final int step;
+    private final Kernel kernel;
+
+    BookPreviewDwt(String secret) {
+        this(secret, TILE, STEP, Kernel.HAAR_2_HL);
+    }
+
+    BookPreviewDwt(String secret, int tile, int step, Kernel kernel) {
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < 32) throw new IllegalArgumentException("Preview DWT key requires at least 32 UTF-8 bytes");
+        this.key = new SecretKeySpec(bytes, "HmacSHA256");
+        this.tile = tile;
+        this.step = step;
+        this.kernel = kernel;
+        int side = tile / kernel.side;
+        int[] indexes = new int[side * side];
+        Arrays.setAll(indexes, i -> i);
+        // Keyed shuffle supplies a different coefficient layout for each deployment.
+        var layout = mac();
+        byte[] label = "preview-layout-v1".getBytes(StandardCharsets.US_ASCII);
+        var counter = ByteBuffer.allocate(label.length + Integer.BYTES).put(label);
+        slots = new Slot[PILOT_BITS + 8 * WORDS];
+        for (int i = 0; i < slots.length; i++) {
+            counter.putInt(label.length, i);
+            int j = i + (int) (Integer.toUnsignedLong(ByteBuffer.wrap(sign(layout, counter.array())).getInt())
+                    % (indexes.length - i));
+            int index = indexes[j];
+            indexes[j] = indexes[i];
+            slots[i] = new Slot(index % side * kernel.side, index / side * kernel.side);
+        }
+    }
+
+    void draw(BufferedImage image, String fingerprint, int page) {
+        int[] words = encode(fingerprint, page);
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+        for (int y = 0; y + tile <= height; y += tile) {
+            for (int x = 0; x + tile <= width; x += tile) {
+                for (int i = 0; i < slots.length; i++) {
+                    int dataBit = i - PILOT_BITS;
+                    int bit = dataBit < 0 ? pilotBit(i) : (words[dataBit / 8] >>> (7 - dataBit % 8)) & 1;
+                    var slot = slots[i];
+                    if (kernel == Kernel.HAAR_2_HL) embed(pixels, width, x + slot.x(), y + slot.y(), bit);
+                    else embedWeighted(pixels, width, x + slot.x(), y + slot.y(), bit);
+                }
+            }
+        }
+        image.setRGB(0, 0, width, height, pixels, 0, width);
+    }
+
+    Read read(BufferedImage image, boolean searchOffsets) {
+        if (image.getWidth() < tile || image.getHeight() < tile) return new Read(List.of(), 0);
+        var coefficients = coefficients(image);
+        var regions = new ArrayList<Region>();
+        var tokens = new TreeSet<String>();
+        int checked = readGrid(coefficients, 0, 0, regions, tokens);
+        // A translation changes the grid phase. Search pixel offsets with the pilot before decoding ECC.
+        if (searchOffsets) {
+            var tagger = mac();
+            var decoder = new ReedSolomonDecoder(GenericGF.QR_CODE_FIELD_256);
+            for (int y = 0; y + tile <= coefficients.height(); y++) {
+                for (int x = 0; x + tile <= coefficients.width(); x++) {
+                    if (x % tile == 0 && y % tile == 0) continue;
+                    checked++;
+                    if (pilotMatches(coefficients, x, y)) {
+                        var mark = decode(coefficients, x, y, decoder, tagger);
+                        if (mark != null) {
+                            tokens.add(mark.fingerprint());
+                            addRegion(regions, mark);
+                        }
+                    }
+                }
+            }
+        }
+        return new Read(List.copyOf(regions), checked, List.copyOf(tokens));
+    }
+
+    private int readGrid(Coefficients coefficients, int left, int top, List<Region> regions, TreeSet<String> tokens) {
+        var tagger = mac();
+        var decoder = new ReedSolomonDecoder(GenericGF.QR_CODE_FIELD_256);
+        int checked = 0;
+        for (int y = top; y + tile <= coefficients.height(); y += tile) {
+            for (int x = left; x + tile <= coefficients.width(); x += tile) {
+                checked++;
+                var mark = pilotMatches(coefficients, x, y) ? decode(coefficients, x, y, decoder, tagger) : null;
+                if (mark != null) tokens.add(mark.fingerprint());
+                addRegion(regions, mark == null ? new Region(x, y, tile, tile, null, null, null) : mark);
+            }
+        }
+        return checked;
+    }
+
+    private static void addRegion(List<Region> regions, Region region) {
+        if (regions.size() < MAX_REPORTED_REGIONS || region.fingerprint() != null) regions.add(region);
+    }
+
+    private boolean pilotMatches(Coefficients coefficients, int x, int y) {
+        int mismatches = 0;
+        for (int i = 0; i < PILOT_BITS; i++) {
+            if (readBit(coefficients, x, y, slots[i]) != pilotBit(i) && ++mismatches > 2) return false;
+        }
+        return true;
+    }
+
+    private Region decode(Coefficients coefficients, int x, int y, ReedSolomonDecoder decoder, Mac tagger) {
+        int[] words = rawWords(coefficients, x, y);
+        try {
+            int corrected = decoder.decodeWithECCount(words, PARITY);
+            byte[] payload = new byte[DATA + TAG];
+            for (int i = 0; i < payload.length; i++) payload[i] = (byte) words[i];
+            byte[] expected = Arrays.copyOf(sign(tagger, Arrays.copyOf(payload, DATA)), TAG);
+            int page = ByteBuffer.wrap(payload).getInt(6);
+            if (page < 1 || !MessageDigest.isEqual(expected, Arrays.copyOfRange(payload, DATA, payload.length))) return null;
+            return new Region(x, y, tile, tile, HexFormat.of().formatHex(payload, 0, 6), page, corrected);
+        } catch (ReedSolomonException | IllegalArgumentException invalid) {
+            return null;
+        }
+    }
+
+    private int[] rawWords(Coefficients coefficients, int x, int y) {
+        int[] words = new int[WORDS];
+        for (int i = 0; i < 8 * WORDS; i++) {
+            words[i / 8] = (words[i / 8] << 1) | readBit(coefficients, x, y, slots[PILOT_BITS + i]);
+        }
+        return words;
+    }
+
+    int bitErrors(BufferedImage image, int x, int y, String fingerprint, int page) {
+        int[] measured = rawWords(coefficients(image), x, y);
+        int[] expected = encode(fingerprint, page);
+        int errors = 0;
+        for (int i = 0; i < WORDS; i++) errors += Integer.bitCount(measured[i] ^ expected[i]);
+        return errors;
+    }
+
+    static int encodedBits() {
+        return 8 * WORDS;
+    }
+
+    private int[] encode(String fingerprint, int page) {
+        byte[] data = ByteBuffer.allocate(DATA).put(HexFormat.of().parseHex(fingerprint)).putInt(page).array();
+        byte[] tag = sign(mac(), data);
+        int[] words = new int[WORDS];
+        for (int i = 0; i < DATA; i++) words[i] = data[i] & 255;
+        for (int i = 0; i < TAG; i++) words[DATA + i] = tag[i] & 255;
+        new ReedSolomonEncoder(GenericGF.QR_CODE_FIELD_256).encode(words, PARITY);
+        return words;
+    }
+
+    private static int pilotBit(int index) {
+        return (PILOT >>> index) & 1;
+    }
+
+    private int readBit(Coefficients coefficients, int x, int y, Slot slot) {
+        return quantize(coefficients.at(x + slot.x(), y + slot.y())) & 1;
+    }
+
+    private int quantize(double coefficient) {
+        return (int) Math.floor(coefficient / step + 0.5);
+    }
+
+    private void embedWeighted(int[] pixels, int width, int x, int y, int bit) {
+        double coefficient = kernel.coefficient(pixels, width, x, y);
+        int bin = quantize(coefficient);
+        if ((bin & 1) != bit) bin += coefficient < bin * step ? -1 : 1;
+        double target = bin * step;
+        if (target > kernel.maximum || target < -kernel.maximum) target -= Math.copySign(2.0 * step, target);
+        double residual = target - coefficient;
+        int direction = residual < 0 ? -1 : 1;
+        while (Math.abs(residual) > kernel.maxTap) {
+            for (int row = 0; row < kernel.side && Math.abs(residual) > kernel.maxTap; row++) {
+                for (int column = 0; column < kernel.side && Math.abs(residual) > kernel.maxTap; column++) {
+                    int index = (y + row) * width + x + column;
+                    double tap = kernel.taps[row * kernel.side + column];
+                    int delta = tap < 0 ? -direction : direction;
+                    int adjusted = green(pixels[index]) + delta;
+                    if (adjusted < 0 || adjusted > 255) continue;
+                    pixels[index] = (pixels[index] & 0xffff00ff) | (adjusted << 8);
+                    residual -= tap * delta;
+                }
+            }
+        }
+    }
+
+    private Coefficients coefficients(BufferedImage image) {
+        if (kernel == Kernel.HAAR_2_HL) return new Coefficients(image.getWidth(), image.getHeight(), integralGreen(image), null, kernel);
+        return new Coefficients(image.getWidth(), image.getHeight(), null,
+                image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth()), kernel);
+    }
+
+    private void embed(int[] pixels, int width, int x, int y, int bit) {
+        int coefficient = 0;
+        for (int row = 0; row < SUPPORT; row++) {
+            for (int column = 0; column < SUPPORT; column++) {
+                int green = (pixels[(y + row) * width + x + column] >>> 8) & 255;
+                coefficient += column < SUPPORT / 2 ? green : -green;
+            }
+        }
+        int bin = quantize(coefficient);
+        if ((bin & 1) != bit) bin += coefficient < bin * step ? -1 : 1;
+        int target = bin * step;
+        if (Math.abs(target) > 8 * 255) target -= Integer.signum(target) * 2 * step;
+        // Update the two halves with opposite signs, distributing the residual across unclipped pixels.
+        int residual = target - coefficient;
+        int direction = Integer.signum(residual);
+        while (residual != 0) {
+            for (int row = 0; row < SUPPORT && residual != 0; row++) {
+                for (int column = 0; column < SUPPORT && residual != 0; column++) {
+                    int index = (y + row) * width + x + column;
+                    int green = (pixels[index] >>> 8) & 255;
+                    int adjusted = green + (column < SUPPORT / 2 ? direction : -direction);
+                    if (adjusted < 0 || adjusted > 255) continue;
+                    pixels[index] = (pixels[index] & 0xffff00ff) | (adjusted << 8);
+                    residual -= direction;
+                }
+            }
+        }
+    }
+
+    private Mac mac() {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(key);
+            return mac;
+        } catch (GeneralSecurityException error) {
+            throw new IllegalStateException("HMAC-SHA256 is required", error);
+        }
+    }
+
+    private static byte[] sign(Mac mac, byte[] data) {
+        return mac.doFinal(data);
+    }
+
+    // A summed-area table evaluates the level-two horizontal Haar detail at any pixel phase.
+    private static int[] integralGreen(BufferedImage image) {
+        int width = image.getWidth();
+        int stride = width + 1;
+        int[] sums = new int[stride * (image.getHeight() + 1)];
+        int[] row = new int[width];
+        for (int y = 0; y < image.getHeight(); y++) {
+            image.getRGB(0, y, width, 1, row, 0, width);
+            int total = 0;
+            for (int x = 0; x < width; x++) {
+                total += green(row[x]);
+                sums[(y + 1) * stride + x + 1] = sums[y * stride + x + 1] + total;
+            }
+        }
+        return sums;
+    }
+
+    private record Coefficients(int width, int height, int[] sums, int[] pixels, Kernel kernel) {
+        double at(int x, int y) {
+            if (sums == null) return kernel.coefficient(pixels, width, x, y);
+            int stride = width + 1;
+            int top = y * stride + x;
+            int bottom = top + SUPPORT * stride;
+            return 2 * (sums[bottom + 2] - sums[top + 2])
+                    - (sums[bottom] - sums[top]) - (sums[bottom + 4] - sums[top + 4]);
+        }
+    }
+
+    private static int green(int pixel) {
+        return (pixel >>> 8) & 255;
+    }
+
+    enum Kernel {
+        HAAR_1_HL(new double[] {2, -2, 2, -2}, 2),
+        HAAR_2_HL(new double[] {1, 1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1}, 4),
+        HAAR_2_LH(new double[] {1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1}, 4),
+        DB2_1_HL(db2Taps(), 4);
+
+        private final int side;
+        private final double[] taps;
+        private final double maximum;
+        private final double maxTap;
+
+        Kernel(double[] taps, int side) {
+            this.side = side;
+            this.taps = taps;
+            this.maximum = Arrays.stream(taps).filter(tap -> tap > 0).sum() * 255;
+            this.maxTap = Arrays.stream(taps).map(Math::abs).max().orElseThrow();
+        }
+
+        private double coefficient(int[] pixels, int width, int x, int y) {
+            double value = 0;
+            for (int row = 0; row < side; row++) {
+                for (int column = 0; column < side; column++) {
+                    value += taps[row * side + column] * green(pixels[(y + row) * width + x + column]);
+                }
+            }
+            return value;
+        }
+
+        private static double[] db2Taps() {
+            double root3 = Math.sqrt(3);
+            double denominator = 4 * Math.sqrt(2);
+            double[] low = { (1 + root3) / denominator, (3 + root3) / denominator,
+                    (3 - root3) / denominator, (1 - root3) / denominator };
+            double[] high = { low[3], -low[2], low[1], -low[0] };
+            double[] taps = new double[16];
+            Arrays.setAll(taps, i -> 4 * low[i / 4] * high[i % 4]);
+            return taps;
+        }
+    }
+
+    private record Slot(int x, int y) {}
+
+    record Read(List<Region> regions, int checked, List<String> tokens) {
+        Read(List<Region> regions, int checked) {
+            this(regions, checked, List.of());
+        }
+    }
+}

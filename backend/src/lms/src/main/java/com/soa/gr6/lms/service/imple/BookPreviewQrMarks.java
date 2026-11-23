@@ -6,6 +6,7 @@ import com.google.zxing.EncodeHintType;
 import com.google.zxing.FormatException;
 import com.google.zxing.NotFoundException;
 import com.google.zxing.RGBLuminanceSource;
+import com.google.zxing.ResultPoint;
 import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
@@ -14,6 +15,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.Decoder;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.google.zxing.qrcode.decoder.Version;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -80,21 +82,29 @@ final class BookPreviewQrMarks {
     }
 
     static List<Mark> read(BufferedImage image) {
+        return scan(image, null, 0, 0).marks();
+    }
+
+    static Scan scan(BufferedImage image, BufferedImage canonical, int offsetX, int offsetY) {
         int width = image.getWidth();
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+        int[] reference = canonical == null ? null : canonical.getRGB(offsetX, offsetY, width, height, null, 0, width);
         for (int i = 0; i < pixels.length; i++) {
-            int rgb = pixels[i];
-            int blueMinusRed = (rgb & 255) - ((rgb >>> 16) & 255);
+            int blueMinusRed = reference == null ? chroma(pixels[i])
+                    : 100 * chroma(pixels[i]) - (100 - OPACITY_PERCENT) * chroma(reference[i]);
             pixels[i] = blueMinusRed > 0 ? 0 : 0xffffff;
         }
         var source = new RGBLuminanceSource(width, height, pixels);
         var binarizer = new HybridBinarizer(source);
         var marks = new ArrayList<Mark>();
+        var regions = new ArrayList<Region>();
         var decoder = new Decoder();
         try {
             var candidates = new MultiDetector(binarizer.getBlackMatrix()).detectMulti(Map.of());
             for (var candidate : candidates) {
+                var bounds = bounds(candidate.getPoints(), candidate.getBits().getWidth(), width, height);
+                regions.add(bounds);
                 try {
                     var bits = candidate.getBits();
                     var result = decoder.decode(bits);
@@ -110,15 +120,40 @@ final class BookPreviewQrMarks {
                     Integer corrected = result.getErrorsCorrected();
                     Double confidence = corrected == null ? null : 100.0 * Math.max(0, correctionLimit - corrected) / correctionLimit;
                     marks.add(new Mark(match.group(1).toLowerCase(Locale.ROOT), page, confidence));
+                    regions.set(regions.size() - 1, new Region(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
+                            match.group(1).toLowerCase(Locale.ROOT), page == 0 ? null : (int) page, corrected));
                 } catch (FormatException | ChecksumException unreadable) {
                     // Another copy of the same QR may still be readable.
                 }
             }
         } catch (NotFoundException absent) {
-            return List.of();
+            // No QR candidates.
         }
-        return marks;
+        return new Scan(List.copyOf(marks), List.copyOf(regions));
     }
+
+    private static int chroma(int rgb) {
+        return (rgb & 255) - ((rgb >>> 16) & 255);
+    }
+
+    private static Region bounds(ResultPoint[] points, int dimension, int width, int height) {
+        var bottomLeft = points[0];
+        var topLeft = points[1];
+        var topRight = points[2];
+        float ux = (topRight.getX() - topLeft.getX()) / (dimension - 7);
+        float uy = (topRight.getY() - topLeft.getY()) / (dimension - 7);
+        float vx = (bottomLeft.getX() - topLeft.getX()) / (dimension - 7);
+        float vy = (bottomLeft.getY() - topLeft.getY()) / (dimension - 7);
+        double left = topLeft.getX() - 3.5 * (ux + vx);
+        double top = topLeft.getY() - 3.5 * (uy + vy);
+        int x = Math.clamp((int) Math.floor(left + dimension * (Math.min(0, ux) + Math.min(0, vx))), 0, width - 1);
+        int y = Math.clamp((int) Math.floor(top + dimension * (Math.min(0, uy) + Math.min(0, vy))), 0, height - 1);
+        int right = Math.clamp((int) Math.ceil(left + dimension * (Math.max(0, ux) + Math.max(0, vx))), x + 1, width);
+        int bottom = Math.clamp((int) Math.ceil(top + dimension * (Math.max(0, uy) + Math.max(0, vy))), y + 1, height);
+        return new Region(x, y, right - x, bottom - y, null, null, null);
+    }
+
+    record Scan(List<Mark> marks, List<Region> regions) {}
 
     record Mark(String fingerprint, long pageNumber, Double confidencePercent) {
     }

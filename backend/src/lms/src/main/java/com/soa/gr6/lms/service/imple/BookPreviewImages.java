@@ -25,7 +25,7 @@ import java.util.Random;
 
 final class BookPreviewImages {
     private static final int PREVIEW_EDGE = 1600;
-    private static final int FOOTER_HEIGHT = 34;
+    static final int FOOTER_HEIGHT = 34;
     private static final int MAX_UPLOAD_BYTES = 10_000_000;
     private static final int MAX_UPLOAD_PIXELS = 12_000_000;
     private static final int MIN_DECODE_PIXELS = 200 * 200;
@@ -40,21 +40,33 @@ final class BookPreviewImages {
     private BookPreviewImages() {
     }
 
-    static byte[] render(PDDocument pdf, int pageIndex, String fingerprint) throws IOException {
-        BufferedImage image = renderPage(pdf, pageIndex);
+    static byte[] distribute(BufferedImage image, String fingerprint, int pageNumber, BookPreviewDwt dwt,
+                             boolean qr) throws IOException {
         if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
             throw new IOException("PDF page is too small for its fingerprint");
         }
-        int pageNumber = pageIndex + 1;
-        BookPreviewQrMarks.draw(image, fingerprint, pageNumber);
-        return toPng(addSessionFooter(image, fingerprint));
+        BufferedImage marked = addSessionFooter(image, fingerprint);
+        BufferedImage body = marked.getSubimage(0, 0, image.getWidth(), image.getHeight());
+        if (dwt != null) dwt.draw(body, fingerprint, pageNumber);
+        if (qr) BookPreviewQrMarks.draw(body, fingerprint, pageNumber);
+        // PNG preserves RGB exactly. Verify the final raster including the existing footer.
+        if (dwt != null && !dwt.read(marked, false).regions().stream().anyMatch(mark ->
+                fingerprint.equals(mark.fingerprint()) && mark.pageNumber() == pageNumber)) {
+            throw new IOException("DWT verification failed on the rendered page");
+        }
+        if (qr && !matchesQr(BookPreviewQrMarks.read(marked), fingerprint, pageNumber)
+               && !matchesQr(BookPreviewQrMarks.scan(body, image, 0, 0).marks(), fingerprint, pageNumber)) {
+            throw new IOException("QR verification failed on the rendered page");
+        }
+        return toPng(marked);
     }
 
-    static byte[] renderOriginal(PDDocument pdf, int pageIndex) throws IOException {
-        return toPng(renderPage(pdf, pageIndex));
+    private static boolean matchesQr(List<BookPreviewQrMarks.Mark> marks, String fingerprint, int page) {
+        return marks.stream().anyMatch(mark -> fingerprint.equals(mark.fingerprint()) && mark.pageNumber() == page)
+                && marks.stream().allMatch(mark -> fingerprint.equals(mark.fingerprint()));
     }
 
-    private static BufferedImage renderPage(PDDocument pdf, int pageIndex) throws IOException {
+    static BufferedImage renderPage(PDDocument pdf, int pageIndex) throws IOException {
         PDRectangle crop = pdf.getPage(pageIndex).getCropBox();
         float shortest = Math.min(crop.getWidth(), crop.getHeight());
         float longest = Math.max(crop.getWidth(), crop.getHeight());
@@ -66,9 +78,9 @@ final class BookPreviewImages {
         return renderer.renderImage(pageIndex, PREVIEW_EDGE / longest, ImageType.RGB);
     }
 
-    private static byte[] toPng(BufferedImage image) throws IOException {
+    static byte[] toPng(BufferedImage image) throws IOException {
         ByteArrayOutputStream png = new ByteArrayOutputStream();
-        ImageIO.write(image, "png", png);
+        if (!ImageIO.write(image, "png", png)) throw new IOException("PNG writer unavailable");
         return png.toByteArray();
     }
 
@@ -106,11 +118,43 @@ final class BookPreviewImages {
     }
 
     static Trace readTrace(InputStream png) {
+        BufferedImage image = readImage(png, false);
+        var marks = BookPreviewQrMarks.read(image);
+        var codes = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
+        if (codes.size() > 1) throw new ApiException(ErrorCode.PREVIEW_IMAGE_AMBIGUOUS);
+        if (!codes.isEmpty()) {
+            var pageNumbers = marks.stream().filter(mark -> mark.pageNumber() > 0)
+                    .map(mark -> (int) mark.pageNumber()).distinct().sorted().toList();
+            Double confidence = marks.stream().map(BookPreviewQrMarks.Mark::confidencePercent)
+                    .filter(Objects::nonNull).max(Double::compareTo).orElse(null);
+            return new Trace(codes.getFirst(), pageNumbers, confidence);
+        }
+        if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
+            throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
+        }
+        Mark mark = decodeLegacyMark(image);
+        if (mark.confidence() < MIN_CONFIDENCE) throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
+        return new Trace(mark.code(), List.of(), null);
+    }
+
+    static BufferedImage readImage(InputStream imageStream, boolean allowJpeg) {
+        return readImage(readEvidence(imageStream), allowJpeg);
+    }
+
+    static byte[] readEvidence(InputStream imageStream) {
         try {
-            byte[] bytes = png.readNBytes(MAX_UPLOAD_BYTES + 1);
+            byte[] bytes = imageStream.readNBytes(MAX_UPLOAD_BYTES + 1);
             if (bytes.length > MAX_UPLOAD_BYTES) {
                 throw new ApiException(ErrorCode.PREVIEW_IMAGE_TOO_LARGE);
             }
+            return bytes;
+        } catch (IOException error) {
+            throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
+        }
+    }
+
+    static BufferedImage readImage(byte[] bytes, boolean allowJpeg) {
+        try {
             try (MemoryCacheImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
                 var readers = ImageIO.getImageReaders(input);
                 if (!readers.hasNext()) {
@@ -118,7 +162,8 @@ final class BookPreviewImages {
                 }
                 ImageReader reader = readers.next();
                 try {
-                    if (!"png".equalsIgnoreCase(reader.getFormatName())) {
+                    String format = reader.getFormatName();
+                    if (!"png".equalsIgnoreCase(format) && !(allowJpeg && "jpeg".equalsIgnoreCase(format))) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
                     }
                     reader.setInput(input, true, true);
@@ -126,27 +171,7 @@ final class BookPreviewImages {
                     if (pixels > MAX_UPLOAD_PIXELS) {
                         throw new ApiException(ErrorCode.PREVIEW_IMAGE_TOO_LARGE);
                     }
-                    BufferedImage image = reader.read(0);
-                    var marks = BookPreviewQrMarks.read(image);
-                    var codes = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
-                    if (codes.size() > 1) {
-                        throw new ApiException(ErrorCode.PREVIEW_IMAGE_AMBIGUOUS);
-                    }
-                    if (!codes.isEmpty()) {
-                        var pageNumbers = marks.stream().filter(mark -> mark.pageNumber() > 0)
-                                .map(mark -> (int) mark.pageNumber()).distinct().sorted().toList();
-                        Double confidence = marks.stream().map(BookPreviewQrMarks.Mark::confidencePercent)
-                                .filter(Objects::nonNull).max(Double::compareTo).orElse(null);
-                        return new Trace(codes.getFirst(), pageNumbers, confidence);
-                    }
-                    if (pixels < MIN_DECODE_PIXELS) {
-                        throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
-                    }
-                    Mark mark = decodeLegacyMark(image);
-                    if (mark.confidence() < MIN_CONFIDENCE) {
-                        throw new ApiException(ErrorCode.PREVIEW_IMAGE_INVALID);
-                    }
-                    return new Trace(mark.code(), List.of(), null);
+                    return reader.read(0);
                 } finally {
                     reader.dispose();
                 }

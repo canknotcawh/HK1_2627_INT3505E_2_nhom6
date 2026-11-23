@@ -11,6 +11,7 @@ Desktop.ini
 
 # Java / Maven / Spring
 **/target/
+**/private/preview-forensics/
 **/.mvn/wrapper/maven-wrapper.jar
 *.log
 
