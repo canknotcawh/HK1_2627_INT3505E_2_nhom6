@@ -1,0 +1,40 @@
+import { isAxiosError } from "axios";
+import apiClient from "./api-client";
+
+export type PdfPreviewSession = {
+  token: string;
+  pageCount: number;
+  expiresAt: string;
+};
+
+function previewPath(bookId: string): string {
+  return `/api/v1/public/books/${bookId}/preview`;
+}
+
+export async function hasPdfPreview(bookId: string, signal: AbortSignal): Promise<boolean> {
+  const { data } = await apiClient.get<{ hasPdf: boolean }>(`${previewPath(bookId)}/source`, { signal });
+  return data.hasPdf;
+}
+
+export async function startPdfPreview(bookId: string, signal: AbortSignal): Promise<PdfPreviewSession | null> {
+  try {
+    const { data } = await apiClient.post<PdfPreviewSession>(`${previewPath(bookId)}/sessions`, undefined, { signal });
+    return data;
+  } catch (error) {
+    if (isAxiosError<{ code: string }>(error) && error.response?.data?.code === "PREVIEW_UNAVAILABLE") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function fetchPdfPreviewPage(
+  bookId: string, page: number, token: string, signal: AbortSignal,
+): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(`${previewPath(bookId)}/pages/${page}`, {
+    headers: { "X-Preview-Token": token },
+    responseType: "blob",
+    signal,
+  });
+  return data;
+}

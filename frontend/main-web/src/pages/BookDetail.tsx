@@ -8,7 +8,11 @@ import { useToast } from "../hooks/useToast";
 import Toast from "../components/ui/Toast";
 import BookCover from "../components/books/BookCover";
 import BorrowConfirmDialog from "../components/loans/BorrowConfirmDialog";
-import BookPreviewDialog, { preloadGoogleBooksApi, probePreviewAvailable } from "../components/books/BookPreviewDialog";
+import BookPreviewDialog from "../components/books/BookPreviewDialog";
+import PdfBookPreviewDialog from "../components/books/PdfBookPreviewDialog";
+import { hasPdfPreview, startPdfPreview } from "../lib/book-preview";
+import type { PdfPreviewSession } from "../lib/book-preview";
+import { probePreviewAvailable } from "../lib/google-books-preview";
 import { Button } from "../components/ui/button";
 import {
     ArrowLeft,
@@ -49,6 +53,14 @@ const BORROW_STEPS = [
 const DESCRIPTION_LIMIT = 320;
 const RELATED_COUNT = 8;
 
+type PreviewSource = "pdf" | "google" | "unavailable" | "error";
+type OpenPreview = { bookId: string; kind: "google" } | {
+    bookId: string;
+    kind: "pdf";
+    session: PdfPreviewSession | "loading" | "error";
+    request: AbortController;
+};
+
 function formatLanguage(code: string | null): string {
     if (!code) return 'Không xác định';
     return LANGUAGE_NAMES[code.toLowerCase()] || code;
@@ -65,8 +77,9 @@ export default function BookDetail() {
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
     const [confirmBook, setConfirmBook] = useState<BookDto | null>(null);
-    const [showPreview, setShowPreview] = useState(false);
-    const [previewAvailable, setPreviewAvailable] = useState<boolean | null>(null);
+    const [openPreview, setOpenPreview] = useState<OpenPreview>();
+    const [previewCheck, setPreviewCheck] = useState(0);
+    const [previewSource, setPreviewSource] = useState<{ bookId: string; check: number; source: PreviewSource }>();
     const [expanded, setExpanded] = useState(false);
     const [backdropFailed, setBackdropFailed] = useState(false);
     const { toast, showToast } = useToast();
@@ -94,6 +107,9 @@ export default function BookDetail() {
     }, [id]);
 
     const bookId = book?.id;
+    const googleId = book?.ggId ?? null;
+    const isbn13 = book?.isbn13;
+    const source = previewSource?.bookId === id && previewSource?.check === previewCheck ? previewSource.source : undefined;
     useEffect(() => {
         if (!book || !book.categories || book.categories.length === 0) return;
         let cancelled = false;
@@ -118,14 +134,48 @@ export default function BookDetail() {
     }, [bookId]);
 
     useEffect(() => {
-        if (!book) return;
-        let cancelled = false;
-        setPreviewAvailable(null);
-        probePreviewAvailable(book.ggId, book.isbn13)
-            .then(available => { if (!cancelled) setPreviewAvailable(available); })
-            .catch(() => { if (!cancelled) setPreviewAvailable(true); });
-        return () => { cancelled = true; };
-    }, [bookId]);
+        if (!bookId || bookId !== id) return;
+        const request = new AbortController();
+        const { signal } = request;
+        const recordSource = (source: PreviewSource) => {
+            if (!signal.aborted) setPreviewSource({ bookId, check: previewCheck, source });
+        };
+        hasPdfPreview(bookId, signal)
+            .then(async hasPdf => {
+                if (signal.aborted) return;
+                if (hasPdf) {
+                    recordSource("pdf");
+                } else {
+                    recordSource(googleId || isbn13 ? "google" : "unavailable");
+                    if (!(await probePreviewAvailable(googleId, isbn13))) recordSource("unavailable");
+                }
+            })
+            .catch(() => recordSource("error"));
+        return () => request.abort();
+    }, [bookId, googleId, id, isbn13, previewCheck]);
+
+    function closePreview() {
+        if (openPreview?.kind === "pdf") openPreview.request.abort();
+        setOpenPreview(undefined);
+    }
+
+    function showBookPreview(targetId: string) {
+        if (source === "error") {
+            setPreviewCheck(check => check + 1);
+        } else if (source === "google") {
+            setOpenPreview({ bookId: targetId, kind: "google" });
+        } else if (source === "pdf") {
+            const request = new AbortController();
+            setOpenPreview({ bookId: targetId, kind: "pdf", session: "loading", request });
+            const update = (session: PdfPreviewSession | "error" | null) => setOpenPreview(current => {
+                if (current?.kind !== "pdf" || current.request !== request) return current;
+                return session ? { ...current, session } : { bookId: targetId, kind: "google" };
+            });
+            startPdfPreview(targetId, request.signal).then(update).catch(() => {
+                if (!request.signal.aborted) update("error");
+            });
+        }
+    }
 
     const handleBorrow = async () => {
         if (!confirmBook) return;
@@ -316,17 +366,15 @@ export default function BookDetail() {
                                 )}
                                 <Button
                                     variant="outline"
-                                    disabled={previewAvailable === false}
-                                    onClick={() => setShowPreview(true)}
-                                    onPointerEnter={preloadGoogleBooksApi}
-                                    onFocus={preloadGoogleBooksApi}
-                                    title={previewAvailable === false ? 'Google Books chưa cho đọc thử cuốn này' : undefined}
+                                    disabled={!source || source === "unavailable"}
+                                    onClick={() => showBookPreview(book.id)}
                                     className="h-12 rounded-full border-white/30 bg-white/10 px-6 text-white backdrop-blur hover:bg-white/20 hover:text-white disabled:opacity-60"
                                 >
-                                    {previewAvailable === null
+                                    {!source
                                         ? <LoaderCircle className="animate-spin" aria-hidden="true" />
                                         : <Eye aria-hidden="true" />}
-                                    {previewAvailable === false ? 'Chưa có bản đọc thử' : 'Đọc thử'}
+                                    {source === "unavailable" ? 'Chưa có bản đọc thử'
+                                        : source === "error" ? 'Thử lại đọc thử' : 'Đọc thử'}
                                 </Button>
                                 <div className="text-sm">
                                     <div className="flex items-center gap-2 font-semibold">
@@ -480,14 +528,21 @@ export default function BookDetail() {
                 onCancel={() => setConfirmBook(null)}
                 onConfirm={handleBorrow}
             />
-            {showPreview && (
+            {openPreview?.bookId === book.id && (openPreview.kind === "pdf" ? (
+                <PdfBookPreviewDialog
+                    bookId={book.id}
+                    title={book.title}
+                    session={openPreview.session}
+                    onClose={closePreview}
+                />
+            ) : (
                 <BookPreviewDialog
                     title={book.title}
                     ggId={book.ggId}
                     isbn13={book.isbn13}
-                    onClose={() => setShowPreview(false)}
+                    onClose={closePreview}
                 />
-            )}
+            ))}
         </div>
     );
 }
