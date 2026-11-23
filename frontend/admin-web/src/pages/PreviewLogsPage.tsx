@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { isAxiosError } from "axios";
 import { Link } from "react-router-dom";
 import { Button } from "../components/ui/button";
@@ -37,8 +37,6 @@ type Analysis = {
   dwtTokens: string[];
   qrRegions: Region[];
   dwtRegions: Region[];
-  dwtChecked: number;
-  dwtStatus: "CHECKED" | "SKIPPED_QR_MATCH" | "NOT_CONFIGURED";
   session: PreviewLog | null;
   alignment: Alignment | null;
 };
@@ -240,16 +238,35 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
   );
 }
 
-function SessionDetails({ log }: { log: PreviewLog }) {
-  const pages = log.pageNumbers ?? [];
+function TraceDetails({ log, recoveredCode }: { log: PreviewLog | null; recoveredCode?: string }) {
+  const pages = log?.pageNumbers ?? [];
   return (
-    <dl className="grid gap-x-3 gap-y-1 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
-      <dt className="text-muted-foreground">Mã phiên</dt><dd className="font-mono">{log.fingerprint}</dd>
-      <dt className="text-muted-foreground">Sách</dt><dd>{log.bookTitle}</dd>
-      <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
-      <dt className="text-muted-foreground">Thời điểm mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
-      <dt className="text-muted-foreground">Trang khớp</dt><dd>{pages.length ? pages.join(", ") : "—"}</dd>
-    </dl>
+    <>
+      <dl className="grid grid-cols-2 gap-4 text-sm @min-[24rem]:grid-cols-3">
+        <div className="grid gap-1">
+          <dt className="text-muted-foreground">Mã phiên</dt>
+          <dd className="font-mono font-medium">{log?.fingerprint ?? recoveredCode ?? "—"}</dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="text-muted-foreground">Độ tin cậy</dt>
+          <dd className="font-medium">{log ? "Đã xác minh" : "Chưa xác minh"}</dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="text-muted-foreground">Trang khớp</dt>
+          <dd className="font-medium">{pages.length ? pages.join(", ") : "—"}</dd>
+        </div>
+      </dl>
+      {log && (
+        <div className="grid gap-2">
+          <h3 className="text-sm font-semibold">Thông tin phiên đọc</h3>
+          <dl className="grid gap-x-4 gap-y-1 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
+            <dt className="text-muted-foreground">Sách</dt><dd>{log.bookTitle}</dd>
+            <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
+            <dt className="text-muted-foreground">Thời gian mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
+          </dl>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -259,38 +276,15 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
   onLegacyLookup: () => void;
   lookingUp: boolean;
 }) {
-  const qrDecoded = analysis.qrRegions.filter(region => region.fingerprint).length;
-  const dwtDecoded = analysis.dwtRegions.filter(region => region.fingerprint).length;
+  const codes = [...new Set([...analysis.qrTokens, ...analysis.dwtTokens])];
   return (
     <section aria-labelledby="trace-result-heading" className="@container border-t border-border">
       <div className="grid gap-4 px-4 py-5 wrap-anywhere sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
-          {analysis.status !== "QR_ONLY" && (
-            <span className={`rounded-full px-2.5 py-1 font-mono text-xs font-medium ${analysis.status === "CONFLICT" ? "bg-destructive/10 text-destructive" : "bg-muted"}`}>
-              {analysis.status}
-            </span>
-          )}
-        </div>
-        <dl className="grid gap-4 text-sm @min-[24rem]:grid-cols-2">
-          <div>
-            <dt className="font-medium">QR</dt>
-            <dd className="font-mono">{analysis.qrTokens.join(", ") || "—"}</dd>
-            <dd className="text-muted-foreground">{qrDecoded}/{analysis.qrRegions.length} vùng phát hiện giải mã được</dd>
-          </div>
-          <div>
-            <dt className="font-medium">DWT</dt>
-            <dd className="font-mono">{analysis.dwtTokens.join(", ") || "—"}</dd>
-            <dd className="text-muted-foreground">
-              {analysis.dwtStatus === "SKIPPED_QR_MATCH" ? "Đã bỏ qua vì QR xác minh được phiên."
-                : analysis.dwtStatus === "NOT_CONFIGURED" ? "Backend chưa cấu hình DWT."
-                  : `${dwtDecoded} vùng khôi phục / ${analysis.dwtChecked.toLocaleString("vi-VN")} vị trí đã kiểm tra`}
-            </dd>
-          </div>
-        </dl>
-        {analysis.session ? <SessionDetails log={analysis.session} /> : (
+        <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
+        <TraceDetails log={analysis.session} recoveredCode={codes.length === 1 ? codes[0] : undefined} />
+        {!analysis.session && (
           <p className="text-sm text-muted-foreground">
-            {analysis.status === "CONFLICT" ? "Các lớp trả về mã khác nhau. Cần kiểm tra thủ công."
+            {analysis.status === "CONFLICT" ? "Ảnh có nhiều mã phiên xung đột. Cần kiểm tra thủ công."
               : analysis.status === "NOT_DETECTED" ? "Chưa khôi phục được mã từ ảnh." : "Chưa xác minh được bản phân phối cho mã này."}
           </p>
         )}
@@ -298,9 +292,6 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
           <Button variant="outline" size="sm" className="w-fit" onClick={onLegacyLookup} disabled={lookingUp}>
             Tra dấu nhận diện cũ
           </Button>
-        )}
-        {analysis.status === "DWT_ONLY" && (
-          <p className="text-xs text-muted-foreground">Mã phân tích <span className="font-mono">{analysis.analysisId}</span></p>
         )}
       </div>
       <PageComparison analysis={analysis} uploadedImage={uploadedImage} />
@@ -464,10 +455,14 @@ export default function PreviewLogsPage() {
                   if (selected) void lookupImage(selected);
                 }} />
               <div className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-input bg-background px-2 py-1 text-sm">
-                <Button type="button" variant="outline" size="sm" disabled={lookingUp} onClick={() => fileInputRef.current?.click()}>
-                  Chọn ảnh
-                </Button>
-                <span className="whitespace-nowrap text-muted-foreground">hoặc dán ảnh (Ctrl+V)</span>
+                <span className="inline-flex items-baseline gap-x-1.5 whitespace-nowrap">
+                  <button type="button" disabled={lookingUp} onClick={() => fileInputRef.current?.click()}
+                    className="cursor-pointer text-black hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50 dark:text-white">
+                    Chọn ảnh
+                  </button>
+                  <span className="text-muted-foreground">hoặc</span>
+                  <span className="text-black dark:text-white">dán ảnh (Ctrl+V)</span>
+                </span>
                 <span className="min-w-0 max-w-full truncate" title={imageName} aria-live="polite">
                   {imageName}
                 </span>
@@ -486,9 +481,9 @@ export default function PreviewLogsPage() {
         </div>
         {lookingUp && <p className="px-5 pb-4 text-sm text-muted-foreground" role="status">Đang tra cứu…</p>}
         {lookupError && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{lookupError}</p>}
-        {match && <section aria-label="Kết quả tra mã phiên" className="@container grid gap-3 border-t border-border px-4 py-5 sm:px-5">
-          <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Check className="size-4" aria-hidden="true" /> Khớp mã phiên</h2>
-          <SessionDetails log={match} />
+        {match && <section aria-labelledby="trace-result-heading" className="@container grid gap-4 border-t border-border px-4 py-5 wrap-anywhere sm:px-5">
+          <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
+          <TraceDetails log={match} />
         </section>}
         {evidence && <AnalysisResult key={evidence.result.analysisId} analysis={evidence.result} uploadedImage={evidence.uploadedImage}
           lookingUp={lookingUp} onLegacyLookup={() => void lookupLegacyEvidence(evidence.uploadedImage)} />}
