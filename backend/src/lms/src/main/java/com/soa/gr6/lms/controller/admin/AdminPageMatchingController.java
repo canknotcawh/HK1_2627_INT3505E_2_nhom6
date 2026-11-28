@@ -30,19 +30,33 @@ public class AdminPageMatchingController {
     @PostMapping(value = "/identify", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<PageMatchingService.Result> identify(
             @RequestHeader("Content-Type") MediaType type, InputStream stream) throws IOException {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(matching.identify(type, readImage(stream)));
+    }
+
+    @PostMapping(value = "/align", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    public ResponseEntity<PageMatchingService.Result> align(
+            @RequestHeader("Content-Type") MediaType type, InputStream stream) throws IOException {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(matching.align(type, readImage(stream)));
+    }
+
+    private static byte[] readImage(InputStream stream) throws IOException {
         byte[] image = stream.readNBytes(MAX_IMAGE_BYTES + 1);
         if (image.length > MAX_IMAGE_BYTES) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Image exceeds 10 MiB");
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(matching.identify(type, image));
+        return image;
     }
 
     @GetMapping(value = "/pages/{documentId}/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> page(@PathVariable String documentId, @PathVariable int pageNumber) {
+        requirePage(documentId, pageNumber);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                .body(matching.page(documentId, pageNumber));
+    }
+
+    private static void requirePage(String documentId, int pageNumber) {
         if (!documentId.matches("[0-9a-f]{64}") || pageNumber < 1) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
-                .body(matching.page(documentId, pageNumber));
     }
 }

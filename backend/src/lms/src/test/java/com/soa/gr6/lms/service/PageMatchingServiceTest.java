@@ -43,6 +43,20 @@ class PageMatchingServiceTest {
                 exchange.getResponseBody().write(image);
             }
         });
+        server.createContext("/align", exchange -> {
+            try (exchange) {
+                byte[] body = """
+                        {"status":"matched","documentId":"%s","pageNumber":6,
+                         "alignment":{"alignedImagePng":"aA==","validMaskPng":"gA==","validFraction":0.5,
+                                      "rotationDegrees":0,"scaleX":1,"scaleY":1,
+                                      "dwtGrid":{"space":"canonical","width":256,"height":128,
+                                                 "blockSize":128,"validCells":[{"row":1,"column":2,"x":128,"y":0}]}}}
+                        """.formatted(id).getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+            }
+        });
         server.start();
         try {
             var service = new PageMatchingService("http://127.0.0.1:" + server.getAddress().getPort(), "test-token");
@@ -50,6 +64,10 @@ class PageMatchingServiceTest {
             assertEquals("matched", result.status());
             assertEquals("/admin/page-matching/pages/" + id + "/6", result.canonicalImageUrl());
             assertArrayEquals(image, service.page(id, 6));
+            var aligned = service.align(MediaType.IMAGE_PNG, image);
+            assertEquals(result.canonicalImageUrl(), aligned.canonicalImageUrl());
+            assertEquals("gA==", aligned.alignment().validMaskPng());
+            assertEquals(128, aligned.alignment().dwtGrid().validCells().getFirst().x());
         } finally {
             server.stop(0);
         }

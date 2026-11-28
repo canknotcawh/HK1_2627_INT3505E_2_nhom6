@@ -1,4 +1,5 @@
 import unittest
+import base64
 from dataclasses import replace
 from unittest.mock import Mock, patch
 
@@ -6,10 +7,50 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from alignment import align, resize_transform
 from matching import Evidence, corroborates_sparse_page, identify, select, verify
 
 
 class GeometricVerificationTest(unittest.TestCase):
+    def test_alignment_restores_crop_and_masks_missing_or_transparent_pixels(self):
+        canvas = (384, 384)
+        source = np.full((256, 256, 4), 255, dtype=np.uint8)
+        source[:, :, :3] = [60, 120, 180]
+        source[10, 10, 3] = 0
+        db = Mock()
+        db.execute.return_value.fetchall.return_value = []
+        row = dict(document_id="test", page_number=1, canonical_w=384, canonical_h=384, block_size=128)
+        translation = np.float64([[1, 0, 128], [0, 1, 128], [0, 0, 1]])
+        matching_size = (128, 128)
+        matching_to_canonical = translation @ np.linalg.inv(resize_transform((256, 256), matching_size))
+        result = align(db, Image.fromarray(source), matching_size, row, matching_to_canonical)
+
+        def decode(name):
+            png = np.frombuffer(base64.b64decode(result[name]), dtype=np.uint8)
+            return cv2.imdecode(png, cv2.IMREAD_UNCHANGED)
+
+        mask = decode("validMaskPng")
+        aligned = decode("alignedImagePng")
+        self.assertEqual(canvas, mask.shape)
+        self.assertEqual(256 * 256 - 1, cv2.countNonZero(mask))
+        self.assertEqual(0, mask[138, 138])
+        np.testing.assert_array_equal(aligned[:, :, 3], mask)
+        np.testing.assert_array_equal(aligned[150, 150], [180, 120, 60, 255])
+        np.testing.assert_allclose(result["sourceToCanonical"], translation)
+        self.assertEqual(dict(x=128, y=128, width=256, height=256), result["visibleBounds"])
+        self.assertEqual([(2, 3), (3, 2), (3, 3)],
+                         [(c["row"], c["column"]) for c in result["dwtGrid"]["validCells"]])
+
+    def test_actual_preview_raster_drives_original_dwt_grid(self):
+        db = Mock()
+        db.execute.return_value.fetchall.return_value = [{"width": 256, "height": 256}]
+        row = dict(document_id="test", page_number=1, canonical_w=384, canonical_h=384, block_size=128)
+        result = align(db, Image.new("RGB", (384, 384)), (384, 384), row, np.eye(3))
+        grid = result["dwtGrid"]
+        self.assertEqual(("preview", 256, 256), (grid["space"], grid["width"], grid["height"]))
+        self.assertEqual(4, len(grid["validCells"]))
+        np.testing.assert_allclose(grid["sourceToGrid"], resize_transform((384, 384), (256, 256)))
+
     def test_empty_index_does_not_run_ocr(self):
         db = Mock()
         db.execute.return_value = []

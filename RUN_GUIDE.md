@@ -272,6 +272,22 @@ mục gốc của repo. Bản master cùng SHA-256 cũng dùng được. Lệnh 
 trang, Dev hiển thị ảnh gốc cạnh ảnh nghi vấn. Ảnh chụp bị cắt quá sát hoặc có
 nhiều trang phù hợp có thể cho kết quả chưa xác định.
 
+Chọn chế độ **Căn chỉnh ảnh** để xem ảnh canonical cạnh ảnh nghi vấn đã đưa về
+cùng hệ tọa độ. Vùng trong suốt nằm ngoài phần ảnh hợp lệ. Có thể tải mặt nạ
+PNG riêng để dùng trong bước xử lý tiếp theo.
+
+`POST /api/v1/admin/page-matching/align` nhận ảnh như endpoint nhận dạng. Khi
+có phép biến đổi SIFT đã xác minh, kết quả `alignment` chứa PNG đã căn chỉnh,
+PNG mặt nạ, homography từ ảnh đầu vào sau khi áp dụng hướng EXIF, vùng còn nhìn
+thấy và góc, tỷ lệ hiệu chỉnh tại tâm ảnh. Mặt nạ có giá trị 255 ở pixel hợp
+lệ và 0 nơi thiếu dữ liệu ảnh. Nó đánh dấu vùng có dữ liệu theo hình học,
+còn vật che hoặc giao diện trình duyệt vẫn có thể xuất hiện trong vùng đó.
+
+`dwtGrid` liệt kê các block đủ 128×128 px hợp lệ với hàng và cột tính từ 1,
+tọa độ pixel tính từ 0. `space: preview` dùng kích thước bản đọc ghi trong
+nhật ký, còn `space: canonical` dùng kích thước ảnh lập chỉ mục khi thiếu
+thông tin bản đọc.
+
 Chạy kiểm thử xác minh hình học trong worker bằng
 `docker compose --profile page-matching run --rm page-matching python -m unittest test_matching`.
 

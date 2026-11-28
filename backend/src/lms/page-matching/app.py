@@ -29,6 +29,7 @@ def require_internal_token():
 
 
 @app.post("/identify")
+@app.post("/align")
 def identify_image():
     media_types = {"image/jpeg": "JPEG", "image/png": "PNG"}
     if request.mimetype not in media_types:
@@ -40,7 +41,9 @@ def identify_image():
                     or min(uploaded.size) < 32
                     or getattr(uploaded, "is_animated", False)):
                 abort(422)
-            image = ImageOps.exif_transpose(uploaded).convert("RGB")
+            source = ImageOps.exif_transpose(uploaded)
+            alignment_source = source if request.path == "/align" else None
+            image = source.convert("RGB")
             image.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
         abort(422)
@@ -49,7 +52,7 @@ def identify_image():
         abort(503)
     try:
         with connect() as db:
-            return jsonify(identify(db, image, models))
+            return jsonify(identify(db, image, models, alignment_source=alignment_source))
     except TimeoutError:
         abort(504)
     finally:

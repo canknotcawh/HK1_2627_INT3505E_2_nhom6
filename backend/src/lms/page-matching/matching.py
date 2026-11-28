@@ -23,6 +23,7 @@ class Evidence:
     query_cells: int
     page_cells: int
     projection: tuple = ()
+    homography: np.ndarray | None = None
 
     def passes(self, margin=1.0):
         minimum = 24 if self.method == "sift" else 32
@@ -73,7 +74,7 @@ def verify(source, target, query_size, page_size, method):
     page_coverage, page_cells = distribution(target_inliers, page_size)
     return Evidence(method, int(keep.sum()), float(keep.mean()), float(error),
                     query_coverage, page_coverage, query_cells, page_cells,
-                    tuple(map(tuple, projected / np.asarray(page_size))))
+                    tuple(map(tuple, projected / np.asarray(page_size))), matrix)
 
 
 def corroborates_sparse_page(sift_result, deep_result):
@@ -209,9 +210,9 @@ class Models:
         return matches["keypoints0"].numpy().astype(np.float32), matches["keypoints1"].numpy().astype(np.float32)
 
 
-def identify(db, image, models):
+def identify(db, image, models, *, alignment_source=None):
     pages = {key(row): row for row in db.execute("""
-        SELECT document_id, page_number, canonical_w, canonical_h, canonical_image_path,
+        SELECT document_id, page_number, canonical_w, canonical_h, block_size, canonical_image_path,
                sift_feature_path, doc.display_name FROM page_matching_page page
         JOIN page_matching_document doc USING (document_id)
         ORDER BY document_id, page_number
@@ -229,7 +230,7 @@ def identify(db, image, models):
     # Visual retrieval also looks for competing pages that were absent from OCR results.
     visual = visual_candidates(pages, query[1])
     shortlist = [page for page in dict.fromkeys(candidates + visual) if page in pages]
-    evidence = {}
+    sift_evidence = {}
     for page in shortlist:
         row = pages[page]
         if monotonic() > deadline:
@@ -237,8 +238,9 @@ def identify(db, image, models):
         source, target = sift_pairs(query, reverse_matcher, row)
         result = verify(source, target, image.size, (row["canonical_w"], row["canonical_h"]), "sift")
         if result is not None:
-            evidence[page] = result
+            sift_evidence[page] = result
 
+    evidence = sift_evidence.copy()
     initial_status, _ = select(evidence)
     corroborated = set()
     if initial_status == "no_match":
@@ -267,6 +269,13 @@ def identify(db, image, models):
         status = "matched"
     if page is None:
         return {"status": status}
-    return dict(status=status, documentId=page[0], pageNumber=page[1],
-                documentName=pages[page]["display_name"],
-                method="sift+lightglue" if page in corroborated else evidence[page].method)
+    result = dict(status=status, documentId=page[0], pageNumber=page[1],
+                  documentName=pages[page]["display_name"],
+                  method="sift+lightglue" if page in corroborated else evidence[page].method)
+    if alignment_source is not None:
+        verified = sift_evidence.get(page)
+        result["alignment"] = None
+        if verified is not None and (verified.passes() or page in corroborated):
+            from alignment import align
+            result["alignment"] = align(db, alignment_source, image.size, pages[page], verified.homography)
+    return result

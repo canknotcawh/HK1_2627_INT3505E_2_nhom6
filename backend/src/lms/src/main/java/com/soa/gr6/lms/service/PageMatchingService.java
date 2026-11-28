@@ -2,8 +2,10 @@ package com.soa.gr6.lms.service;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Supplier;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,14 +33,22 @@ public class PageMatchingService {
     }
 
     public Result identify(MediaType type, byte[] image) {
-        WorkerResult result = call(() -> worker.post().uri("/identify").contentType(type)
+        return process("/identify", type, image);
+    }
+
+    public Result align(MediaType type, byte[] image) {
+        return process("/align", type, image);
+    }
+
+    private Result process(String endpoint, MediaType type, byte[] image) {
+        WorkerResult result = call(() -> worker.post().uri(endpoint).contentType(type)
                 .body(image).retrieve().body(WorkerResult.class));
         if ("matched".equals(result.status())) {
             String path = "/admin/page-matching/pages/" + result.documentId() + "/" + result.pageNumber();
             return new Result(result.status(), result.documentId(), result.documentName(),
-                    result.pageNumber(), result.method(), path);
+                    result.pageNumber(), result.method(), path, result.alignment());
         }
-        return new Result(result.status(), null, null, null, null, null);
+        return new Result(result.status(), null, null, null, null, null, null);
     }
 
     public byte[] page(String documentId, int pageNumber) {
@@ -78,8 +88,20 @@ public class PageMatchingService {
     }
 
     private record WorkerResult(String status, String documentId, String documentName,
-                                Integer pageNumber, String method) {}
+                                Integer pageNumber, String method, Alignment alignment) {}
 
     public record Result(String status, String documentId, String documentName,
-                         Integer pageNumber, String method, String canonicalImageUrl) {}
+                         Integer pageNumber, String method, String canonicalImageUrl,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) Alignment alignment) {}
+
+    public record Alignment(String alignedImagePng, String validMaskPng, double[][] sourceToCanonical,
+                            Bounds visibleBounds, double validFraction, DwtGrid dwtGrid,
+                            double rotationDegrees, double scaleX, double scaleY) {}
+
+    public record Bounds(int x, int y, int width, int height) {}
+
+    public record DwtGrid(String space, int width, int height, int blockSize,
+                          double[][] sourceToGrid, List<Cell> validCells) {}
+
+    public record Cell(int row, int column, int x, int y) {}
 }
