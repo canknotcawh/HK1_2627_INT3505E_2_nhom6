@@ -1,11 +1,12 @@
 import unittest
+from dataclasses import replace
 from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
 from PIL import Image
 
-from matching import Evidence, identify, select, verify
+from matching import Evidence, corroborates_sparse_page, identify, select, verify
 
 
 class GeometricVerificationTest(unittest.TestCase):
@@ -31,6 +32,18 @@ class GeometricVerificationTest(unittest.TestCase):
         result = verify(source, source + 100, (800, 800), (800, 800), "lightglue")
         self.assertIsNotNone(result)
         self.assertFalse(result.passes())
+
+    def test_sparse_page_needs_two_strong_agreeing_projections(self):
+        corners = ((0, 0), (1, 0), (1, 1), (0, 1))
+        sift = Evidence("sift", 142, 0.93, 0.42, 0.058, 0.055, 2, 2, corners)
+        deep = Evidence("lightglue", 77, 0.69, 1.44, 0.058, 0.055, 2, 2, corners)
+        self.assertFalse(sift.passes())
+        self.assertTrue(corroborates_sparse_page(sift, deep))
+        self.assertFalse(corroborates_sparse_page(sift, None))
+        self.assertFalse(corroborates_sparse_page(sift, replace(deep, query_coverage=0.01)))
+        self.assertFalse(corroborates_sparse_page(sift, replace(deep, projection=(
+            (0.2, 0), (1.2, 0), (1.2, 1), (0.2, 1),
+        ))))
 
     def test_weak_hits_and_competitors_are_not_selected(self):
         strong = Evidence("sift", 40, 0.8, 0.8, 0.20, 0.20, 8, 8)

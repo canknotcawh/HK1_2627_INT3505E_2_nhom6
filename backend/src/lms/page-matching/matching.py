@@ -22,6 +22,7 @@ class Evidence:
     page_coverage: float
     query_cells: int
     page_cells: int
+    projection: tuple = ()
 
     def passes(self, margin=1.0):
         minimum = 24 if self.method == "sift" else 32
@@ -71,7 +72,23 @@ def verify(source, target, query_size, page_size, method):
     query_coverage, query_cells = distribution(source_inliers, query_size)
     page_coverage, page_cells = distribution(target_inliers, page_size)
     return Evidence(method, int(keep.sum()), float(keep.mean()), float(error),
-                    query_coverage, page_coverage, query_cells, page_cells)
+                    query_coverage, page_coverage, query_cells, page_cells,
+                    tuple(map(tuple, projected / np.asarray(page_size))))
+
+
+def corroborates_sparse_page(sift_result, deep_result):
+    if sift_result is None or deep_result is None:
+        return False
+    for result, minimum, ratio, error in (
+        (sift_result, 90, 0.8, 1.25),
+        (deep_result, 55, 0.6, 2.0),
+    ):
+        if not (result.inliers >= minimum and result.ratio >= ratio and result.error <= error
+                and min(result.query_coverage, result.page_coverage) >= 0.045
+                and min(result.query_cells, result.page_cells) >= 2 and result.projection):
+            return False
+    offsets = np.asarray(sift_result.projection) - np.asarray(deep_result.projection)
+    return np.linalg.norm(offsets, axis=1).max() <= 0.08
 
 
 def sift_pairs(query, reverse_matcher, row):
@@ -223,6 +240,7 @@ def identify(db, image, models):
             evidence[page] = result
 
     initial_status, _ = select(evidence)
+    corroborated = set()
     if initial_status == "no_match":
         deep_pages = shortlist or list(pages)
         for page in deep_pages:
@@ -232,13 +250,23 @@ def identify(db, image, models):
             row = pages[page]
             source, target = models.deep_pairs(image, row)
             result = verify(source, target, image.size, (row["canonical_w"], row["canonical_h"]), "lightglue")
+            if corroborates_sparse_page(current, result):
+                corroborated.add(page)
             if result is not None and (result.passes(0.8) or current is None):
                 evidence[page] = result
             if select(evidence)[0] == "ambiguous":
                 break
 
     status, page = select(evidence)
+    if len(corroborated) > 1 or status == "matched" and corroborated - {page}:
+        return {"status": "ambiguous"}
+    if status == "no_match" and corroborated:
+        page = next(iter(corroborated))
+        if any(other != page and item.passes(0.8) for other, item in evidence.items()):
+            return {"status": "ambiguous"}
+        status = "matched"
     if page is None:
         return {"status": status}
     return dict(status=status, documentId=page[0], pageNumber=page[1],
-                documentName=pages[page]["display_name"], method=evidence[page].method)
+                documentName=pages[page]["display_name"],
+                method="sift+lightglue" if page in corroborated else evidence[page].method)

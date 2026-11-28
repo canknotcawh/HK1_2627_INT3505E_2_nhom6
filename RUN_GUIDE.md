@@ -285,7 +285,7 @@ bộ ảnh này.
 | --- | --- | --- |
 | JPEG `1795872741914`, `1795872742523`, `1795872742749`, `1795872743026`, `1795872743297`, `1795872743531` | 6 | Xác minh trang 6 bằng SIFT |
 | JPEG `1795872742111` | 7 | Xác minh trang 7 bằng SIFT |
-| PNG `202933`, `202937` | 1 | Chưa đủ bằng chứng hình học trên ảnh bìa |
+| PNG `202933`, `202937` | 1 | Xác minh trang 1 khi SIFT và LightGlue cùng cho phép chiếu nhất quán |
 | PNG `202944` | 3 | Xác minh trang 3 bằng SIFT |
 | PNG `202949` | 4 | Xác minh trang 4 bằng SIFT |
 | PNG `202957` | 5 | Xác minh trang 5 bằng SIFT |
