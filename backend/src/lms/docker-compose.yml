@@ -27,5 +27,26 @@ services:
       - "8025:8025"   # web UI: http://localhost:8025
       - "1025:1025"   # SMTP
 
+  page-matching:
+    profiles: ["page-matching"]
+    build: ./page-matching
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${DB_NAME:-lms}
+      PGUSER: lms
+      PGPASSWORD: lms
+      PAGE_MATCHING_TOKEN: ${PAGE_MATCHING_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - page-matching-data:/data
+      - page-matching-models:/models
+
 volumes:
   pgdata:
+  page-matching-data:
+  page-matching-models:

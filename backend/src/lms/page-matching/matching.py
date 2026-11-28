@@ -1,0 +1,244 @@
+from collections import Counter
+from dataclasses import dataclass
+from functools import lru_cache
+from time import monotonic
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from index_pdf import ROOT, sift, tokens
+
+LIMIT = 10
+
+
+@dataclass(frozen=True)
+class Evidence:
+    method: str
+    inliers: int
+    ratio: float
+    error: float
+    query_coverage: float
+    page_coverage: float
+    query_cells: int
+    page_cells: int
+
+    def passes(self, margin=1.0):
+        minimum = 24 if self.method == "sift" else 32
+        return (
+            self.inliers >= minimum * margin
+            and self.ratio >= 0.45 * margin
+            and self.error <= 2.5 / margin
+            and self.query_coverage >= 0.035 * margin
+            and self.page_coverage >= 0.015 * margin
+            and min(self.query_cells, self.page_cells) >= 4
+        )
+
+
+def distribution(points, size):
+    width, height = size
+    coverage = cv2.contourArea(cv2.convexHull(points)) / (width * height)
+    grid = np.floor(points / np.array(size) * 4).clip(0, 3)
+    return coverage, len(np.unique(grid, axis=0))
+
+
+def verify(source, target, query_size, page_size, method):
+    if len(source) < 4:
+        return None
+    matrix, mask = cv2.findHomography(source, target, cv2.RANSAC, 4.0)
+    if matrix is None or mask is None or not np.isfinite(matrix).all():
+        return None
+    keep = mask.ravel().astype(bool)
+    if keep.sum() < 4:
+        return None
+
+    w, h = query_size
+    corners = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    denominators = corners @ matrix[2, :2] + matrix[2, 2]
+    if not (np.all(denominators > 1e-6) or np.all(denominators < -1e-6)):
+        return None
+    projected = cv2.perspectiveTransform(corners[None], matrix)[0]
+    if not np.isfinite(projected).all() or not cv2.isContourConvex(projected):
+        return None
+    area_ratio = cv2.contourArea(projected, oriented=True) / (page_size[0] * page_size[1])
+    if not 0.02 <= area_ratio <= 25:
+        return None
+
+    source_inliers = source[keep]
+    target_inliers = target[keep]
+    reprojection = cv2.perspectiveTransform(source_inliers[None], matrix)[0]
+    error = np.median(np.linalg.norm(reprojection - target_inliers, axis=1))
+    query_coverage, query_cells = distribution(source_inliers, query_size)
+    page_coverage, page_cells = distribution(target_inliers, page_size)
+    return Evidence(method, int(keep.sum()), float(keep.mean()), float(error),
+                    query_coverage, page_coverage, query_cells, page_cells)
+
+
+def sift_pairs(query, reverse_matcher, row):
+    query_xy, query_descriptors = query
+    with np.load(ROOT / row["sift_feature_path"], allow_pickle=False) as features:
+        page_xy = features["coordinates"]
+        page_descriptors = features["descriptors"]
+    if len(query_descriptors) < 2 or len(page_descriptors) < 2:
+        return query_xy[:0], page_xy[:0]
+
+    matcher = cv2.FlannBasedMatcher(dict(algorithm=1, trees=4), dict(checks=48))
+    reverse = {pair[0].queryIdx: pair[0].trainIdx
+               for pair in reverse_matcher.knnMatch(page_descriptors, k=1) if pair}
+    good = [first for first, second in matcher.knnMatch(query_descriptors, page_descriptors, k=2)
+            if first.distance < 0.75 * second.distance and reverse.get(first.trainIdx) == first.queryIdx]
+    return query_xy[[m.queryIdx for m in good]], page_xy[[m.trainIdx for m in good]]
+
+
+@lru_cache(maxsize=1)
+def visual_index(page_features):
+    matcher = cv2.FlannBasedMatcher(dict(algorithm=1, trees=4), dict(checks=64))
+    pages = []
+    descriptor_count = 0
+    for page, path in page_features:
+        with np.load(ROOT / path, allow_pickle=False) as features:
+            descriptors = features["descriptors"]
+        if not len(descriptors):
+            continue
+        sample = np.linspace(0, len(descriptors) - 1, min(384, len(descriptors)), dtype=int)
+        matcher.add([descriptors[sample]])
+        descriptor_count += len(sample)
+        pages.append(page)
+    if pages:
+        matcher.train()
+    return matcher, pages, descriptor_count
+
+
+def visual_candidates(pages, descriptors):
+    if not len(descriptors):
+        return []
+    matcher, indexed_pages, count = visual_index(tuple(
+        (page, row["sift_feature_path"]) for page, row in pages.items()
+    ))
+    if count == 0:
+        return []
+    votes = Counter()
+    for neighbors in matcher.knnMatch(descriptors, k=min(count, 4)):
+        for page in {indexed_pages[match.imgIdx] for match in neighbors if match.distance <= 300}:
+            votes[page] += 1
+    return [page for page, votes in votes.most_common(LIMIT) if votes >= 4]
+
+
+def text_candidates(db, lines):
+    terms = Counter(token for line in lines for token in tokens(line) if 2 <= len(token) <= 50)
+    if len(terms) < 4:
+        return []
+    query = " | ".join(term for term, _ in terms.most_common(48))
+    return [key(row) for row in db.execute("""
+        SELECT document_id, page_number
+        FROM page_matching_page CROSS JOIN to_tsquery('simple', %s) AS search(query)
+        WHERE search_vector @@ query
+        ORDER BY ts_rank_cd(search_vector, query, 32) DESC, document_id, page_number
+        LIMIT %s
+    """, (query, LIMIT))]
+
+
+def key(row):
+    return row["document_id"], row["page_number"]
+
+
+def select(evidence):
+    winners = [page for page, item in evidence.items() if item.passes()]
+    if not winners:
+        return "no_match", None
+    if len(winners) > 1:
+        return "ambiguous", None
+    winner = winners[0]
+    best = evidence[winner]
+    for page, item in evidence.items():
+        if page == winner or not item.passes(0.8):
+            continue
+        if item.method != best.method or item.inliers >= best.inliers * 0.75:
+            return "ambiguous", None
+    return "matched", winner
+
+
+class Models:
+    def __init__(self):
+        import torch
+        from paddleocr import PaddleOCR
+        from transformers import AutoImageProcessor, AutoModelForKeypointMatching
+
+        torch.set_num_threads(2)
+        self.torch = torch
+        self.ocr = PaddleOCR(device="cpu",
+                             text_detection_model_name="PP-OCRv5_mobile_det",
+                             text_recognition_model_name="latin_PP-OCRv5_mobile_rec",
+                             use_doc_orientation_classify=False, use_doc_unwarping=False,
+                             use_textline_orientation=True, enable_mkldnn=False, cpu_threads=2)
+        model_id = "ETH-CVG/lightglue_superpoint"
+        self.processor = AutoImageProcessor.from_pretrained(model_id)
+        self.matcher = AutoModelForKeypointMatching.from_pretrained(model_id).eval()
+
+    def read_text(self, image):
+        results = self.ocr.predict(cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR))
+        return [line for result in results
+                for line, score in zip(result["rec_texts"], result["rec_scores"])
+                if score >= 0.65]
+
+    def deep_pairs(self, image, row):
+        with Image.open(ROOT / row["canonical_image_path"]) as page:
+            rgb = page.convert("RGB")
+        inputs = self.processor([image, rgb], return_tensors="pt")
+        with self.torch.inference_mode():
+            output = self.matcher(**inputs)
+        sizes = [[(image.height, image.width), (rgb.height, rgb.width)]]
+        matches = self.processor.post_process_keypoint_matching(output, sizes, threshold=0.2)[0]
+        return matches["keypoints0"].numpy().astype(np.float32), matches["keypoints1"].numpy().astype(np.float32)
+
+
+def identify(db, image, models):
+    pages = {key(row): row for row in db.execute("""
+        SELECT document_id, page_number, canonical_w, canonical_h, canonical_image_path,
+               sift_feature_path, doc.display_name FROM page_matching_page page
+        JOIN page_matching_document doc USING (document_id)
+        ORDER BY document_id, page_number
+    """)}
+    if not pages:
+        return {"status": "empty_index"}
+
+    deadline = monotonic() + 100
+    candidates = text_candidates(db, models.read_text(image))
+    query = sift(cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY))
+    reverse_matcher = cv2.FlannBasedMatcher(dict(algorithm=1, trees=4), dict(checks=48))
+    if len(query[1]) >= 2:
+        reverse_matcher.add([query[1]])
+        reverse_matcher.train()
+    # Visual retrieval also looks for competing pages that were absent from OCR results.
+    visual = visual_candidates(pages, query[1])
+    shortlist = [page for page in dict.fromkeys(candidates + visual) if page in pages]
+    evidence = {}
+    for page in shortlist:
+        row = pages[page]
+        if monotonic() > deadline:
+            raise TimeoutError("SIFT search timed out")
+        source, target = sift_pairs(query, reverse_matcher, row)
+        result = verify(source, target, image.size, (row["canonical_w"], row["canonical_h"]), "sift")
+        if result is not None:
+            evidence[page] = result
+
+    initial_status, _ = select(evidence)
+    if initial_status == "no_match":
+        deep_pages = shortlist or list(pages)
+        for page in deep_pages:
+            current = evidence.get(page)
+            if monotonic() > deadline:
+                raise TimeoutError("LightGlue search timed out")
+            row = pages[page]
+            source, target = models.deep_pairs(image, row)
+            result = verify(source, target, image.size, (row["canonical_w"], row["canonical_h"]), "lightglue")
+            if result is not None and (result.passes(0.8) or current is None):
+                evidence[page] = result
+            if select(evidence)[0] == "ambiguous":
+                break
+
+    status, page = select(evidence)
+    if page is None:
+        return {"status": status}
+    return dict(status=status, documentId=page[0], pageNumber=page[1],
+                documentName=pages[page]["display_name"], method=evidence[page].method)

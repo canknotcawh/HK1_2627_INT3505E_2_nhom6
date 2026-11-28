@@ -244,3 +244,50 @@ tự **skip** nếu không có biến môi trường, và cần role có quyền
 LMS_TEST_DB_URL='jdbc:postgresql://127.0.0.1:5433/lms_test' \
 LMS_TEST_DB_USER=lms LMS_TEST_DB_PASSWORD=lms ./mvnw clean test
 ```
+
+## 5. Nhận dạng trang PDF trong tab Dev
+
+Chạy Spring với PostgreSQL trong Compose để Flyway tạo bảng lập chỉ mục. Đặt
+`PAGE_MATCHING_TOKEN` thành cùng một giá trị bí mật trong môi trường của Spring
+và Docker Compose. Có thể dùng `.env` cục bộ nếu dùng script khởi động của dự án.
+Worker nghe tại `127.0.0.1:8092` và tải mô hình vào volume riêng ở lần chạy đầu.
+
+Chạy từ `backend/src/lms`. Thay đường dẫn PDF bằng đường dẫn tuyệt đối mà Docker
+truy cập được. Khi chạy Docker qua WSL, dùng đường dẫn dạng `/mnt/d/…`.
+
+```bash
+docker compose --profile page-matching up -d --build page-matching
+docker compose --profile page-matching logs -f page-matching
+docker compose --profile page-matching run --rm \
+  -v "/absolute/path/to/giao-trinh.pdf:/input/document.pdf:ro" \
+  page-matching python index_pdf.py /input/document.pdf --name "Giáo trình Kiểm thử Phần mềm"
+```
+
+Bản giáo trình dùng cho bộ ảnh cục bộ là bản 340 trang tại
+`.cache/lms-dev/previews/58869ca5-a37f-44f3-8938-678730ccd876.pdf`, tính từ thư
+mục gốc của repo. Bản master cùng SHA-256 cũng dùng được. Lệnh lập chỉ mục in
+`document_id` để đối chiếu. Số trang trong Dev tính từ trang đầu của PDF.
+
+Đăng nhập admin và vào **Dev** để tải JPEG hoặc PNG tối đa 10 MiB. Khi tìm được
+trang, Dev hiển thị ảnh gốc cạnh ảnh nghi vấn. Ảnh chụp bị cắt quá sát hoặc có
+nhiều trang phù hợp có thể cho kết quả chưa xác định.
+
+Chạy kiểm thử xác minh hình học trong worker bằng
+`docker compose --profile page-matching run --rm page-matching python -m unittest test_matching`.
+
+### Kết quả trên bộ ảnh cục bộ
+
+Đối chiếu 15 ảnh trong `images-testcase` với bản giáo trình 340 trang. Các tên
+dưới đây dùng tiền tố tên JPEG hoặc giờ trong tên PNG. Kết quả chỉ phản ánh
+bộ ảnh này.
+
+| Ảnh | Trang xuất hiện | Kết quả |
+| --- | --- | --- |
+| JPEG `1795872741914`, `1795872742523`, `1795872742749`, `1795872743026`, `1795872743297`, `1795872743531` | 6 | Xác minh trang 6 bằng SIFT |
+| JPEG `1795872742111` | 7 | Xác minh trang 7 bằng SIFT |
+| PNG `202933`, `202937` | 1 | Chưa đủ bằng chứng hình học trên ảnh bìa |
+| PNG `202944` | 3 | Xác minh trang 3 bằng SIFT |
+| PNG `202949` | 4 | Xác minh trang 4 bằng SIFT |
+| PNG `202957` | 5 | Xác minh trang 5 bằng SIFT |
+| PNG `203001`, `203007` | 6 | Phần văn bản nhìn thấy quá nhỏ để xác minh |
+| PNG `203012` | 5 và 6 | Chỉ phần thuộc trang 5 đủ bằng chứng hình học, xác minh trang 5 bằng SIFT |
