@@ -1,4 +1,4 @@
--- Post-migration assertions for V10__normalize_book_taxonomy.sql.
+-- Post-migration assertions for V16__normalize_book_taxonomy.sql.
 -- Any failure raises and aborts; run it after the migration.
 --
 --   docker exec -i lms-postgres-1 psql -U lms -d lms -v ON_ERROR_STOP=1 -f - \

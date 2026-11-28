@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn scraped Google Books subjects into V10__normalize_book_taxonomy.sql.
+"""Turn scraped Google Books subjects into V16__normalize_book_taxonomy.sql.
 
 Only books listed in targets.csv whose page produced a subject we understand
 get re-categorised. Everything else keeps today's category, so the migration
@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MIGRATION = (HERE.parent.parent / "backend" / "src" / "lms" / "src" / "main"
-             / "resources" / "db" / "migration" / "V10__normalize_book_taxonomy.sql")
+             / "resources" / "db" / "migration" / "V16__normalize_book_taxonomy.sql")
 REVIEW = HERE / "unmapped_subjects.txt"
 
 for _stream in (sys.stdout, sys.stderr):

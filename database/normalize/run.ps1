@@ -49,7 +49,7 @@ if (-not $SkipScrape) {
 }
 
 $migration = (Resolve-Path (Join-Path $PSScriptRoot '..\..\backend\src\lms\src\main\resources\db\migration')).Path +
-             '\V10__normalize_book_taxonomy.sql'
+             '\V16__normalize_book_taxonomy.sql'
 & $python.Source @pyArgs 'generate.py'
 if ($LASTEXITCODE -ne 0) { throw 'generate.py failed' }
 if ($SkipDb) { Write-Host "Wrote $migration. Skipping database apply."; return }

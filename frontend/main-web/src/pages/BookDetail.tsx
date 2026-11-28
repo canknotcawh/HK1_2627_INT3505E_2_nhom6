@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { fetchRandomBooksByCategory, getBook } from "../lib/books";
 import type { BookDto } from "../lib/books";
@@ -13,6 +13,11 @@ import PdfBookPreviewDialog from "../components/books/PdfBookPreviewDialog";
 import { hasPdfPreview, startPdfPreview } from "../lib/book-preview";
 import type { PdfPreviewSession } from "../lib/book-preview";
 import { probePreviewAvailable } from "../lib/google-books-preview";
+import BookReviewsSection from "../components/books/BookReviewsSection";
+import CanaryReaderDialog from "../components/books/CanaryReaderDialog";
+import DevToolsGuard from "../components/security/DevToolsGuard";
+import { getReadingAccess, requestReadingLink, readingErrorMessage } from "../lib/reading";
+import type { CanaryLink, ReadingAccess } from "../lib/reading";
 import { Button } from "../components/ui/button";
 import {
     ArrowLeft,
@@ -70,6 +75,7 @@ export default function BookDetail() {
     const { id } = useParams<{ id: string }>();
     const { role } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [book, setBook] = useState<BookDto | null>(null);
     const [related, setRelated] = useState<BookDto[]>([]);
@@ -80,6 +86,11 @@ export default function BookDetail() {
     const [openPreview, setOpenPreview] = useState<OpenPreview>();
     const [previewCheck, setPreviewCheck] = useState(0);
     const [previewSource, setPreviewSource] = useState<{ bookId: string; check: number; source: PreviewSource }>();
+    const [readingAccess, setReadingAccess] = useState<ReadingAccess | null>(null);
+    const [readerLink, setReaderLink] = useState<CanaryLink | null>(null);
+    const [readerPurpose, setReaderPurpose] = useState<'READ' | 'PREVIEW'>('READ');
+    const [readerError, setReaderError] = useState<string | null>(null);
+    const [openingReader, setOpeningReader] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [backdropFailed, setBackdropFailed] = useState(false);
     const { toast, showToast } = useToast();
@@ -177,6 +188,39 @@ export default function BookDetail() {
         }
     }
 
+    useEffect(() => {
+        if (!loading && location.hash) {
+            document.querySelector(location.hash)?.scrollIntoView();
+        }
+    }, [loading, location.hash]);
+
+    useEffect(() => {
+        if (!book || role === 'guest') {
+            setReadingAccess(null);
+            return;
+        }
+        let cancelled = false;
+        getReadingAccess(book.id)
+            .then(access => { if (!cancelled) setReadingAccess(access); })
+            .catch(() => { if (!cancelled) setReadingAccess(null); });
+        return () => { cancelled = true; };
+    }, [book, role]);
+
+    /** Xin link đọc có canary token; token chỉ nằm trong state, đóng dialog là mất. */
+    const openReader = async (purpose: 'READ' | 'PREVIEW') => {
+        if (!book) return;
+        setOpeningReader(true);
+        setReaderError(null);
+        try {
+            setReaderPurpose(purpose);
+            setReaderLink(await requestReadingLink(book.id, purpose));
+        } catch (requestError) {
+            setReaderError(readingErrorMessage(requestError));
+        } finally {
+            setOpeningReader(false);
+        }
+    };
+
     const handleBorrow = async () => {
         if (!confirmBook) return;
         const target = confirmBook;
@@ -247,21 +291,21 @@ export default function BookDetail() {
             <Toast toast={toast} />
             {/* Hero: bìa sách làm nền mờ, trải hết chiều rộng trang */}
             <section className="relative isolate overflow-hidden bg-slate-950 text-white dark:bg-slate-800">
-                    {book.coverImageUrl && !backdropFailed ? (
-                        <img
-                            src={book.coverImageUrl}
-                            alt=""
-                            aria-hidden="true"
-                            onError={() => setBackdropFailed(true)}
-                            className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl saturate-150 dark:opacity-100"
-                        />
-                    ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-[#e60023]/40" aria-hidden="true" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/40 dark:from-slate-950/80 dark:via-slate-900/60 dark:to-slate-950/35" aria-hidden="true" />
-                    <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/60 to-transparent" aria-hidden="true" />
+                {book.coverImageUrl && !backdropFailed ? (
+                    <img
+                        src={book.coverImageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        onError={() => setBackdropFailed(true)}
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl saturate-150 dark:opacity-100"
+                    />
+                ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-[#e60023]/40" aria-hidden="true" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/40 dark:from-slate-950/80 dark:via-slate-900/60 dark:to-slate-950/35" aria-hidden="true" />
+                <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/60 to-transparent" aria-hidden="true" />
 
-                    <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-6 md:px-8 md:pb-24">
+                <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-6 md:px-8 md:pb-24">
                     <button
                         onClick={() => navigate(-1)}
                         className="mb-6 flex cursor-pointer items-center gap-1 text-sm text-slate-300 transition-colors hover:text-white"
@@ -376,6 +420,31 @@ export default function BookDetail() {
                                     {source === "unavailable" ? 'Chưa có bản đọc thử'
                                         : source === "error" ? 'Thử lại đọc thử' : 'Đọc thử'}
                                 </Button>
+                                {readingAccess?.canRead && (
+                                    <Button
+                                        variant="outline"
+                                        disabled={openingReader}
+                                        onClick={() => void openReader('READ')}
+                                        className="h-12 rounded-full border-emerald-300/40 bg-emerald-400/15 px-6 text-emerald-100 backdrop-blur hover:bg-emerald-400/25 hover:text-white disabled:opacity-60"
+                                    >
+                                        {openingReader ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <FileText aria-hidden="true" />}
+                                        Đọc bản đầy đủ
+                                    </Button>
+                                )}
+                                {readingAccess?.canPreview && readingAccess.hasPreviewFile && (
+                                    <Button
+                                        variant="outline"
+                                        disabled={openingReader}
+                                        onClick={() => void openReader('PREVIEW')}
+                                        className="h-12 rounded-full border-white/30 bg-white/10 px-6 text-white backdrop-blur hover:bg-white/20 hover:text-white disabled:opacity-60"
+                                    >
+                                        <Eye aria-hidden="true" />
+                                        Đọc PDF xem trước
+                                    </Button>
+                                )}
+                                {readerError && (
+                                    <p className="w-full text-sm text-red-300">{readerError}</p>
+                                )}
                                 <div className="text-sm">
                                     <div className="flex items-center gap-2 font-semibold">
                                         <span className={`h-2.5 w-2.5 rounded-full ${available ? 'bg-emerald-400' : 'bg-slate-400'}`} />
@@ -413,10 +482,10 @@ export default function BookDetail() {
                             </div>
                         </div>
                     </div>
-                    </div>
-                </section>
+                </div>
+            </section>
 
-                <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 md:px-8">
+            <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 md:px-8">
                 {/* Description + borrowing steps | details */}
                 <div className="grid items-start gap-8 lg:grid-cols-12">
                     <div className="space-y-8 lg:col-span-7">
@@ -521,6 +590,16 @@ export default function BookDetail() {
                         </div>
                     </section>
                 )}
+                {/* Book Reviews and Ratings Section */}
+                <div className="mt-14">
+                    <BookReviewsSection
+                        bookId={book.id}
+                        bookTitle={book.title}
+                        onReviewChanged={() => {
+                            getBook(book.id).then(refreshed => setBook(refreshed)).catch(() => { });
+                        }}
+                    />
+                </div>
             </div>
 
             <BorrowConfirmDialog
@@ -536,13 +615,26 @@ export default function BookDetail() {
                     onClose={closePreview}
                 />
             ) : (
-                <BookPreviewDialog
-                    title={book.title}
-                    ggId={book.ggId}
-                    isbn13={book.isbn13}
-                    onClose={closePreview}
-                />
+                <DevToolsGuard>
+                    <BookPreviewDialog
+                        bookId={book.id}
+                        title={book.title}
+                        ggId={book.ggId}
+                        isbn13={book.isbn13}
+                        onClose={closePreview}
+                    />
+                </DevToolsGuard>
             ))}
+            {readerLink && (
+                <DevToolsGuard>
+                    <CanaryReaderDialog
+                        link={readerLink}
+                        title={book.title}
+                        onRefresh={() => openReader(readerPurpose)}
+                        onClose={() => setReaderLink(null)}
+                    />
+                </DevToolsGuard>
+            )}
         </div>
     );
 }

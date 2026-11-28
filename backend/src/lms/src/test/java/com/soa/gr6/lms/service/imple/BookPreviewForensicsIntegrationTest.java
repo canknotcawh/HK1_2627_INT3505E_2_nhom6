@@ -59,8 +59,8 @@ class BookPreviewForensicsIntegrationTest {
             var datasource = new DriverManagerDataSource(url, username, password);
             datasource.setSchema(schema);
             new ResourceDatabasePopulator(
-                    new ClassPathResource("db/migration/V12__add_book_preview_sessions.sql"),
-                    new ClassPathResource("db/migration/V14__add_preview_forensics.sql")).execute(datasource);
+                    new ClassPathResource("db/migration/V18__add_book_preview_sessions.sql"),
+                    new ClassPathResource("db/migration/V19__add_preview_forensics.sql")).execute(datasource);
             verifyPipeline(new JdbcTemplate(datasource));
         } finally {
             server.execute("DROP SCHEMA " + schema + " CASCADE");
