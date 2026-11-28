@@ -288,6 +288,29 @@ tọa độ pixel tính từ 0. `space: preview` dùng kích thước bản đ�
 nhật ký, còn `space: canonical` dùng kích thước ảnh lập chỉ mục khi thiếu
 thông tin bản đọc.
 
+Chọn **Tiền xử lý ảnh** trong mục **Chế độ**, tải ảnh, rồi chọn **Chuẩn bị tiền
+xử lý**. Sau khi Dev căn chỉnh ảnh, chọn các nhánh theo loại nhiễu và bấm
+**Chạy bộ lọc đã chọn**. Mỗi nhánh nhận cùng PNG đã căn chỉnh và trả một PNG
+có kích thước canonical và mặt nạ alpha ban đầu. Dev hiển thị từng phiên bản
+riêng để đối chiếu.
+
+API `POST /api/v1/admin/page-matching/preprocess/{method}/{documentId}/{pageNumber}`
+nhận PNG RGBA đã căn chỉnh có mặt nạ alpha nhị phân. Các giá trị `method` là
+`notch`, `color`, `gamma`, `contrast`, `wiener`, `median`, `deblock` và
+`esdnet`. Giới hạn đầu vào tiền xử lý là 25 MiB và 6 triệu pixel. Nhánh
+ESDNet chạy trên vùng bao dữ liệu hợp lệ tối đa 2,5 triệu pixel.
+
+Để cài nhánh ESDNet trên môi trường khác, lấy `model/nets.py` và
+`uhdm_checkpoint.pth` từ [kho UHDM chính thức](https://github.com/CVMI-Lab/UHDM).
+Đặt hai tệp trong cùng một thư mục, rồi chạy từ `backend/src/lms`.
+
+```bash
+docker compose --profile page-matching build page-matching
+docker compose --profile page-matching run --rm -v "/absolute/model-dir:/artifacts" \
+  page-matching python export_esdnet.py /artifacts/nets.py /artifacts/uhdm_checkpoint.pth /artifacts/esdnet.pt
+docker compose --profile page-matching cp /absolute/model-dir/esdnet.pt page-matching:/models/esdnet.pt
+```
+
 Chạy kiểm thử xác minh hình học trong worker bằng
 `docker compose --profile page-matching run --rm page-matching python -m unittest test_matching`.
 

@@ -55,6 +55,11 @@ public class PageMatchingService {
         return call(() -> worker.get().uri(PAGE_PATH, documentId, pageNumber).retrieve().body(byte[].class));
     }
 
+    public byte[] preprocess(String method, String documentId, int pageNumber, byte[] alignedImage) {
+        return call(() -> worker.post().uri("/preprocess/{method}/{documentId}/{pageNumber}", method, documentId, pageNumber)
+                .contentType(MediaType.IMAGE_PNG).body(alignedImage).retrieve().body(byte[].class));
+    }
+
     private <T> T call(Supplier<T> action) {
         if (!enabled) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Page matching is disabled");

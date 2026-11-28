@@ -57,6 +57,19 @@ class PageMatchingServiceTest {
                 exchange.getResponseBody().write(body);
             }
         });
+        server.createContext("/preprocess/notch/" + id + "/6", exchange -> {
+            try (exchange) {
+                if (!"POST".equals(exchange.getRequestMethod())
+                        || !MediaType.IMAGE_PNG_VALUE.equals(exchange.getRequestHeaders().getFirst("Content-Type"))
+                        || !java.util.Arrays.equals(image, exchange.getRequestBody().readAllBytes())) {
+                    exchange.sendResponseHeaders(400, -1);
+                    return;
+                }
+                exchange.getResponseHeaders().set("Content-Type", MediaType.IMAGE_PNG_VALUE);
+                exchange.sendResponseHeaders(200, image.length);
+                exchange.getResponseBody().write(image);
+            }
+        });
         server.start();
         try {
             var service = new PageMatchingService("http://127.0.0.1:" + server.getAddress().getPort(), "test-token");
@@ -68,6 +81,7 @@ class PageMatchingServiceTest {
             assertEquals(result.canonicalImageUrl(), aligned.canonicalImageUrl());
             assertEquals("gA==", aligned.alignment().validMaskPng());
             assertEquals(128, aligned.alignment().dwtGrid().validCells().getFirst().x());
+            assertArrayEquals(image, service.preprocess("notch", id, 6, image));
         } finally {
             server.stop(0);
         }

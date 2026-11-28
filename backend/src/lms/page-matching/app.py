@@ -4,11 +4,14 @@ import os
 import re
 from threading import Lock
 
+import cv2
+import numpy as np
 from flask import Flask, abort, jsonify, request, send_file
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from index_pdf import ROOT, connect
 from matching import Models, identify
+from preprocessing import FILTERS, EsdnetUnavailable, preprocess
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
@@ -61,13 +64,52 @@ def identify_image():
 
 @app.get("/pages/<document_id>/<int:page_number>")
 def original_page(document_id, page_number):
+    row = indexed_page(document_id, page_number)
+    return send_file(ROOT / row["canonical_image_path"], mimetype="image/png", conditional=False)
+
+
+@app.post("/preprocess/<method>/<document_id>/<int:page_number>")
+def preprocess_image(method, document_id, page_number):
+    if method not in FILTERS:
+        abort(404)
+    if request.mimetype != "image/png":
+        abort(415)
+    request.max_content_length = 25 * 1024 * 1024
+    row = indexed_page(document_id, page_number)
+    if not inference.acquire(blocking=False):
+        abort(503)
+    try:
+        with Image.open(io.BytesIO(request.get_data())) as uploaded:
+            if (uploaded.format != "PNG" or uploaded.mode != "RGBA"
+                    or uploaded.size != (row["canonical_w"], row["canonical_h"])
+                    or uploaded.width * uploaded.height > 6_000_000
+                    or getattr(uploaded, "is_animated", False)):
+                abort(422)
+            aligned = cv2.cvtColor(np.asarray(uploaded), cv2.COLOR_RGBA2BGRA)
+        reference = cv2.imread(str(ROOT / row["canonical_image_path"]), cv2.IMREAD_COLOR)
+        if reference is None:
+            abort(500)
+        output = preprocess(aligned, reference, method)
+        ok, png = cv2.imencode(".png", output)
+        if not ok:
+            abort(500)
+        return png.tobytes(), {"Content-Type": "image/png", "Cache-Control": "no-store"}
+    except EsdnetUnavailable:
+        abort(503)
+    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
+        abort(422)
+    finally:
+        inference.release()
+
+
+def indexed_page(document_id, page_number):
     if not re.fullmatch("[0-9a-f]{64}", document_id) or not 0 < page_number < 2**31:
         abort(404)
     with connect() as db:
         row = db.execute("""
-            SELECT canonical_image_path FROM page_matching_page
+            SELECT canonical_image_path, canonical_w, canonical_h FROM page_matching_page
             WHERE document_id = %s AND page_number = %s
         """, (document_id, page_number)).fetchone()
     if row is None:
         abort(404)
-    return send_file(ROOT / row["canonical_image_path"], mimetype="image/png", conditional=False)
+    return row

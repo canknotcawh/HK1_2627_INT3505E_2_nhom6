@@ -21,6 +21,7 @@ import com.soa.gr6.lms.service.PageMatchingService;
 @RequestMapping("/api/v1/admin/page-matching")
 public class AdminPageMatchingController {
     private static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    private static final int MAX_ALIGNED_BYTES = 25 * 1024 * 1024;
     private final PageMatchingService matching;
 
     public AdminPageMatchingController(PageMatchingService matching) {
@@ -40,11 +41,24 @@ public class AdminPageMatchingController {
     }
 
     private static byte[] readImage(InputStream stream) throws IOException {
-        byte[] image = stream.readNBytes(MAX_IMAGE_BYTES + 1);
-        if (image.length > MAX_IMAGE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Image exceeds 10 MiB");
+        return readImage(stream, MAX_IMAGE_BYTES);
+    }
+
+    private static byte[] readImage(InputStream stream, int limit) throws IOException {
+        byte[] image = stream.readNBytes(limit + 1);
+        if (image.length > limit) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Image exceeds upload limit");
         }
         return image;
+    }
+
+    @PostMapping(value = "/preprocess/{method}/{documentId}/{pageNumber}",
+            consumes = MediaType.IMAGE_PNG_VALUE, produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> preprocess(@PathVariable String method, @PathVariable String documentId,
+            @PathVariable int pageNumber, InputStream stream) throws IOException {
+        requirePage(documentId, pageNumber);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                .body(matching.preprocess(method, documentId, pageNumber, readImage(stream, MAX_ALIGNED_BYTES)));
     }
 
     @GetMapping(value = "/pages/{documentId}/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
