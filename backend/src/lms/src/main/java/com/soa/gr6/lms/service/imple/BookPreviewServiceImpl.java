@@ -516,7 +516,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         }
     }
 
-    private static Instant retentionCutoff() {
+    static Instant retentionCutoff() {
         return Instant.now().minus(LOG_RETENTION_DAYS, ChronoUnit.DAYS);
     }
 

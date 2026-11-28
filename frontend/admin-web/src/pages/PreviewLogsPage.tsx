@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { isAxiosError } from "axios";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import apiClient from "../lib/api-client";
 import { actionErrorMessage, listErrorMessage } from "../lib/http-errors";
@@ -323,12 +323,14 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
 }
 
 export default function PreviewLogsPage() {
+  const [query] = useSearchParams();
+  const linkedFingerprint = query.get("fingerprint") ?? "";
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
   const [recent, setRecent] = useState<LogPage>();
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
-  const [fingerprint, setFingerprint] = useState("");
+  const [fingerprint, setFingerprint] = useState(linkedFingerprint);
   const [imageName, setImageName] = useState("");
   const [referenceCode, setReferenceCode] = useState("");
   const [referencePage, setReferencePage] = useState("");
@@ -337,6 +339,23 @@ export default function PreviewLogsPage() {
   const [lookupError, setLookupError] = useState("");
   const [match, setMatch] = useState<PreviewLog>();
   const [evidence, setEvidence] = useState<{ result: Analysis; uploadedImage: Blob }>();
+
+  useEffect(() => {
+    if (!/^[0-9a-f]{12}$/i.test(linkedFingerprint)) return;
+    const request = new AbortController();
+    apiClient.get<PreviewLog>(logPath + "/lookup", {
+      params: { fingerprint: linkedFingerprint },
+      signal: request.signal,
+    }).then(({ data }) => {
+      if (request.signal.aborted) return;
+      setFingerprint(linkedFingerprint);
+      setMatch(data);
+      setLookupError("");
+    }).catch(error => {
+      if (!request.signal.aborted) setLookupError(actionErrorMessage(error, "Tra cứu thất bại. Vui lòng thử lại."));
+    });
+    return () => request.abort();
+  }, [linkedFingerprint]);
 
   useEffect(() => {
     const request = new AbortController();

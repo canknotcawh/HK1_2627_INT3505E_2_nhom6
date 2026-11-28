@@ -28,7 +28,7 @@ import java.util.UUID;
 
 @Component
 class BookPreviewForensicsStore {
-    private static final String RENDER_VERSION = "pdfbox-rgb-1600-v1";
+    static final String RENDER_VERSION = "pdfbox-rgb-1600-v1";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final JdbcTemplate jdbc;
     private final Path root;

@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
+import { Link } from "react-router-dom";
 
 import apiClient from "../lib/api-client";
 
@@ -39,13 +40,19 @@ const filters = [
 ] as const;
 
 type Filter = (typeof filters)[number]["id"];
-type Mode = "identify" | "align" | "preprocess";
+type Mode = "identify" | "align" | "preprocess" | "vote";
 type FilterResults = Partial<Record<Filter, Blob | string>>;
-const actionLabels: Record<Mode, string> = {
+type DecodeResult =
+  | { status: "matched"; fingerprint: string; confidencePercent: number; authenticatedBlocks: number; logUrl: string }
+  | { status: "insufficient_evidence"; validBlocks: number };
+
+const actionLabels: Record<Exclude<Mode, "vote">, string> = {
   identify: "Tìm trang",
   align: "Căn chỉnh ảnh",
   preprocess: "Chuẩn bị tiền xử lý",
 };
+
+const automaticFilters = filters.filter(({ id }) => id !== "esdnet");
 
 function readAlignedPng(png: string) {
   return fetch(`data:image/png;base64,${png}`).then((response) => response.blob());
@@ -63,6 +70,41 @@ async function runFilter(match: Match, method: Filter, input: Blob): Promise<Blo
     if (method === "esdnet" && unavailable) return "Mô hình ESDNet chưa sẵn sàng hoặc worker đang bận.";
     return unavailable ? "Worker đang bận. Hãy thử lại." : "Không thể xử lý ảnh bằng bộ lọc này.";
   }
+}
+
+async function decodeImages(match: Match, input: Blob, results: FilterResults) {
+  const images = new FormData();
+  images.append("raw", input, "aligned.png");
+  for (const { id } of filters) {
+    const result = results[id];
+    if (result instanceof Blob) images.append(id, result, `${id}.png`);
+  }
+  const { data } = await apiClient.post<DecodeResult>(
+    `/admin/page-matching/decode/${match.documentId}/${match.pageNumber}`, images, { timeout: 120_000 },
+  );
+  return data;
+}
+
+function DecodeOutcome({ result }: { result: DecodeResult }) {
+  if (result.status === "insufficient_evidence") return <p role="status" className="text-sm">Không đủ căn cứ</p>;
+  return (
+    <div role="status" className="space-y-1 text-sm">
+      <p>Mã phiên <strong className="font-mono">{result.fingerprint}</strong></p>
+      <p>Độ tin cậy {result.confidencePercent.toFixed(1)}% · {result.authenticatedBlocks} block xác thực</p>
+      <Link className="font-medium text-[#c7001e] underline" to={result.logUrl}>Mở phiên trong Nhật ký</Link>
+    </div>
+  );
+}
+
+function RedProgress({ label, completed, total }: { label: string; completed?: number; total?: number }) {
+  const percent = completed !== undefined && total ? (completed / total) * 100 : undefined;
+  return (
+    <div role="progressbar" aria-label={label} aria-valuenow={percent === undefined ? undefined : Math.round(percent)}
+      className="h-2 w-full overflow-hidden rounded-full bg-red-100">
+      <div className="h-full rounded-full bg-[#e60023] transition-[width] motion-safe:animate-pulse"
+        style={{ width: percent === undefined ? "100%" : `${Math.max(percent, 5)}%` }} />
+    </div>
+  );
 }
 
 function ImagePreview({ blob, alt }: { blob: Blob; alt: string }) {
@@ -87,19 +129,28 @@ function errorMessage(error: unknown) {
 function Preprocessing({ match, alignedPng }: { match: Match; alignedPng: string }) {
   const [selected, setSelected] = useState<Filter[]>([]);
   const [busy, setBusy] = useState(false);
+  const [processed, setProcessed] = useState(0);
   const [results, setResults] = useState<FilterResults>({});
   const [readError, setReadError] = useState(false);
+  const [decoding, setDecoding] = useState(false);
+  const [decoded, setDecoded] = useState<DecodeResult>();
+  const [decodeError, setDecodeError] = useState("");
+
   async function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || selected.length === 0) return;
+    if (busy || decoding || selected.length === 0) return;
     setBusy(true);
+    setProcessed(0);
     setResults({});
     setReadError(false);
+    setDecoded(undefined);
+    setDecodeError("");
     try {
       const input = await readAlignedPng(alignedPng);
       for (const method of selected) {
         const result = await runFilter(match, method, input);
         setResults((previous) => ({ ...previous, [method]: result }));
+        setProcessed((count) => count + 1);
       }
     } catch {
       setReadError(true);
@@ -108,10 +159,28 @@ function Preprocessing({ match, alignedPng }: { match: Match; alignedPng: string
     }
   }
 
+  async function decode() {
+    if (busy || decoding) return;
+    setDecoding(true);
+    setDecoded(undefined);
+    setDecodeError("");
+    try {
+      const input = await readAlignedPng(alignedPng);
+      setDecoded(await decodeImages(match, input, results));
+    } catch (error) {
+      const tooLarge = isAxiosError(error) && error.response?.status === 413;
+      setDecodeError(tooLarge
+        ? "Các ảnh vượt giới hạn tải lên. Hãy chạy lại với ít bộ lọc hơn."
+        : "Không thể hoàn tất giải mã DWT.");
+    } finally {
+      setDecoding(false);
+    }
+  }
+
   return (
     <section className="space-y-4">
       <form onSubmit={run} className="space-y-3 rounded-xl border border-gray-200 bg-white p-5">
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || decoding}>
           <legend className="mb-2 text-base font-semibold">Tiền xử lý ảnh</legend>
           <p className="mb-3 text-sm text-gray-600">
             Chọn theo loại nhiễu. Mỗi bộ lọc tạo một ảnh riêng từ ảnh đã căn chỉnh.
@@ -128,13 +197,12 @@ function Preprocessing({ match, alignedPng }: { match: Match; alignedPng: string
             ))}
           </div>
         </fieldset>
-        <button type="submit" disabled={busy || selected.length === 0}
+        <button type="submit" disabled={busy || decoding || selected.length === 0}
           className="rounded-md bg-[#e60023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
           Chạy bộ lọc đã chọn
         </button>
-        {(busy || readError) && (
-          <p role="status" className="text-sm">{busy ? "Đang xử lý các nhánh…" : "Không đọc được ảnh đã căn chỉnh."}</p>
-        )}
+        {busy && <RedProgress label="Tiến độ tiền xử lý ảnh" completed={processed} total={selected.length} />}
+        {readError && <p role="status" className="text-sm">Không đọc được ảnh đã căn chỉnh.</p>}
       </form>
       <div className="grid gap-4 lg:grid-cols-2">
         {filters.map(({ id, label }) => {
@@ -148,6 +216,17 @@ function Preprocessing({ match, alignedPng }: { match: Match; alignedPng: string
           );
         })}
       </div>
+      <section className="space-y-2 rounded-xl border border-gray-200 bg-white p-5">
+        <h3 className="font-semibold">Giải mã DWT</h3>
+        <p className="text-sm text-gray-600">Dùng ảnh đã căn chỉnh và các phiên bản lọc thành công đang hiển thị.</p>
+        <button type="button" disabled={busy || decoding} onClick={() => void decode()}
+          className="rounded-md bg-[#e60023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+          Giải mã mã phiên
+        </button>
+        {decoding && <RedProgress label="Đang bỏ phiếu và xác minh mã phiên" />}
+        {decodeError && <p role="alert" className="text-sm text-red-700">{decodeError}</p>}
+        {decoded && <DecodeOutcome result={decoded} />}
+      </section>
     </section>
   );
 }
@@ -157,17 +236,25 @@ export default function DevPage() {
   const [page, setPage] = useState<{ match: Match; image: Blob }>();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [voteProgress, setVoteProgress] = useState(0);
   const [mode, setMode] = useState<Mode>("identify");
+  const [voted, setVoted] = useState<{ result: DecodeResult; branches: number }>();
 
   async function processFile(imageFile: File, selectedMode: Mode) {
     if (pending) return;
     setMessage("");
     setPage(undefined);
+    setVoted(undefined);
     if (!["image/png", "image/jpeg"].includes(imageFile.type) || imageFile.size > 10 * 1024 * 1024) {
       setMessage("Chọn ảnh JPEG hoặc PNG có dung lượng tối đa 10 MiB.");
       return;
     }
     setPending(true);
+    setVoteProgress(0);
+    if (selectedMode !== "vote") {
+      setMessage(selectedMode === "identify" ? "Đang nhận dạng và xác minh trang…" : "Đang nhận dạng và căn chỉnh ảnh…");
+    }
+    let voting = false;
     try {
       const endpoint = selectedMode === "identify" ? "identify" : "align";
       const { data } = await apiClient.post<Result>(`/admin/page-matching/${endpoint}`, imageFile, {
@@ -181,12 +268,34 @@ export default function DevPage() {
           setMessage("Đã tìm được trang gốc. Chưa đủ điểm khớp SIFT để căn chỉnh ảnh.");
           return;
         }
+        if (selectedMode === "vote" && data.alignment) {
+          voting = true;
+          setVoteProgress(1);
+          const input = await readAlignedPng(data.alignment.alignedImagePng);
+          const results: FilterResults = {};
+          let branches = 0;
+          for (const [index, { id }] of automaticFilters.entries()) {
+            const output = await runFilter(data, id, input);
+            results[id] = output;
+            if (output instanceof Blob) branches++;
+            setVoteProgress(index + 2);
+          }
+          if (branches === 0) {
+            setMessage("Không tạo được nhánh tiền xử lý. Hãy thử lại ảnh.");
+            return;
+          }
+          setVoted({ result: await decodeImages(data, input, results), branches });
+        }
         setMessage("");
       } else {
         setMessage(messages[data.status]);
       }
     } catch (error) {
-      setMessage(errorMessage(error));
+      const tooLarge = isAxiosError(error) && error.response?.status === 413;
+      setMessage(voting
+        ? tooLarge ? "Các nhánh vượt giới hạn tải lên. Có thể thử ít nhánh hơn trong chế độ Tiền xử lý ảnh."
+          : "Không thể hoàn tất bỏ phiếu DWT."
+        : errorMessage(error));
     } finally {
       setPending(false);
     }
@@ -198,7 +307,7 @@ export default function DevPage() {
     <section className="space-y-5">
       <form onSubmit={(event) => {
         event.preventDefault();
-        if (file) void processFile(file, mode);
+        if (file && mode !== "vote") void processFile(file, mode);
       }} className="space-y-3 rounded-xl border border-gray-200 bg-white p-5">
         <h2 className="text-lg font-semibold text-gray-900">Tìm trang PDF gốc</h2>
         <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -211,12 +320,15 @@ export default function DevPage() {
               setMode(next);
               setPage(undefined);
               setMessage("");
+              setVoted(undefined);
+              if (next === "vote" && file) void processFile(file, next);
             }}
             className="rounded-md border border-gray-200 bg-white px-2 py-1.5"
           >
             <option value="identify">Tìm trang</option>
             <option value="align">Căn chỉnh ảnh</option>
             <option value="preprocess">Tiền xử lý ảnh</option>
+            <option value="vote">Bỏ phiếu</option>
           </select>
         </label>
         <label htmlFor="suspect-image" className="block text-sm font-medium">Ảnh nghi vấn</label>
@@ -231,18 +343,33 @@ export default function DevPage() {
               setFile(chosen);
               setPage(undefined);
               setMessage("");
+              setVoted(undefined);
+              if (chosen && mode === "vote") {
+                event.currentTarget.value = "";
+                void processFile(chosen, mode);
+              }
             }}
             className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2"
           />
-          <button type="submit" disabled={!file || pending}
+          {mode !== "vote" && <button type="submit" disabled={!file || pending}
             className="rounded-md bg-[#e60023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
             {actionLabels[mode]}
-          </button>
+          </button>}
+          {mode === "vote" && file && <span className="break-all text-sm text-gray-600">{file.name}</span>}
         </div>
-        <p role="status" className="text-sm text-gray-700">
-          {pending ? (mode === "identify" ? "Đang nhận dạng và xác minh trang…" : "Đang nhận dạng và căn chỉnh ảnh…") : message}
-        </p>
+        {pending && mode === "vote"
+          && <RedProgress label="Tiến độ bỏ phiếu" completed={voteProgress} total={automaticFilters.length + 2} />}
+        {message && <p role="status" className="text-sm text-gray-700">{message}</p>}
       </form>
+      {voted && (
+        <section className="space-y-2 rounded-xl border border-gray-200 bg-white p-5">
+          <h3 className="font-semibold">Kết quả bỏ phiếu</h3>
+          <p className="text-sm text-gray-600">
+            Đã dùng ảnh căn chỉnh và {voted.branches}/{automaticFilters.length} nhánh tiền xử lý.
+          </p>
+          <DecodeOutcome result={voted.result} />
+        </section>
+      )}
       {file && (
         <div className="grid gap-4 lg:grid-cols-2">
           {!alignment && <figure className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">

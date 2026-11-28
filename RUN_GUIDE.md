@@ -311,6 +311,28 @@ docker compose --profile page-matching run --rm -v "/absolute/model-dir:/artifac
 docker compose --profile page-matching cp /absolute/model-dir/esdnet.pt page-matching:/models/esdnet.pt
 ```
 
+Trong chế độ **Tiền xử lý ảnh**, chọn **Giải mã mã phiên** để giải mã từ ảnh
+đã căn chỉnh và các phiên bản lọc tạo thành công. Decoder lấy kích thước raster
+bản đọc từ dữ liệu đã lưu và chỉ bỏ phiếu trên các block DWT có đủ pixel hợp lệ.
+Các trọng số cho ảnh không lọc, notch, hiệu chỉnh màu và Wiener lần lượt là
+0,10, 0,40, 0,35 và 0,15. ESDNet có trọng số 0,20 và các nhánh còn lại dùng
+0,15. Mỗi bit được quyết định theo tổng trọng số của các nhánh gửi lên.
+
+Kết quả cần vượt kiểm tra pilot, Reed–Solomon và HMAC của encoder. Điểm tin
+cậy là tỷ lệ đồng thuận có trọng số với codeword sau khi sửa lỗi, tính trung
+bình trên các block được xác thực của mã đó. Dev chỉ hiện liên kết đến phiên
+trong Nhật ký khi điểm đạt từ 80%, có một mã duy nhất và database có bản phát
+đúng tài liệu và trang trong thời hạn lưu Nhật ký.
+
+`POST /api/v1/admin/page-matching/decode/{documentId}/{pageNumber}` nhận
+`multipart/form-data`, với phần `raw` bắt buộc và các phần tùy chọn mang tên
+nhánh lọc. Tổng tải lên dùng chung giới hạn multipart của LMS.
+
+Để chạy toàn bộ luồng, chọn **Bỏ phiếu** rồi tải ảnh lên. Dev dùng chỉ mục
+hiện có để tìm trang và căn chỉnh, chạy bảy bộ lọc cổ điển độc lập trên cùng
+ảnh căn chỉnh, rồi tự giải mã từ ảnh đó và các nhánh tạo thành công.
+ESDNet có thể chọn riêng trong chế độ **Tiền xử lý ảnh**.
+
 Chạy kiểm thử xác minh hình học trong worker bằng
 `docker compose --profile page-matching run --rm page-matching python -m unittest test_matching`.
 

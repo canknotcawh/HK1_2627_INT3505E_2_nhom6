@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.function.IntUnaryOperator;
 
 final class BookPreviewDwt {
     static final String VERSION = "haar2-hl-qim-rs-v2";
@@ -141,10 +142,14 @@ final class BookPreviewDwt {
     }
 
     private int pilotDataLength(Coefficients coefficients, int x, int y) {
+        return pilotDataLength(i -> readBit(coefficients, x, y, slots[i]));
+    }
+
+    private int pilotDataLength(IntUnaryOperator bits) {
         int mismatches = 0;
         int legacyMismatches = 0;
         for (int i = 0; i < PILOT_BITS; i++) {
-            int bit = readBit(coefficients, x, y, slots[i]);
+            int bit = bits.applyAsInt(i);
             if (bit != pilotBit(PILOT, i)) mismatches++;
             if (bit != pilotBit(LEGACY_PILOT, i)) legacyMismatches++;
             if (mismatches > 2 && legacyMismatches > 2) return 0;
@@ -154,6 +159,10 @@ final class BookPreviewDwt {
 
     private Region decode(Coefficients coefficients, int x, int y, int dataLength, ReedSolomonDecoder decoder, Mac tagger) {
         int[] words = rawWords(coefficients, x, y, dataLength + TAG + PARITY);
+        return decodeWords(words, x, y, dataLength, decoder, tagger);
+    }
+
+    private Region decodeWords(int[] words, int x, int y, int dataLength, ReedSolomonDecoder decoder, Mac tagger) {
         try {
             int corrected = decoder.decodeWithECCount(words, PARITY);
             byte[] payload = new byte[dataLength + TAG];
@@ -168,6 +177,50 @@ final class BookPreviewDwt {
             return null;
         }
     }
+
+    VotePlane votePlane(BufferedImage image, double weight) {
+        return new VotePlane(coefficients(image), weight);
+    }
+
+    VotedBlock voteBlock(List<VotePlane> planes, int x, int y) {
+        if (planes.isEmpty()) return null;
+        double totalWeight = planes.stream().mapToDouble(VotePlane::weight).sum();
+        var weightsForOne = new double[slots.length];
+        for (var plane : planes) {
+            for (int i = 0; i < slots.length; i++) {
+                weightsForOne[i] += plane.weight() * readBit(plane.coefficients(), x, y, slots[i]);
+            }
+        }
+        IntUnaryOperator bits = i -> {
+            double difference = weightsForOne[i] * 2 - totalWeight;
+            if (Math.abs(difference) < 1e-9) return -1;
+            return difference > 0 ? 1 : 0;
+        };
+        int dataLength = pilotDataLength(bits);
+        if (dataLength == 0) return null;
+        var words = new int[dataLength + TAG + PARITY];
+        int bitCount = PILOT_BITS + 8 * words.length;
+        for (int i = PILOT_BITS; i < bitCount; i++) {
+            int bit = bits.applyAsInt(i);
+            if (bit < 0) return null;
+            int word = (i - PILOT_BITS) / 8;
+            words[word] = words[word] * 2 + bit;
+        }
+        var region = decodeWords(words, x, y, dataLength, new ReedSolomonDecoder(GenericGF.QR_CODE_FIELD_256), mac());
+        if (region == null) return null;
+        double support = 0;
+        for (int i = 0; i < bitCount; i++) {
+            int p = i - PILOT_BITS;
+            int expected = p < 0 ? pilotBit(dataLength == DATA ? PILOT : LEGACY_PILOT, i)
+                    : (words[p / 8] >>> (7 - p % 8)) & 1;
+            support += expected == 1 ? weightsForOne[i] : totalWeight - weightsForOne[i];
+        }
+        return new VotedBlock(region, Math.min(1, support / (bitCount * totalWeight)));
+    }
+
+    record VotePlane(Coefficients coefficients, double weight) {}
+
+    record VotedBlock(Region region, double agreement) {}
 
     private int[] rawWords(Coefficients coefficients, int x, int y, int length) {
         int[] words = new int[length];
