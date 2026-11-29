@@ -68,7 +68,7 @@ class BookPreviewServiceImplTest {
     @BeforeEach
     void setUp() throws IOException {
         service = new BookPreviewServiceImpl(books, sessions, users, storage, directory.toString(),
-                "HYBRID", "test key for preview service at least 32 bytes", "test");
+                "SPREAD_SPECTRUM_V5", "test key for preview service at least 32 bytes", "test", "");
         when(storage.snapshotMaster(pdfPath())).thenReturn("0".repeat(64));
         when(storage.masterPath("0".repeat(64))).thenReturn(pdfPath());
         when(storage.canonical(any(), anyInt())).thenAnswer(call -> {

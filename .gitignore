@@ -36,6 +36,7 @@ Desktop.ini
 
 # Generated workspaces
 outputs/
+images-testcase/
 .presentation_workspaces/
 .security-review/
 /scripts/

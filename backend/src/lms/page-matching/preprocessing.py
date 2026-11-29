@@ -54,13 +54,14 @@ def fill_missing(values, mask):
     return lookup[labels]
 
 
-def adaptive_notch(values):
+def adaptive_notch(values, guide=None):
     height, width = values.shape
     if min(height, width) < 32:
         return values
     # A tapered spectrum finds peaks without treating the crop edge as a stripe.
     window = np.outer(np.hanning(height), np.hanning(width))
-    spectrum = np.fft.fftshift(np.fft.fft2((values - np.mean(values)) * window))
+    guide = values if guide is None else guide
+    spectrum = np.fft.fftshift(np.fft.fft2((guide - np.mean(guide)) * window))
     amplitude = np.float32(np.log1p(np.abs(spectrum)))
     excess = amplitude - cv2.medianBlur(amplitude, 5)
     y, x = np.ogrid[:height, :width]
@@ -93,16 +94,17 @@ def adaptive_notch(values):
     return np.fft.ifft2(np.fft.ifftshift(filtered)).real
 
 
-def wiener(values):
+def wiener(values, guide=None):
     # Mild Gaussian PSF estimate and regularization limit noise amplification.
     pad = 12
     padded = np.pad(values, pad, mode="reflect")
     fy = np.fft.fftfreq(padded.shape[0])[:, None]
     fx = np.fft.rfftfreq(padded.shape[1])[None, :]
     psf = np.exp(-2 * np.pi ** 2 * (fx * fx + fy * fy) * 1.0 ** 2)
-    residual = values - cv2.medianBlur(values, 3)
+    guide = values if guide is None else guide
+    residual = guide - cv2.medianBlur(guide, 3)
     noise = (1.4826 * np.median(np.abs(residual - np.median(residual)))) ** 2
-    regularization = float(np.clip(noise / max(float(np.var(values)), 1), 0.015, 0.12))
+    regularization = float(np.clip(noise / max(float(np.var(guide)), 1), 0.015, 0.12))
     transfer = (1 + regularization) * psf / (psf * psf + regularization)
     restored = np.fft.irfft2(np.fft.rfft2(padded) * transfer, s=padded.shape)[pad:-pad, pad:-pad]
     return values + 0.65 * (restored - values)
@@ -154,7 +156,7 @@ def reference_luminance(values, reference, mask, method):
     return (values - (source_lo + source_hi) / 2) * gain + (target_lo + target_hi) / 2
 
 
-def preprocess(aligned, reference, method):
+def preprocess(aligned, reference, method, *, guide=None):
     if method not in FILTERS or aligned.shape[:2] != reference.shape[:2]:
         raise ValueError("Invalid filter or canonical dimensions")
     alpha = aligned[:, :, 3]
@@ -188,7 +190,12 @@ def preprocess(aligned, reference, method):
         if min(values.shape) >= 7:
             filters = {"notch": adaptive_notch, "wiener": wiener,
                        "median": adaptive_median, "deblock": controlled_deblock}
-            lab[:, :, 0] = filters[method](values)
+            if guide is not None and method in ("notch", "wiener"):
+                guide_lab = cv2.cvtColor(np.ascontiguousarray(guide[crop][:, :, :3]), cv2.COLOR_BGR2LAB)
+                guide_values = fill_missing(np.float32(guide_lab[:, :, 0]), valid)
+                lab[:, :, 0] = filters[method](values, guide_values)
+            else:
+                lab[:, :, 0] = filters[method](values)
     changed = np.any(np.abs(lab - original) >= 0.5, axis=2) & valid
     result = aligned.copy()
     color = cv2.cvtColor(np.uint8(np.clip(np.rint(lab), 0, 255)), cv2.COLOR_LAB2BGR)

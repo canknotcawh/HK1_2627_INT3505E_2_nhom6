@@ -7,10 +7,14 @@ import java.util.function.Supplier;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -38,6 +42,25 @@ public class PageMatchingService {
 
     public Result align(MediaType type, byte[] image) {
         return process("/align", type, image);
+    }
+
+    public Result alignPreview(MediaType type, byte[] image) {
+        return process("/align-preview", type, image);
+    }
+
+    public PreviewPair preprocessPreview(String method, byte[] suspect, byte[] reference) {
+        var body = new LinkedMultiValueMap<String, HttpEntity<ByteArrayResource>>();
+        body.add("suspect", pngPart("suspect", suspect));
+        body.add("reference", pngPart("reference", reference));
+        return call(() -> worker.post().uri("/preprocess-preview/{method}", method)
+                .contentType(MediaType.MULTIPART_FORM_DATA).body(body).retrieve().body(PreviewPair.class));
+    }
+
+    private static HttpEntity<ByteArrayResource> pngPart(String name, byte[] png) {
+        var headers = new HttpHeaders();
+        headers.setContentType(MediaType.IMAGE_PNG);
+        headers.setContentDispositionFormData(name, name + ".png");
+        return new HttpEntity<>(new ByteArrayResource(png), headers);
     }
 
     private Result process(String endpoint, MediaType type, byte[] image) {
@@ -101,7 +124,10 @@ public class PageMatchingService {
 
     public record Alignment(String alignedImagePng, String validMaskPng, double[][] sourceToCanonical,
                             Bounds visibleBounds, double validFraction, DwtGrid dwtGrid,
-                            double rotationDegrees, double scaleX, double scaleY) {}
+                            double rotationDegrees, double scaleX, double scaleY,
+                            Double medianError, Double inlierRatio) {}
+
+    public record PreviewPair(boolean usable, String suspectPng, String referencePng) {}
 
     public record Bounds(int x, int y, int width, int height) {}
 

@@ -33,6 +33,7 @@ def require_internal_token():
 
 @app.post("/identify")
 @app.post("/align")
+@app.post("/align-preview")
 def identify_image():
     media_types = {"image/jpeg": "JPEG", "image/png": "PNG"}
     if request.mimetype not in media_types:
@@ -45,7 +46,7 @@ def identify_image():
                     or getattr(uploaded, "is_animated", False)):
                 abort(422)
             source = ImageOps.exif_transpose(uploaded)
-            alignment_source = source if request.path == "/align" else None
+            alignment_source = source if request.path != "/identify" else None
             image = source.convert("RGB")
             image.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
@@ -55,6 +56,8 @@ def identify_image():
         abort(503)
     try:
         with connect() as db:
+            if request.path == "/align-preview":
+                return jsonify(identify(db, image, models, alignment_source=alignment_source, preview=True))
             return jsonify(identify(db, image, models, alignment_source=alignment_source))
     except TimeoutError:
         abort(504)
@@ -100,6 +103,45 @@ def preprocess_image(method, document_id, page_number):
         abort(422)
     finally:
         inference.release()
+
+
+@app.post("/preprocess-preview/<method>")
+def preprocess_preview(method):
+    if method not in FILTERS or method == "esdnet":
+        abort(404)
+    request.max_content_length = 40 * 1024 * 1024
+    if not inference.acquire(blocking=False):
+        abort(503)
+    try:
+        suspect = read_preview_raster("suspect")
+        reference = read_preview_raster("reference")
+        if suspect.shape != reference.shape or not np.array_equal(suspect[:, :, 3], reference[:, :, 3]):
+            abort(422)
+        mask = suspect[:, :, 3]
+        x, y, w, h = cv2.boundingRect(mask)
+        if not w or not h:
+            abort(422)
+        if method in ("notch", "wiener") and not np.all(mask[y:y+h, x:x+w] == 255):
+            return jsonify({"usable": False})
+        baseline = reference[:, :, :3].copy()
+        from alignment import encode_png
+        return jsonify({
+            "usable": True,
+            "suspectPng": encode_png(preprocess(suspect, baseline, method)),
+            "referencePng": encode_png(preprocess(reference, baseline, method, guide=suspect)),
+        })
+    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError, KeyError):
+        abort(422)
+    finally:
+        inference.release()
+
+
+def read_preview_raster(field):
+    with Image.open(request.files[field].stream) as raster:
+        if (raster.format != "PNG" or raster.mode != "RGBA" or raster.width * raster.height > 6_000_000
+                or getattr(raster, "is_animated", False)):
+            raise ValueError("Invalid preview raster")
+        return cv2.cvtColor(np.asarray(raster), cv2.COLOR_RGBA2BGRA)
 
 
 def indexed_page(document_id, page_number):

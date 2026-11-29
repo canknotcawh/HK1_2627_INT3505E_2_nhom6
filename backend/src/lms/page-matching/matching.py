@@ -210,7 +210,7 @@ class Models:
         return matches["keypoints0"].numpy().astype(np.float32), matches["keypoints1"].numpy().astype(np.float32)
 
 
-def identify(db, image, models, *, alignment_source=None):
+def identify(db, image, models, *, alignment_source=None, preview=False):
     pages = {key(row): row for row in db.execute("""
         SELECT document_id, page_number, canonical_w, canonical_h, block_size, canonical_image_path,
                sift_feature_path, doc.display_name FROM page_matching_page page
@@ -275,7 +275,16 @@ def identify(db, image, models, *, alignment_source=None):
     if alignment_source is not None:
         verified = sift_evidence.get(page)
         result["alignment"] = None
+        if preview and page not in corroborated and (verified is None or not verified.passes()):
+            verified = evidence[page]
         if verified is not None and (verified.passes() or page in corroborated):
             from alignment import align
-            result["alignment"] = align(db, alignment_source, image.size, pages[page], verified.homography)
+            if preview:
+                result["alignment"] = align(db, alignment_source, image.size, pages[page],
+                                            verified.homography, preview=True)
+                if result["alignment"] is not None:
+                    result["alignment"]["medianError"] = verified.error
+                    result["alignment"]["inlierRatio"] = verified.ratio
+            else:
+                result["alignment"] = align(db, alignment_source, image.size, pages[page], verified.homography)
     return result

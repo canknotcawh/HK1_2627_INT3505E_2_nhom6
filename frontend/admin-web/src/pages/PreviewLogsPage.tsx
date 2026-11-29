@@ -37,18 +37,20 @@ type Alignment = { pageNumber: number; x: number; y: number };
 
 type Analysis = {
   analysisId: string;
-  status: "MATCH" | "QR_ONLY" | "DWT_ONLY" | "CONFLICT" | "NOT_DETECTED";
+  status: "QR_ONLY" | "CONFLICT" | "NOT_DETECTED";
   qrTokens: string[];
-  dwtTokens: string[];
   qrRegions: Region[];
-  dwtRegions: Region[];
+  diagnostics?: {
+    width: number;
+    height: number;
+  };
   session: PreviewLog | null;
   alignment: Alignment | null;
   coverage?: { pageNumber: number; suspect: Box; original: Box } | null;
 };
 
-type CodeOutline = Box & { kind: "qr" | "dwt" };
-type CodeMarker = Region & CodeOutline;
+type CodeOutline = Box;
+type CodeMarker = Region;
 
 type LogPage = {
   content: PreviewLog[];
@@ -172,7 +174,7 @@ function MarkedImage({ image, label, markers }: {
             right = Math.max(right, marker.x + marker.width);
             bottom = Math.max(bottom, marker.y + marker.height);
           }
-          context.strokeStyle = markers.some(marker => marker.kind === "qr") ? "#2563eb" : "#15803d";
+          context.strokeStyle = "#2563eb";
           context.strokeRect(left + inset, top + inset, right - left - 2 * inset, bottom - top - 2 * inset);
         }
       } finally {
@@ -192,26 +194,21 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
   const log = analysis.session;
   const pageNumber = analysis.coverage?.pageNumber ?? analysis.alignment?.pageNumber ?? log?.pageNumbers?.[0];
   const [original, setOriginal] = useState<{ pageNumber: number; image?: Blob }>();
-  const [showMarkers, setShowMarkers] = useState(false);
+  const [markersEnabled, setShowMarkers] = useState(true);
   const fingerprint = log?.fingerprint;
   const currentOriginal = original?.pageNumber === pageNumber ? original : undefined;
-  const markers: CodeMarker[] = [
-    ...analysis.qrRegions.filter(region => region.fingerprint).map(region => ({ ...region, kind: "qr" as const })),
-    ...analysis.dwtRegions.filter(region => region.fingerprint).map(region => ({ ...region, kind: "dwt" as const })),
-  ];
+  const markers: CodeMarker[] = analysis.qrRegions.filter(region => region.fingerprint);
   const alignment = analysis.alignment;
   const coverage = analysis.coverage;
-  const kind = markers.some(marker => marker.kind === "qr") ? "qr" : "dwt";
-  const suspectMarkers: CodeOutline[] = coverage ? [...markers, { ...coverage.suspect, kind }] : markers;
-  const referenceMarkers: CodeOutline[] = coverage ? [{ ...coverage.original, kind }] : markers.flatMap(marker => {
+  const suspectMarkers: CodeOutline[] = coverage ? [...markers, coverage.suspect] : markers;
+  const referenceMarkers: CodeOutline[] = coverage ? [coverage.original] : markers.flatMap(marker => {
     if (marker.pageNumber !== pageNumber || marker.fingerprint !== fingerprint) return [];
     if (marker.original) return [{ ...marker, ...marker.original }];
     if (marker.cell || alignment?.pageNumber !== pageNumber) return [];
     return alignment ? [{ ...marker, x: marker.x + alignment.x, y: marker.y + alignment.y }] : [];
   });
 
-  const hasMarkers = markers.length > 0;
-  useEffect(() => { if (hasMarkers) setShowMarkers(true); }, [hasMarkers]);
+  const showMarkers = markersEnabled && markers.length > 0;
 
   useEffect(() => {
     if (pageNumber === undefined || !fingerprint) return;
@@ -299,12 +296,18 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
   onLegacyLookup: () => void;
   lookingUp: boolean;
 }) {
-  const codes = [...new Set([...analysis.qrTokens, ...analysis.dwtTokens])];
+  const codes = analysis.qrTokens;
+  const diagnostics = analysis.diagnostics;
   return (
     <section aria-labelledby="trace-result-heading" className="@container border-t border-border">
       <div className="grid gap-4 px-4 py-5 wrap-anywhere sm:px-5">
         <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
         <TraceDetails log={analysis.session} recoveredCode={codes.length === 1 ? codes[0] : undefined} />
+        <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
+          {diagnostics && <div><dt className="text-muted-foreground">Kích thước ảnh</dt><dd>{diagnostics.width} × {diagnostics.height} px</dd></div>}
+          <div><dt className="text-muted-foreground">Mã QR</dt><dd>{analysis.qrTokens.join(", ") || "Chưa đọc được"}</dd></div>
+          <div><dt className="text-muted-foreground">Bản phân phối</dt><dd>{analysis.session ? "Đã xác minh" : "Chưa xác minh"}</dd></div>
+        </dl>
         {!analysis.session && (
           <p className="text-sm text-muted-foreground">
             {analysis.status === "CONFLICT" ? "Ảnh có nhiều mã phiên xung đột. Cần kiểm tra thủ công."
@@ -338,7 +341,7 @@ export default function PreviewLogsPage() {
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [match, setMatch] = useState<PreviewLog>();
-  const [evidence, setEvidence] = useState<{ result: Analysis; uploadedImage: Blob }>();
+  const [evidence, setEvidence] = useState<{ result: Analysis; uploadedImage: Blob; uploadId: string }>();
 
   useEffect(() => {
     if (!/^[0-9a-f]{12}$/i.test(linkedFingerprint)) return;
@@ -430,7 +433,7 @@ export default function PreviewLogsPage() {
         }
         throw error;
       });
-      if (data) setEvidence({ result: data, uploadedImage: upload });
+      if (data) setEvidence({ result: data, uploadedImage: upload, uploadId: data.analysisId });
       else setMatch(await lookupLegacyImage(upload));
     } catch (error) {
       setLookupError(actionErrorMessage(error, "Tra cứu thất bại. Vui lòng thử lại."));
@@ -527,8 +530,10 @@ export default function PreviewLogsPage() {
           <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
           <TraceDetails log={match} />
         </section>}
-        {evidence && <AnalysisResult key={evidence.result.analysisId} analysis={evidence.result} uploadedImage={evidence.uploadedImage}
-          lookingUp={lookingUp} onLegacyLookup={() => void lookupLegacyEvidence(evidence.uploadedImage)} />}
+        {evidence && <>
+          <AnalysisResult key={evidence.result.analysisId} analysis={evidence.result} uploadedImage={evidence.uploadedImage}
+            lookingUp={lookingUp} onLegacyLookup={() => void lookupLegacyEvidence(evidence.uploadedImage)} />
+        </>}
       </section>
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="preview-recent-heading">

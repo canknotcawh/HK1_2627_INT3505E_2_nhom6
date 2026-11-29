@@ -1,12 +1,28 @@
 package com.soa.gr6.lms.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.List;
 import java.util.UUID;
 
 public record BookPreviewAnalysisResponse(UUID analysisId, Status status, List<String> qrTokens,
                                           List<String> dwtTokens, List<Region> qrRegions, List<Region> dwtRegions,
                                           int dwtChecked, DwtStatus dwtStatus, BookPreviewLogResponse session, List<Distribution> distributions,
-                                          Alignment alignment, Coverage coverage) {
+                                          Alignment alignment, Coverage coverage,
+                                          @JsonInclude(JsonInclude.Include.NON_NULL) List<RawDwtSample> rawDwtSamples,
+                                          EvidenceDiagnostics diagnostics) {
+    public BookPreviewAnalysisResponse(UUID analysisId, Status status, List<String> qrTokens,
+            List<String> dwtTokens, List<Region> qrRegions, List<Region> dwtRegions,
+            int dwtChecked, DwtStatus dwtStatus, BookPreviewLogResponse session, List<Distribution> distributions,
+            Alignment alignment, Coverage coverage) {
+        this(analysisId, status, qrTokens, dwtTokens, qrRegions, dwtRegions, dwtChecked, dwtStatus, session,
+                distributions, alignment, coverage, null, null);
+    }
+
+    public record EvidenceDiagnostics(int width, int height) {}
+
+    public record RawDwtSample(String sampleId, String status, String plane, String bits) {}
+
     public enum Status { MATCH, QR_ONLY, DWT_ONLY, CONFLICT, NOT_DETECTED }
 
     public enum DwtStatus { CHECKED, NOT_CONFIGURED }

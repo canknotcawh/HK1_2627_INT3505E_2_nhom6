@@ -1,47 +1,18 @@
 package com.soa.gr6.lms.service.imple;
 
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Alignment;
-import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 
 import java.awt.image.BufferedImage;
-import java.util.List;
 
 final class BookPreviewAlignment {
-    private static final int GRID = BookPreviewDwt.TILE;
-
     private BookPreviewAlignment() {}
 
-    static Alignment find(BufferedImage suspect, BufferedImage canonical, int page, List<Region> recovered) {
-        int dx = canonical.getWidth() - suspect.getWidth();
-        int dy = canonical.getHeight() - suspect.getHeight();
-        if (dx < 0 || dy < 0) return null;
-        if (dx == 0 && dy == 0) return score(suspect, canonical, 0, 0) <= 10 ? new Alignment(page, 0, 0) : null;
-
-        var mark = recovered.stream().filter(region -> region.pageNumber() != null && region.pageNumber() == page)
-                .findFirst();
-        if (mark.isEmpty()) return null;
-        int startX = Math.floorMod(-mark.get().x(), GRID);
-        int startY = Math.floorMod(-mark.get().y(), GRID);
-        Alignment best = null;
-        double minimum = Double.POSITIVE_INFINITY;
-        double runnerUp = Double.POSITIVE_INFINITY;
-        for (int y = startY; y <= dy; y += GRID) {
-            for (int x = startX; x <= dx; x += GRID) {
-                double score = score(suspect, canonical, x, y);
-                if (score < minimum) {
-                    runnerUp = minimum;
-                    minimum = score;
-                    best = new Alignment(page, x, y);
-                } else {
-                    runnerUp = Math.min(runnerUp, score);
-                }
-            }
-        }
-        return minimum <= 10 && runnerUp - minimum >= 2 ? best : null;
+    static Alignment find(BufferedImage suspect, BufferedImage canonical, int page) {
+        if (suspect.getWidth() != canonical.getWidth() || suspect.getHeight() != canonical.getHeight()) return null;
+        return score(suspect, canonical, 0, 0) <= 10 ? new Alignment(page, 0, 0) : null;
     }
 
     static double score(BufferedImage suspect, BufferedImage canonical, int left, int top) {
-        // QR uses red/blue and DWT uses green. Compare the less perturbed red/blue mean.
         long error = 0;
         for (int row = 0; row < 48; row++) {
             int y = (2 * row + 1) * suspect.getHeight() / 96;

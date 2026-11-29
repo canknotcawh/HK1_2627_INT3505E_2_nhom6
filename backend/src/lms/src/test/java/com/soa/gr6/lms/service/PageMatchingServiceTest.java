@@ -88,6 +88,39 @@ class PageMatchingServiceTest {
     }
 
     @Test
+    void sendsBothPreviewRastersAsNamedPngParts() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/preprocess-preview/notch", exchange -> {
+            try (exchange) {
+                String type = exchange.getRequestHeaders().getFirst("Content-Type");
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.ISO_8859_1);
+                if (!"POST".equals(exchange.getRequestMethod()) || type == null || !type.startsWith("multipart/form-data;")
+                        || !body.contains("name=\"suspect\"; filename=\"suspect.png\"")
+                        || !body.contains("name=\"reference\"; filename=\"reference.png\"")
+                        || !body.contains("Content-Type: image/png")
+                        || !body.contains("suspect-raster") || !body.contains("reference-raster")) {
+                    exchange.sendResponseHeaders(400, -1);
+                    return;
+                }
+                byte[] result = "{\"usable\":true,\"suspectPng\":\"AA==\",\"referencePng\":\"AQ==\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, result.length);
+                exchange.getResponseBody().write(result);
+            }
+        });
+        server.start();
+        try {
+            var service = new PageMatchingService("http://127.0.0.1:" + server.getAddress().getPort(), "test-token");
+            var pair = service.preprocessPreview("notch", "suspect-raster".getBytes(StandardCharsets.UTF_8),
+                    "reference-raster".getBytes(StandardCharsets.UTF_8));
+            assertEquals(new PageMatchingService.PreviewPair(true, "AA==", "AQ=="), pair);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void reportsUnavailableWhenWorkerIsNotConfigured() {
         var service = new PageMatchingService("http://127.0.0.1:8092", "");
         var error = assertThrows(ResponseStatusException.class,

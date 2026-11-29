@@ -40,27 +40,41 @@ final class BookPreviewImages {
     private BookPreviewImages() {
     }
 
-    static byte[] distribute(BufferedImage image, String fingerprint, int pageNumber, BookPreviewDwt dwt,
-                             boolean qr) throws IOException {
+    static byte[] distribute(BufferedImage image, String fingerprint, int pageNumber) throws IOException {
         if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
             throw new IOException("PDF page is too small for its fingerprint");
         }
-        BufferedImage marked = addSessionFooter(image, fingerprint);
-        BufferedImage body = marked.getSubimage(0, 0, image.getWidth(), image.getHeight());
-        if (dwt != null) dwt.draw(body, fingerprint, pageNumber);
-        if (qr) BookPreviewQrMarks.draw(body, fingerprint, pageNumber);
-        // PNG preserves RGB exactly. Verify the final raster including the existing footer.
-        if (dwt != null && !dwt.read(marked, false).regions().stream().anyMatch(mark ->
-                fingerprint.equals(mark.fingerprint()) && mark.pageNumber() == pageNumber
-                        && mark.cell() != null && mark.cell().row() == mark.y() / BookPreviewDwt.TILE + 1
-                        && mark.cell().column() == mark.x() / BookPreviewDwt.TILE + 1)) {
-            throw new IOException("DWT verification failed on the rendered page");
-        }
-        if (qr && !matchesQr(BookPreviewQrMarks.read(marked), fingerprint, pageNumber)
-               && !matchesQr(BookPreviewQrMarks.scan(body, image, 0, 0).marks(), fingerprint, pageNumber)) {
+        var marked = addSessionFooter(image, fingerprint);
+        var body = marked.getSubimage(0, 0, image.getWidth(), image.getHeight());
+        BookPreviewQrMarks.draw(body, fingerprint, pageNumber);
+        if (!matchesQr(BookPreviewQrMarks.read(marked), fingerprint, pageNumber)
+                && !matchesQr(BookPreviewQrMarks.scan(body, image, 0, 0).marks(), fingerprint, pageNumber)) {
             throw new IOException("QR verification failed on the rendered page");
         }
         return toPng(marked);
+    }
+
+    static byte[] distributeSpreadSpectrum(BufferedImage image, BookPreviewSpreadSpectrum encoder,
+                                           BookPreviewSpreadSpectrum.Context context) throws IOException {
+        if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
+            throw new IOException("PDF page is too small for its fingerprint");
+        }
+        var embedded = encoder.embed(image, context);
+        encoder.verify(embedded.image(), embedded.blocks(), context);
+        var page = addSessionFooter(embedded.image(), context.session());
+        var body = page.getSubimage(0, 0, image.getWidth(), image.getHeight());
+        BookPreviewQrMarks.draw(body, context.session(), context.page());
+        byte[] png = toPng(page);
+        var decoded = ImageIO.read(new ByteArrayInputStream(png));
+        if (decoded == null) throw new IOException("Cannot verify the issued V5 PNG");
+        var decodedBody = decoded.getSubimage(0, 0, image.getWidth(), image.getHeight());
+        encoder.verify(decodedBody, embedded.blocks(), context);
+        if (!matchesQr(BookPreviewQrMarks.read(decoded), context.session(), context.page())
+                && !matchesQr(BookPreviewQrMarks.scan(decodedBody, embedded.image(), 0, 0).marks(),
+                        context.session(), context.page())) {
+            throw new IOException("QR verification failed on the rendered V5 page");
+        }
+        return png;
     }
 
     private static boolean matchesQr(List<BookPreviewQrMarks.Mark> marks, String fingerprint, int page) {

@@ -4,7 +4,6 @@ import com.soa.gr6.lms.domain.Book;
 import com.soa.gr6.lms.domain.BookPreviewSession;
 import com.soa.gr6.lms.controller.admin.AdminBookPreviewController;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Status;
-import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.DwtStatus;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
 import com.soa.gr6.lms.repository.BookPreviewSessionRepository;
 import com.soa.gr6.lms.repository.BookRepository;
@@ -72,7 +71,7 @@ class BookPreviewForensicsIntegrationTest {
         var books = mock(BookRepository.class);
         var sessions = mock(BookPreviewSessionRepository.class);
         var service = new BookPreviewServiceImpl(books, sessions, mock(UserRepository.class), storage,
-                directory.toString(), "HYBRID", BookPreviewDwtTest.KEY, "integration");
+                directory.toString(), "QR_ONLY", "", "integration", "");
         var bookId = UUID.randomUUID();
         var source = directory.resolve(bookId + ".pdf");
         when(books.findById(bookId)).thenReturn(Optional.of(new Book(bookId, "Integration preview")));
@@ -98,26 +97,15 @@ class BookPreviewForensicsIntegrationTest {
         var original = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
         assertThat(original.getWidth()).isEqualTo((int) (612 * (1600f / 792)));
         var result = service.analyzeImage(new ByteArrayInputStream(distributed), null, null);
-        assertThat(result.status()).isEqualTo(Status.MATCH);
-        assertThat(result.dwtStatus()).isEqualTo(DwtStatus.CHECKED);
-        assertThat(result.dwtChecked()).isPositive();
+        assertThat(result.status()).isEqualTo(Status.QR_ONLY);
         assertThat(result.qrTokens()).containsExactly(session.getFingerprint());
-        assertThat(result.dwtTokens()).containsExactly(session.getFingerprint());
         assertThat(result.session().fingerprint()).isEqualTo(session.getFingerprint());
         assertThat(result.alignment()).isNotNull();
         assertThat(result.distributions()).singleElement().satisfies(distribution ->
                 assertThat(distribution.canonicalVersion()).endsWith(session.getMasterVersion()));
         assertThat(jdbc.queryForObject("SELECT verification_status FROM book_preview_leak_analysis WHERE analysis_id = ?",
-                String.class, result.analysisId())).isEqualTo("MATCH");
+                String.class, result.analysisId())).isEqualTo("QR_ONLY");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM book_preview_distribution", Integer.class)).isEqualTo(1);
-
-        var mixed = BookPreviewDwtTest.page(480, 480);
-        new BookPreviewDwt(BookPreviewDwtTest.KEY).draw(mixed, "ff11bb99e099", 1);
-        BookPreviewQrMarks.draw(mixed, session.getFingerprint(), 1);
-        var conflicted = service.analyzeImage(new ByteArrayInputStream(BookPreviewImages.toPng(mixed)), null, null);
-        assertThat(conflicted.status()).isEqualTo(Status.CONFLICT);
-        assertThat(conflicted.session()).isNull();
-        assertThat(conflicted.distributions()).isEmpty();
 
         var markedPage = ImageIO.read(new ByteArrayInputStream(distributed));
         var qrOnlyPage = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
@@ -159,42 +147,11 @@ class BookPreviewForensicsIntegrationTest {
         } finally {
             graphics.dispose();
         }
-        var scaled = service.analyzeImage(new ByteArrayInputStream(BookPreviewImages.toPng(screenshot)), null, null);
-        assertThat(scaled.qrTokens()).containsExactly(session.getFingerprint());
-        assertThat(scaled.dwtStatus()).isEqualTo(DwtStatus.CHECKED);
-        assertThat(scaled.coverage().original().x()).isBetween(screenshotLeft - 5, screenshotLeft + 5);
-        assertThat(scaled.coverage().original().y()).isBetween(screenshotTop - 5, screenshotTop + 5);
-        assertThat(scaled.coverage().suspect().width()).isGreaterThan(qrBox.width() * 4 / 5);
-
-        var tile = markedPage.getSubimage(512, 384, BookPreviewDwt.TILE, BookPreviewDwt.TILE);
-        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
-                        .content(BookPreviewImages.toPng(tile)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DWT_ONLY"))
-                .andExpect(jsonPath("$.qrTokens").isEmpty())
-                .andExpect(jsonPath("$.dwtStatus").value("CHECKED"))
-                .andExpect(jsonPath("$.session.fingerprint").value(session.getFingerprint()))
-                .andExpect(jsonPath("$.dwtRegions[0].cell.row").value(4))
-                .andExpect(jsonPath("$.dwtRegions[0].cell.column").value(5))
-                .andExpect(jsonPath("$.dwtRegions[0].original.x").value(512))
-                .andExpect(jsonPath("$.dwtRegions[0].original.y").value(384))
-                .andExpect(jsonPath("$.dwtRegions[0].original.width").value(128))
-                .andExpect(jsonPath("$.dwtRegions[0].original.height").value(128));
-
-        var partialDwt = markedPage.getSubimage(487, 373, 210, 145);
-        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
-                        .content(BookPreviewImages.toPng(partialDwt)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DWT_ONLY"))
-                .andExpect(jsonPath("$.coverage.original.x").value(487))
-                .andExpect(jsonPath("$.coverage.original.y").value(373))
-                .andExpect(jsonPath("$.coverage.original.width").value(210))
-                .andExpect(jsonPath("$.coverage.original.height").value(145))
-                .andExpect(jsonPath("$.coverage.suspect.x").value(0))
-                .andExpect(jsonPath("$.coverage.suspect.y").value(0));
+        var captured = service.analyzeImage(new ByteArrayInputStream(BookPreviewImages.toPng(screenshot)), null, null);
+        assertThat(captured.qrTokens()).containsExactly(session.getFingerprint());
 
         var jpeg = new ByteArrayOutputStream();
-        ImageIO.write(BookPreviewDwtTest.page(320, 320), "jpeg", jpeg);
+        ImageIO.write(new BufferedImage(320, 320, BufferedImage.TYPE_INT_RGB), "jpeg", jpeg);
         assertThat(service.analyzeImage(new ByteArrayInputStream(jpeg.toByteArray()), null, null).status())
                 .isEqualTo(Status.NOT_DETECTED);
     }

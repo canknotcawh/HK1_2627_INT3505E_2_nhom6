@@ -61,12 +61,19 @@ def dwt_grid(db, row, source_support, homography, canonical_size, canonical_mask
                                  x=int(x) * block, y=int(y) * block) for y, x in cells])
 
 
-def align(db, source, matching_size, row, matching_to_canonical):
+def align(db, source, matching_size, row, matching_to_canonical, preview=False):
     canonical_size = row["canonical_w"], row["canonical_h"]
     homography = matching_to_canonical @ resize_transform(source.size, matching_size)
     homography /= np.linalg.norm(homography[2])
     rgba = np.asarray(source.convert("RGBA"))
     source_support = np.float32(rgba[:, :, 3] == 255)
+    if preview:
+        grid = dwt_grid(db, row, source_support, homography, canonical_size,
+                        warp_support(source_support, homography, canonical_size))
+        if grid["space"] != "preview":
+            return None
+        canonical_size = grid["width"], grid["height"]
+        homography = np.array(grid["sourceToGrid"])
     valid = warp_support(source_support, homography, canonical_size)
     if not np.any(valid):
         return None
@@ -75,12 +82,14 @@ def align(db, source, matching_size, row, matching_to_canonical):
     aligned = cv2.warpPerspective(bgr, homography, canonical_size, flags=cv2.INTER_LINEAR)
     aligned[valid == 0] = 0
     x, y, width, height = cv2.boundingRect(valid)
-    return dict(
+    result = dict(
         alignedImagePng=encode_png(np.dstack((aligned, valid))),
         validMaskPng=encode_png(valid),
         sourceToCanonical=homography.tolist(),
         visibleBounds=dict(x=x, y=y, width=width, height=height),
         validFraction=cv2.countNonZero(valid) / valid.size,
-        dwtGrid=dwt_grid(db, row, source_support, homography, canonical_size, valid),
         **correction_at_center(homography, source.size),
     )
+    if not preview:
+        result["dwtGrid"] = dwt_grid(db, row, source_support, homography, canonical_size, valid)
+    return result

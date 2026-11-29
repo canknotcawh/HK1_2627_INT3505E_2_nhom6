@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -89,6 +90,18 @@ final class BookPreviewQrMarks {
         return layout.box(cell.row(), cell.column());
     }
 
+    static List<Box> embeddingBoxes(int width, int height) {
+        var layout = layout(width, height, LOCATION_MODULES);
+        if (layout == null) return List.of();
+        var boxes = new ArrayList<Box>();
+        for (int row = 1; row <= layout.rows(); row++) {
+            for (int column = 1; column <= layout.columns(); column++) {
+                boxes.add(layout.box(row, column));
+            }
+        }
+        return List.copyOf(boxes);
+    }
+
     static Box symbolBox(Box embedding) {
         int margin = MARGIN * (embedding.width() / LOCATION_MODULES);
         return new Box(embedding.x() + margin, embedding.y() + margin,
@@ -131,6 +144,61 @@ final class BookPreviewQrMarks {
 
     static List<Mark> read(BufferedImage image) {
         return scan(image, null, 0, 0).marks();
+    }
+
+    static List<Region> readAligned(BufferedImage image, BufferedImage canonical, int page,
+                                    Predicate<Box> visible) {
+        int width = image.getWidth();
+        var layout = layout(width, image.getHeight(), LOCATION_MODULES);
+        if (layout == null) return List.of();
+        int[] pixels = image.getRGB(0, 0, width, image.getHeight(), null, 0, width);
+        int[] reference = canonical.getRGB(0, 0, width, image.getHeight(), null, 0, width);
+        var recovered = new ArrayList<Region>();
+        var decoder = new Decoder();
+        for (int row = 1; row <= layout.rows(); row++) {
+            for (int column = 1; column <= layout.columns(); column++) {
+                var symbol = symbolBox(layout.box(row, column));
+                if (!visible.test(symbol)) continue;
+                var region = readAlignedSymbol(decoder, pixels, reference, width, layout.module(), symbol, page, row, column);
+                if (region != null) recovered.add(region);
+            }
+        }
+        return List.copyOf(recovered);
+    }
+
+    private static Region readAlignedSymbol(Decoder decoder, int[] pixels, int[] reference, int width,
+                                            int module, Box box, int page, int row, int column) {
+        int dimension = box.width() / module;
+        int shift = Math.min(module / 2, 2);
+        int[] offsets = shift == 0 ? new int[]{0} : new int[]{0, -shift, shift};
+        for (int dy : offsets) {
+            for (int dx : offsets) {
+                for (int threshold : new int[]{0, -60, 60}) {
+                    var matrix = new BitMatrix(dimension);
+                    for (int y = 0; y < dimension; y++) {
+                        for (int x = 0; x < dimension; x++) {
+                            int index = (box.y() + y * module + module / 2 + dy) * width
+                                    + box.x() + x * module + module / 2 + dx;
+                            int tint = 100 * chroma(pixels[index]) - (100 - OPACITY_PERCENT) * chroma(reference[index]);
+                            if (tint > threshold) matrix.set(x, y);
+                        }
+                    }
+                    try {
+                        var decoded = decoder.decode(matrix);
+                        var payload = PAYLOAD.matcher(decoded.getText());
+                        if (payload.matches() && Integer.toString(page).equals(payload.group(2))
+                                && Integer.toString(row).equals(payload.group(3)) && Integer.toString(column).equals(payload.group(4))) {
+                            return new Region(box.x(), box.y(), box.width(), box.height(),
+                                    payload.group(1).toLowerCase(Locale.ROOT), page, decoded.getErrorsCorrected(),
+                                    new Cell(row, column), null, true);
+                        }
+                    } catch (FormatException | ChecksumException unreadable) {
+                        // A subpixel registration error can move the sample across a module edge.
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     static Scan scan(BufferedImage image, BufferedImage canonical, int offsetX, int offsetY) {

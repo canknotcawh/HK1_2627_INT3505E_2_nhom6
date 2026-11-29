@@ -27,8 +27,17 @@ app:
     directory: ${APP_BOOK_PREVIEW_DIRECTORY:}
     storage-directory: ${APP_BOOK_PREVIEW_STORAGE_DIRECTORY:./private/preview-forensics}
     watermark-mode: ${APP_BOOK_PREVIEW_WATERMARK_MODE:}
-    dwt-secret: ${APP_BOOK_PREVIEW_DWT_SECRET:}
-    dwt-key-id: ${APP_BOOK_PREVIEW_DWT_KEY_ID:v1}
+    spread-spectrum-secret: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_SECRET:}
+    spread-spectrum-key-id: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_KEY_ID:v5-1}
+    spread-spectrum-retained-keys: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_RETAINED_KEYS:}
+    trace:
+      detection-threshold: ${APP_BOOK_PREVIEW_TRACE_DETECTION_THRESHOLD:0.70}
+      minimum-margin: ${APP_BOOK_PREVIEW_TRACE_MINIMUM_MARGIN:0.30}
+      min-block-sites: ${APP_BOOK_PREVIEW_TRACE_MIN_BLOCK_SITES:48}
+      min-blocks: ${APP_BOOK_PREVIEW_TRACE_MIN_BLOCKS:4}
+      min-sites: ${APP_BOOK_PREVIEW_TRACE_MIN_SITES:512}
+      max-alignment-error: ${APP_BOOK_PREVIEW_TRACE_MAX_ALIGNMENT_ERROR:2.5}
+      max-block-error: ${APP_BOOK_PREVIEW_TRACE_MAX_BLOCK_ERROR:32}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5175,http://localhost:3000}
   bootstrap-admin-emails: ${APP_BOOTSTRAP_ADMIN_EMAILS:}

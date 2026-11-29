@@ -20,6 +20,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -118,6 +119,27 @@ class BookPreviewForensicsStore {
                 fingerprint, page).stream().findFirst();
     }
 
+    List<SpreadIssuance> spreadIssuances(String version, int page, int limit) {
+        return jdbc.query("""
+                SELECT s.fingerprint, s.book_id, c.image_id, c.storage_path, d.embedding_config_version
+                FROM book_preview_distribution d
+                JOIN book_preview_session s ON s.fingerprint = d.session_id
+                JOIN book_preview_canonical c ON c.image_id = d.canonical_image_id
+                WHERE d.page_number = ? AND c.page_number = d.page_number AND c.document_id = s.book_id
+                  AND s.page_count >= d.page_number AND s.master_version = ?
+                  AND c.version = ? AND s.created_at >= ?
+                  AND d.embedding_config_version = s.embedding_config
+                  AND d.algorithm_version = ?
+                ORDER BY s.fingerprint LIMIT ?
+                """, (row, index) -> new SpreadIssuance(row.getString(1), row.getObject(2, UUID.class),
+                        new Canonical(row.getObject(3, UUID.class), row.getString(4)), row.getString(5)),
+                page, version, RENDER_VERSION + ":" + version,
+                java.sql.Timestamp.from(BookPreviewServiceImpl.retentionCutoff()),
+                BookPreviewQrMarks.VERSION + "+DWT_SPREAD_SPECTRUM:" + BookPreviewSpreadSpectrum.VERSION, limit);
+    }
+
+    record SpreadIssuance(String session, UUID book, Canonical canonical, String config) {}
+
     byte[] png(Canonical canonical) throws IOException {
         return Files.readAllBytes(root.resolve(canonical.path()));
     }
@@ -130,6 +152,13 @@ class BookPreviewForensicsStore {
 
     void recordAnalysis(BookPreviewAnalysisResponse result, UUID canonical, byte[] suspect) throws IOException {
         String path = "suspect/" + result.analysisId() + ".image";
+        var dwt = new HashMap<String, Object>();
+        dwt.put("tokens", result.dwtTokens());
+        dwt.put("regions", result.dwtRegions());
+        dwt.put("checked", result.dwtChecked());
+        dwt.put("status", result.dwtStatus());
+        dwt.put("diagnostics", result.diagnostics());
+        dwt.put("suspectSha256", HexFormat.of().formatHex(sha256().digest(suspect)));
         write(path, suspect);
         try {
             jdbc.update("""
@@ -138,8 +167,7 @@ class BookPreviewForensicsStore {
                     VALUES (?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), ?)
                     """, result.analysisId(), path, canonical,
                     JSON.writeValueAsString(Map.of("tokens", result.qrTokens(), "regions", result.qrRegions())),
-                    JSON.writeValueAsString(Map.of("tokens", result.dwtTokens(), "regions", result.dwtRegions(),
-                            "checked", result.dwtChecked(), "status", result.dwtStatus())), result.status().name());
+                    JSON.writeValueAsString(dwt), result.status().name());
         } catch (RuntimeException error) {
             try {
                 Files.deleteIfExists(root.resolve(path));
