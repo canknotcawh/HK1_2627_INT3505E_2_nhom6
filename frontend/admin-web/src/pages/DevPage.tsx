@@ -54,6 +54,12 @@ const actionLabels: Record<Exclude<Mode, "vote">, string> = {
 };
 
 const automaticFilters = filters.filter(({ id }) => id !== "esdnet");
+const voteSteps = [
+  "Đang đọc và đối chiếu dấu QR…",
+  "Đang nhận dạng và căn chỉnh ảnh…",
+  ...automaticFilters.map(({ label }) => `Đang tiền xử lý · ${label}`),
+  "Đang bỏ phiếu và xác minh mã phiên…",
+];
 
 function readAlignedPng(png: string) {
   return fetch(`data:image/png;base64,${png}`).then((response) => response.blob());
@@ -99,13 +105,25 @@ function DecodeOutcome({ result, qr = false }: { result: DecodeResult; qr?: bool
   );
 }
 
-function RedProgress({ label, completed, total }: { label: string; completed?: number; total?: number }) {
+function RedProgress({ label, completed, total, active = true }: {
+  label: string; completed?: number; total?: number; active?: boolean;
+}) {
   const percent = completed !== undefined && total ? (completed / total) * 100 : undefined;
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={percent === undefined ? undefined : Math.round(percent)}
-      className="h-2 w-full overflow-hidden rounded-full bg-red-100">
-      <div className="h-full rounded-full bg-[#e60023] transition-[width] motion-safe:animate-pulse"
-        style={{ width: percent === undefined ? "100%" : `${Math.max(percent, 5)}%` }} />
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3 text-sm text-gray-700">
+        <span role="status" className="flex items-center gap-2">
+          {active && <span aria-hidden="true" data-loading="true"
+            className="size-4 shrink-0 rounded-full border-2 border-red-200 border-t-[#e60023] motion-safe:animate-spin" />}
+          {label}
+        </span>
+        {percent !== undefined && <span className="tabular-nums">{Math.round(percent)}%</span>}
+      </div>
+      <div role="progressbar" aria-label={label} aria-valuenow={percent === undefined ? undefined : Math.round(percent)}
+        className="h-2 w-full overflow-hidden rounded-full bg-red-100">
+        <div className={`h-full rounded-full bg-[#e60023] motion-safe:transition-[width] ${active ? "motion-safe:animate-pulse" : ""}`}
+          style={{ width: percent === undefined ? "100%" : `${percent}%` }} />
+      </div>
     </div>
   );
 }
@@ -265,9 +283,11 @@ export default function DevPage() {
           { headers: { "Content-Type": imageFile.type }, timeout: 15_000 },
         ).catch(() => ({ data: undefined }));
         if (qr?.status === "matched") {
+          setVoteProgress(voteSteps.length);
           setVoted({ result: qr });
           return;
         }
+        setVoteProgress(1);
       }
       const endpoint = selectedMode === "identify" ? "identify" : "align";
       const { data } = await apiClient.post<Result>(`/admin/page-matching/${endpoint}`, imageFile, {
@@ -283,7 +303,7 @@ export default function DevPage() {
         }
         if (selectedMode === "vote" && data.alignment) {
           voting = true;
-          setVoteProgress(1);
+          setVoteProgress(2);
           const input = await readAlignedPng(data.alignment.alignedImagePng);
           const results: FilterResults = {};
           let branches = 0;
@@ -291,13 +311,14 @@ export default function DevPage() {
             const output = await runFilter(data, id, input);
             results[id] = output;
             if (output instanceof Blob) branches++;
-            setVoteProgress(index + 2);
+            setVoteProgress(index + 3);
           }
           if (branches === 0) {
             setMessage("Không tạo được nhánh tiền xử lý. Hãy thử lại ảnh.");
             return;
           }
           setVoted({ result: await decodeImages(data, input, results), branches });
+          setVoteProgress(voteSteps.length);
         }
         setMessage("");
       } else {
@@ -370,8 +391,9 @@ export default function DevPage() {
           </button>}
           {mode === "vote" && file && <span className="break-all text-sm text-gray-600">{file.name}</span>}
         </div>
-        {pending && mode === "vote"
-          && <RedProgress label="Tiến độ bỏ phiếu" completed={voteProgress} total={automaticFilters.length + 2} />}
+        {mode === "vote" && (pending || voted) && <RedProgress
+          label={pending ? voteSteps[voteProgress] : "Đã hoàn tất bỏ phiếu"}
+          completed={voteProgress} total={voteSteps.length} active={pending} />}
         {message && <p role="status" className="text-sm text-gray-700">{message}</p>}
       </form>
       {voted && (
