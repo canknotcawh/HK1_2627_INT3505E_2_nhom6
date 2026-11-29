@@ -1,5 +1,7 @@
 package com.soa.gr6.lms.controller.admin;
 
+import com.soa.gr6.lms.config.openapi.StandardApiErrors;
+import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.dto.CategoryMergeRequest;
 import com.soa.gr6.lms.dto.CategoryRequest;
 import com.soa.gr6.lms.dto.CategoryResponse;
@@ -28,28 +30,33 @@ public class AdminCategoryController {
         this.categoryService = categoryService;
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping
     public List<CategoryResponse> list() {
         return categoryService.list();
     }
 
+    @StandardApiErrors
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {
         return categoryService.create(request.name());
     }
 
+    @StandardApiErrors
     @PutMapping("/{id}")
     public CategoryResponse rename(@PathVariable UUID id, @Valid @RequestBody CategoryRequest request) {
         return categoryService.rename(id, request.name());
     }
 
+    @StandardApiErrors
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         categoryService.delete(id);
     }
 
+    @StandardApiErrorsNoConflict
     @PostMapping("/{id}/merge")
     public CategoryResponse merge(@PathVariable UUID id, @Valid @RequestBody CategoryMergeRequest request) {
         return categoryService.merge(id, request.targetId());

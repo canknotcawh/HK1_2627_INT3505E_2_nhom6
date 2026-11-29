@@ -1,5 +1,6 @@
 package com.soa.gr6.lms.controller.admin;
 
+import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.dto.MessageResponse;
 import com.soa.gr6.lms.dto.ReviewResponse;
 import com.soa.gr6.lms.service.BookReviewService;
@@ -28,24 +29,28 @@ public class AdminBookReviewController {
         this.bookReviewService = bookReviewService;
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping
     public Page<ReviewResponse> listAllReviews(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return bookReviewService.listAllReviewsForAdmin(pageable);
     }
 
+    @StandardApiErrorsNoConflict
     @PatchMapping("/{reviewId}/hide")
     public MessageResponse hideReview(@PathVariable UUID reviewId) {
         bookReviewService.hideReviewByAdmin(reviewId);
         return new MessageResponse("Review has been hidden successfully");
     }
 
+    @StandardApiErrorsNoConflict
     @PatchMapping("/{reviewId}/restore")
     public MessageResponse restoreReview(@PathVariable UUID reviewId) {
         bookReviewService.restoreReviewByAdmin(reviewId);
         return new MessageResponse("Review has been restored successfully");
     }
 
+    @StandardApiErrorsNoConflict
     @DeleteMapping("/{reviewId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteReview(@PathVariable UUID reviewId) {

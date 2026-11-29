@@ -3,7 +3,7 @@
   "info": {
     "title": "LMS API — Hệ thống thư viện điện tử",
     "version": "1.0.0",
-    "description": "REST API JSON của hệ thống thư viện điện tử (nhóm 6, INT3505E).\n\n**Client:** `frontend/main-web` (bạn đọc, cổng 5173) và `frontend/admin-web` (quản trị, cổng 5175). Kiến trúc tách rời cho phép thêm mobile app/đối tác dùng lại API.\n\n## Xác thực\nJWT tự ký (HS256). Access token **15 phút**, refresh token **7 ngày**; gửi qua header `Authorization: Bearer <accessToken>`.\n\nCác endpoint có biểu tượng 🔒 **bắt buộc access token**: mượn/trả/gia hạn (`/api/v1/users/me/loans…`), xem lịch sử mượn, hồ sơ cá nhân, xin link đọc, đánh giá, quyền đọc… Nếu thiếu/hết hạn token server trả **401 `UNAUTHORIZED`**.\n\n**Cách thử trên Swagger UI:** gọi `POST /api/v1/public/auth/login` (hoặc `/register` → xác thực OTP → `/login`) để lấy `accessToken`, bấm nút **Authorize** ở góc phải, dán token (không cần gõ chữ `Bearer`) rồi gọi các endpoint 🔒. Token hết hạn thì gọi `POST /api/v1/public/auth/refresh`.\n\n**Phân quyền:** `/api/v1/public/**` và `/api/v1/reader/**` công khai; `/api/v1/admin/**` yêu cầu role `ADMIN`; các nhóm còn lại yêu cầu đăng nhập.\n\n## Mã trạng thái & lỗi\nMỗi endpoint liệt kê đầy đủ mã trạng thái có thể trả về, kèm **ví dụ JSON thật** trong mục *Example Value* / *Examples* của Swagger UI:\n\n- `2xx` — thành công (`200` đọc/cập nhật, `201` tạo mới, `204` xóa/không nội dung, `206` stream PDF theo Range).\n- `400` — dữ liệu không hợp lệ: thiếu field bắt buộc, sai định dạng, sai JSON (`VALIDATION_FAILED`, có `fieldErrors`).\n- `401` — thiếu/hết hạn/sai access token (`UNAUTHORIZED`).\n- `403` — không đủ quyền, tài khoản bị khóa, email chưa xác thực, không thỏa điều kiện nghiệp vụ.\n- `404` — không tìm thấy tài nguyên theo id.\n- `409` — xung đột dữ liệu/trạng thái (trùng email, ISBN, đã mượn, hết bản sao, sai trạng thái lượt mượn…).\n- `410` — link canary hết hạn/bị thu hồi, tệp PDF không còn.\n- `413` / `415` / `422` — tệp quá lớn / sai định dạng / PDF hỏng hoặc vi phạm quy tắc nghiệp vụ.\n- `429` — vượt giới hạn tần suất.\n- `500` — lỗi không mong đợi phía server (body lỗi mặc định của Spring Boot), `503` — không gửi được email.\n\nMọi lỗi nghiệp vụ dùng chung cấu trúc `ApiError` (`status`, `code`, `message`, `timestamp`, `fieldErrors?`) với `code` ổn định để client xử lý.\n\n## Phân trang\nTham số `page` (0-based), `size`, `sort=field,asc|desc`; response kiểu Spring `Page` (`content`, `totalElements`, `totalPages`, `number`, `size`)."
+    "description": "REST API JSON của hệ thống thư viện điện tử (nhóm 6, INT3505E).\n\n**Client:** `frontend/main-web` (bạn đọc, cổng 5173) và `frontend/admin-web` (quản trị, cổng 5175). Kiến trúc tách rời cho phép thêm mobile app/đối tác dùng lại API.\n\n## Xác thực\nJWT tự ký (HS256). Access token **15 phút**, refresh token **7 ngày**; gửi qua header `Authorization: Bearer <accessToken>`.\n\nCác endpoint có biểu tượng 🔒 **bắt buộc access token**: mượn/trả/gia hạn (`/api/v1/users/me/loans…`), xem lịch sử mượn, hồ sơ cá nhân, xin link đọc, đánh giá, quyền đọc… Nếu thiếu/hết hạn token server trả **401 `UNAUTHORIZED`**.\n\n**Cách thử trên Swagger UI:** gọi `POST /api/v1/public/auth/login` (hoặc `/register` → xác thực OTP → `/login`) để lấy `accessToken`, bấm nút **Authorize** ở góc phải, dán token (không cần gõ chữ `Bearer`) rồi gọi các endpoint 🔒. Token hết hạn thì gọi `POST /api/v1/public/auth/refresh`.\n\n**Phân quyền:** `/api/v1/public/**` và `/api/v1/reader/**` công khai; `/api/v1/admin/**` yêu cầu role `ADMIN`; các nhóm còn lại yêu cầu đăng nhập.\n\n## Mã trạng thái & lỗi\nMỗi endpoint liệt kê đầy đủ mã trạng thái có thể trả về. **Ví dụ JSON không khai báo trong tài liệu này** để tránh trùng lặp: giá trị mẫu chỉ tồn tại ở một nơi là class `ApiExamples` trong code backend, và hiện ra trong Swagger UI / spec sinh tự động tại `GET /v3/api-docs`. File này giữ phần cấu trúc: path, schema, mã lỗi.\n\n- `2xx` — thành công (`200` đọc/cập nhật, `201` tạo mới, `204` xóa/không nội dung, `206` stream PDF theo Range).\n- `400` — dữ liệu không hợp lệ: thiếu field bắt buộc, sai định dạng, sai JSON (`VALIDATION_FAILED`, có `fieldErrors`).\n- `401` — thiếu/hết hạn/sai access token (`UNAUTHORIZED`).\n- `403` — không đủ quyền, tài khoản bị khóa, email chưa xác thực, không thỏa điều kiện nghiệp vụ.\n- `404` — không tìm thấy tài nguyên theo id.\n- `409` — xung đột dữ liệu/trạng thái (trùng email, ISBN, đã mượn, hết bản sao, sai trạng thái lượt mượn…).\n- `410` — link canary hết hạn/bị thu hồi, tệp PDF không còn.\n- `413` / `415` / `422` — tệp quá lớn / sai định dạng / PDF hỏng hoặc vi phạm quy tắc nghiệp vụ.\n- `429` — vượt giới hạn tần suất.\n- `500` — lỗi không mong đợi phía server (body lỗi mặc định của Spring Boot), `503` — không gửi được email.\n\nMọi lỗi nghiệp vụ dùng chung cấu trúc `ApiError` (`status`, `code`, `message`, `timestamp`, `fieldErrors?`) với `code` ổn định để client xử lý.\n\n## Phân trang\nTham số `page` (0-based), `size`, `sort=field,asc|desc`; response kiểu Spring `Page` (`content`, `totalElements`, `totalPages`, `number`, `size`)."
   },
   "servers": [
     {
@@ -108,15 +108,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReviewRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "rating": 5,
-                    "comment": "Nội dung rõ ràng, ví dụ thực tế."
-                  }
-                }
               }
             }
           },
@@ -129,22 +120,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userName": "string",
-                      "rating": 5,
-                      "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -240,14 +215,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CategoryRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "name": "string"
-                  }
-                }
               }
             }
           },
@@ -260,16 +227,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CategoryResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "name": "string",
-                      "bookCount": 1
-                    }
-                  }
                 }
               }
             }
@@ -368,26 +325,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BookRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "isbn13": "9780132350884",
-                    "title": "Lập trình hướng đối tượng với Java",
-                    "subtitle": "Từ cơ bản đến thực hành",
-                    "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                    "language": "vi",
-                    "publishedYear": 2021,
-                    "pageCount": 464,
-                    "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                    "totalCopies": 5,
-                    "ggId": "abc123xyz789",
-                    "categories": [
-                      "Kỹ thuật phần mềm"
-                    ]
-                  }
-                }
               }
             }
           },
@@ -400,39 +337,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "isbn13": "9780132350884",
-                      "title": "Lập trình hướng đối tượng với Java",
-                      "subtitle": "Từ cơ bản đến thực hành",
-                      "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                      "language": "vi",
-                      "publishedYear": 2021,
-                      "pageCount": 464,
-                      "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "ratingAvg": 4.6,
-                      "ratingCount": 12,
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z",
-                      "authors": [
-                        "Nguyễn Văn A",
-                        "Trần Thị B"
-                      ],
-                      "categories": [
-                        "Kỹ thuật phần mềm"
-                      ],
-                      "ggId": "abc123xyz789",
-                      "hasPreviewFile": true,
-                      "hasFullFile": true
-                    }
-                  }
                 }
               }
             }
@@ -476,15 +380,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChangePasswordRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "currentPassword": "P@ssw0rd123",
-                    "newPassword": "N3wP@ssw0rd!"
-                  }
-                }
               }
             }
           },
@@ -497,14 +392,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -597,66 +484,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageLoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "bookTitle": "Lập trình hướng đối tượng với Java",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userEmail": "reader@example.com",
-                          "userFullName": "Nguyễn Văn A",
-                          "borrowedAt": "2026-11-15T08:15:30Z",
-                          "dueAt": "2026-11-29T08:15:30Z",
-                          "returnedAt": "2026-11-29T08:15:30Z",
-                          "status": "ACTIVE",
-                          "renewedCount": 0
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "bookTitle": "Lập trình hướng đối tượng với Java",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userEmail": "reader@example.com",
-                          "userFullName": "Nguyễn Văn A",
-                          "borrowedAt": "2026-11-15T08:15:30Z",
-                          "dueAt": "2026-11-29T08:15:30Z",
-                          "returnedAt": "2026-11-29T08:15:30Z",
-                          "status": "ACTIVE",
-                          "renewedCount": 0
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -689,14 +516,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BorrowRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70"
-                  }
-                }
               }
             }
           },
@@ -709,24 +528,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (201 Created) — tài nguyên vừa được tạo",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -783,24 +584,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -854,24 +637,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -923,14 +688,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReadingAccessRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "purpose": "READ"
-                  }
-                }
               }
             }
           },
@@ -943,18 +700,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CanaryLinkResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "url": "http://localhost:8080/api/v1/reader/files/eyJhbGciOiJIUzI1NiJ9.canary.signature",
-                      "expiresAt": "2026-11-29T08:20:30Z",
-                      "tokenSuffix": "string",
-                      "watermarkText": "string",
-                      "fileName": "string"
-                    }
-                  }
                 }
               }
             }
@@ -1001,16 +746,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "email": "reader@example.com",
-                    "password": "P@ssw0rd123",
-                    "fullName": "Nguyễn Văn A"
-                  }
-                }
               }
             }
           },
@@ -1023,14 +758,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -1064,14 +791,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RefreshRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
-                  }
-                }
               }
             }
           },
@@ -1084,15 +803,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccessTokenResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l",
-                      "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
-                    }
-                  }
                 }
               }
             }
@@ -1123,14 +833,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PasswordResetRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "email": "reader@example.com"
-                  }
-                }
               }
             }
           },
@@ -1143,14 +845,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -1181,15 +875,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PasswordResetConfirmRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "token": "eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token",
-                    "newPassword": "N3wP@ssw0rd!"
-                  }
-                }
               }
             }
           },
@@ -1202,14 +887,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -1237,14 +914,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LogoutRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
-                  }
-                }
               }
             }
           },
@@ -1277,15 +946,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PasswordLoginRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "email": "reader@example.com",
-                    "password": "P@ssw0rd123"
-                  }
-                }
               }
             }
           },
@@ -1298,21 +958,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l",
-                      "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l",
-                      "user": {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "fullName": "Nguyễn Văn A",
-                        "email": "reader@example.com",
-                        "role": "USER"
-                      }
-                    }
-                  }
                 }
               }
             }
@@ -1349,14 +994,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GoogleLoginRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "idToken": "string"
-                  }
-                }
               }
             }
           },
@@ -1369,21 +1006,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l",
-                      "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l",
-                      "user": {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "fullName": "Nguyễn Văn A",
-                        "email": "reader@example.com",
-                        "role": "USER"
-                      }
-                    }
-                  }
                 }
               }
             }
@@ -1420,14 +1042,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmailVerificationResendRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "email": "reader@example.com"
-                  }
-                }
               }
             }
           },
@@ -1440,14 +1054,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -1481,17 +1087,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmailVerificationConfirmRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "email": "reader@example.com",
-                    "code": "123456",
-                    "token": "eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token",
-                    "validCombination": true
-                  }
-                }
               }
             }
           },
@@ -1504,14 +1099,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -1550,15 +1137,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReviewRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "rating": 5,
-                    "comment": "Nội dung rõ ràng, ví dụ thực tế."
-                  }
-                }
               }
             }
           },
@@ -1571,22 +1149,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (201 Created) — tài nguyên vừa được tạo",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userName": "string",
-                      "rating": 5,
-                      "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -1643,20 +1205,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "email": "reader@example.com",
-                      "fullName": "Nguyễn Văn A",
-                      "role": "USER",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -1710,20 +1258,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "email": "reader@example.com",
-                      "fullName": "Nguyễn Văn A",
-                      "role": "USER",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -1777,20 +1311,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "email": "reader@example.com",
-                      "fullName": "Nguyễn Văn A",
-                      "role": "USER",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -1844,20 +1364,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "email": "reader@example.com",
-                      "fullName": "Nguyễn Văn A",
-                      "role": "USER",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -1911,24 +1417,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -1982,24 +1470,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -2053,24 +1523,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -2124,24 +1576,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -2188,14 +1622,6 @@
                     "type": "integer",
                     "format": "int32"
                   }
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "updated": 3
-                    }
-                  }
                 }
               }
             }
@@ -2235,23 +1661,6 @@
                   "items": {
                     "$ref": "#/components/schemas/CategoryResponse"
                   }
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": [
-                      {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "name": "string",
-                        "bookCount": 1
-                      },
-                      {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "name": "string",
-                        "bookCount": 1
-                      }
-                    ]
-                  }
                 }
               }
             }
@@ -2284,14 +1693,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CategoryRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "name": "string"
-                  }
-                }
               }
             }
           },
@@ -2304,16 +1705,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CategoryResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (201 Created) — tài nguyên vừa được tạo",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "name": "string",
-                      "bookCount": 1
-                    }
-                  }
                 }
               }
             }
@@ -2365,14 +1756,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CategoryMergeRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "targetId": "d9e0f1a2-b3c4-4d5e-8f6a-7b8c9d0e1f2a"
-                  }
-                }
               }
             }
           },
@@ -2385,16 +1768,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CategoryResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "name": "string",
-                      "bookCount": 1
-                    }
-                  }
                 }
               }
             }
@@ -2449,14 +1822,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CanaryRevokeRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "reason": "RETURNED"
-                  }
-                }
               }
             }
           }
@@ -2468,63 +1833,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CanaryTokenDetail"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "summary": {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "tokenPrefix": "string",
-                        "book": {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "title": "Lập trình hướng đối tượng với Java"
-                        },
-                        "user": {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "email": "reader@example.com",
-                          "fullName": "Nguyễn Văn A"
-                        },
-                        "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                        "purpose": "READ",
-                        "issuedAt": "2026-11-29T08:15:30Z",
-                        "expiresAt": "2026-11-29T08:20:30Z",
-                        "revokedAt": "2026-11-29T08:15:30Z",
-                        "lastSeenAt": "2026-11-29T08:15:30Z",
-                        "accessCount": 1,
-                        "distinctIpCount": 1,
-                        "status": "ACTIVE"
-                      },
-                      "revokeReason": "string",
-                      "createdIpAddress": "string",
-                      "createdIpHash": "string",
-                      "createdUaHash": "string",
-                      "createdLocation": {
-                        "ipAddress": "string",
-                        "ipVersion": "IPv4",
-                        "countryCode": "string",
-                        "country": "string",
-                        "region": "string",
-                        "city": "string",
-                        "latitude": 1,
-                        "longitude": 1,
-                        "timezone": "string",
-                        "isp": "string",
-                        "source": "PENDING"
-                      },
-                      "file": {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "kind": "PREVIEW",
-                        "originalName": "lthdt-java-preview.pdf",
-                        "sizeBytes": 1048576,
-                        "sha256": "string"
-                      },
-                      "riskFlags": [
-                        "string",
-                        "string"
-                      ]
-                    }
-                  }
                 }
               }
             }
@@ -2565,15 +1873,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CanaryRevokeForUserRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                    "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70"
-                  }
-                }
               }
             }
           },
@@ -2586,14 +1885,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CanaryRevokeCountResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "revoked": 1
-                    }
-                  }
                 }
               }
             }
@@ -2676,96 +1967,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageBookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "isbn13": "9780132350884",
-                          "title": "Lập trình hướng đối tượng với Java",
-                          "subtitle": "Từ cơ bản đến thực hành",
-                          "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                          "language": "vi",
-                          "publishedYear": 2021,
-                          "pageCount": 464,
-                          "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                          "totalCopies": 5,
-                          "availableCopies": 3,
-                          "ratingAvg": 4.6,
-                          "ratingCount": 12,
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z",
-                          "authors": [
-                            "Nguyễn Văn A",
-                            "Trần Thị B"
-                          ],
-                          "categories": [
-                            "Kỹ thuật phần mềm"
-                          ],
-                          "ggId": "abc123xyz789",
-                          "hasPreviewFile": true,
-                          "hasFullFile": true
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "isbn13": "9780132350884",
-                          "title": "Lập trình hướng đối tượng với Java",
-                          "subtitle": "Từ cơ bản đến thực hành",
-                          "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                          "language": "vi",
-                          "publishedYear": 2021,
-                          "pageCount": 464,
-                          "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                          "totalCopies": 5,
-                          "availableCopies": 3,
-                          "ratingAvg": 4.6,
-                          "ratingCount": 12,
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z",
-                          "authors": [
-                            "Nguyễn Văn A",
-                            "Trần Thị B"
-                          ],
-                          "categories": [
-                            "Kỹ thuật phần mềm"
-                          ],
-                          "ggId": "abc123xyz789",
-                          "hasPreviewFile": true,
-                          "hasFullFile": true
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -2798,26 +1999,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BookRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "isbn13": "9780132350884",
-                    "title": "Lập trình hướng đối tượng với Java",
-                    "subtitle": "Từ cơ bản đến thực hành",
-                    "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                    "language": "vi",
-                    "publishedYear": 2021,
-                    "pageCount": 464,
-                    "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                    "totalCopies": 5,
-                    "ggId": "abc123xyz789",
-                    "categories": [
-                      "Kỹ thuật phần mềm"
-                    ]
-                  }
-                }
               }
             }
           },
@@ -2830,39 +2011,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (201 Created) — tài nguyên vừa được tạo",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "isbn13": "9780132350884",
-                      "title": "Lập trình hướng đối tượng với Java",
-                      "subtitle": "Từ cơ bản đến thực hành",
-                      "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                      "language": "vi",
-                      "publishedYear": 2021,
-                      "pageCount": 464,
-                      "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "ratingAvg": 4.6,
-                      "ratingCount": 12,
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z",
-                      "authors": [
-                        "Nguyễn Văn A",
-                        "Trần Thị B"
-                      ],
-                      "categories": [
-                        "Kỹ thuật phần mềm"
-                      ],
-                      "ggId": "abc123xyz789",
-                      "hasPreviewFile": true,
-                      "hasFullFile": true
-                    }
-                  }
                 }
               }
             }
@@ -2916,39 +2064,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "isbn13": "9780132350884",
-                      "title": "Lập trình hướng đối tượng với Java",
-                      "subtitle": "Từ cơ bản đến thực hành",
-                      "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                      "language": "vi",
-                      "publishedYear": 2021,
-                      "pageCount": 464,
-                      "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "ratingAvg": 4.6,
-                      "ratingCount": 12,
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z",
-                      "authors": [
-                        "Nguyễn Văn A",
-                        "Trần Thị B"
-                      ],
-                      "categories": [
-                        "Kỹ thuật phần mềm"
-                      ],
-                      "ggId": "abc123xyz789",
-                      "hasPreviewFile": true,
-                      "hasFullFile": true
-                    }
-                  }
                 }
               }
             }
@@ -3001,37 +2116,6 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/BookFileResponse"
-                  }
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": [
-                      {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "kind": "PREVIEW",
-                        "originalName": "lthdt-java-preview.pdf",
-                        "contentType": "application/pdf",
-                        "sizeBytes": 1048576,
-                        "pageCount": 464,
-                        "sha256": "string",
-                        "status": "ACTIVE",
-                        "createdAt": "2026-11-15T08:15:30Z",
-                        "archivedAt": "2026-11-29T08:15:30Z"
-                      },
-                      {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "kind": "PREVIEW",
-                        "originalName": "lthdt-java-preview.pdf",
-                        "contentType": "application/pdf",
-                        "sizeBytes": 1048576,
-                        "pageCount": 464,
-                        "sha256": "string",
-                        "status": "ACTIVE",
-                        "createdAt": "2026-11-15T08:15:30Z",
-                        "archivedAt": "2026-11-29T08:15:30Z"
-                      }
-                    ]
                   }
                 }
               }
@@ -3103,8 +2187,7 @@
                       "PREVIEW",
                       "FULL"
                     ],
-                    "description": "Loại tệp: bản xem trước hay bản đầy đủ.",
-                    "example": "PREVIEW"
+                    "description": "Loại tệp: bản xem trước hay bản đầy đủ."
                   },
                   "file": {
                     "type": "string",
@@ -3123,23 +2206,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookFileResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (201 Created) — tài nguyên vừa được tạo",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "kind": "PREVIEW",
-                      "originalName": "lthdt-java-preview.pdf",
-                      "contentType": "application/pdf",
-                      "sizeBytes": 1048576,
-                      "pageCount": 464,
-                      "sha256": "string",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "archivedAt": "2026-11-29T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -3202,39 +2268,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "isbn13": "9780132350884",
-                      "title": "Lập trình hướng đối tượng với Java",
-                      "subtitle": "Từ cơ bản đến thực hành",
-                      "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                      "language": "vi",
-                      "publishedYear": 2021,
-                      "pageCount": 464,
-                      "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "ratingAvg": 4.6,
-                      "ratingCount": 12,
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z",
-                      "authors": [
-                        "Nguyễn Văn A",
-                        "Trần Thị B"
-                      ],
-                      "categories": [
-                        "Kỹ thuật phần mềm"
-                      ],
-                      "ggId": "abc123xyz789",
-                      "hasPreviewFile": true,
-                      "hasFullFile": true
-                    }
-                  }
                 }
               }
             }
@@ -3274,17 +2307,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "fullName": "Nguyễn Văn A",
-                      "email": "reader@example.com",
-                      "role": "USER"
-                    }
-                  }
                 }
               }
             }
@@ -3317,14 +2339,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProfileRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "fullName": "Nguyễn Văn A"
-                  }
-                }
               }
             }
           },
@@ -3337,17 +2351,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "fullName": "Nguyễn Văn A",
-                      "email": "reader@example.com",
-                      "role": "USER"
-                    }
-                  }
                 }
               }
             }
@@ -3398,14 +2401,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -3456,14 +2451,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessageResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "message": "Yêu cầu đã được xử lý thành công"
-                    }
-                  }
                 }
               }
             }
@@ -3512,15 +2499,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CopyCountsRequest"
-              },
-              "examples": {
-                "body-mau": {
-                  "summary": "Body JSON mẫu — sửa giá trị rồi bấm Execute",
-                  "value": {
-                    "totalCopies": 5,
-                    "availableCopies": 3
-                  }
-                }
               }
             }
           },
@@ -3533,39 +2511,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "isbn13": "9780132350884",
-                      "title": "Lập trình hướng đối tượng với Java",
-                      "subtitle": "Từ cơ bản đến thực hành",
-                      "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                      "language": "vi",
-                      "publishedYear": 2021,
-                      "pageCount": 464,
-                      "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "ratingAvg": 4.6,
-                      "ratingCount": 12,
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z",
-                      "authors": [
-                        "Nguyễn Văn A",
-                        "Trần Thị B"
-                      ],
-                      "categories": [
-                        "Kỹ thuật phần mềm"
-                      ],
-                      "ggId": "abc123xyz789",
-                      "hasPreviewFile": true,
-                      "hasFullFile": true
-                    }
-                  }
                 }
               }
             }
@@ -3646,62 +2591,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageReviewResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userName": "string",
-                          "rating": 5,
-                          "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userName": "string",
-                          "rating": 5,
-                          "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -3749,19 +2638,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReadingAccessResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "canRead": true,
-                      "canPreview": true,
-                      "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "hasFullFile": true,
-                      "hasPreviewFile": true
-                    }
-                  }
                 }
               }
             }
@@ -3952,96 +2828,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageBookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "isbn13": "9780132350884",
-                          "title": "Lập trình hướng đối tượng với Java",
-                          "subtitle": "Từ cơ bản đến thực hành",
-                          "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                          "language": "vi",
-                          "publishedYear": 2021,
-                          "pageCount": 464,
-                          "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                          "totalCopies": 5,
-                          "availableCopies": 3,
-                          "ratingAvg": 4.6,
-                          "ratingCount": 12,
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z",
-                          "authors": [
-                            "Nguyễn Văn A",
-                            "Trần Thị B"
-                          ],
-                          "categories": [
-                            "Kỹ thuật phần mềm"
-                          ],
-                          "ggId": "abc123xyz789",
-                          "hasPreviewFile": true,
-                          "hasFullFile": true
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "isbn13": "9780132350884",
-                          "title": "Lập trình hướng đối tượng với Java",
-                          "subtitle": "Từ cơ bản đến thực hành",
-                          "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                          "language": "vi",
-                          "publishedYear": 2021,
-                          "pageCount": 464,
-                          "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                          "totalCopies": 5,
-                          "availableCopies": 3,
-                          "ratingAvg": 4.6,
-                          "ratingCount": 12,
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z",
-                          "authors": [
-                            "Nguyễn Văn A",
-                            "Trần Thị B"
-                          ],
-                          "categories": [
-                            "Kỹ thuật phần mềm"
-                          ],
-                          "ggId": "abc123xyz789",
-                          "hasPreviewFile": true,
-                          "hasFullFile": true
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -4082,39 +2868,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "isbn13": "9780132350884",
-                      "title": "Lập trình hướng đối tượng với Java",
-                      "subtitle": "Từ cơ bản đến thực hành",
-                      "description": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng.",
-                      "language": "vi",
-                      "publishedYear": 2021,
-                      "pageCount": 464,
-                      "coverImageUrl": "https://cdn.example.com/covers/lthdt-java.jpg",
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "ratingAvg": 4.6,
-                      "ratingCount": 12,
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z",
-                      "authors": [
-                        "Nguyễn Văn A",
-                        "Trần Thị B"
-                      ],
-                      "categories": [
-                        "Kỹ thuật phần mềm"
-                      ],
-                      "ggId": "abc123xyz789",
-                      "hasPreviewFile": true,
-                      "hasFullFile": true
-                    }
-                  }
                 }
               }
             }
@@ -4188,62 +2941,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageReviewResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userName": "string",
-                          "rating": 5,
-                          "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userName": "string",
-                          "rating": 5,
-                          "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -4284,18 +2981,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewStatsResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "averageRating": 1,
-                      "totalReviews": 512,
-                      "ratingDistribution": {
-                        "updated": 3
-                      }
-                    }
-                  }
                 }
               }
             }
@@ -4327,15 +3012,6 @@
                   "type": "array",
                   "items": {
                     "type": "string"
-                  }
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": [
-                      "string",
-                      "string"
-                    ]
                   }
                 }
               }
@@ -4374,22 +3050,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userName": "string",
-                      "rating": 5,
-                      "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -4440,16 +3100,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReviewEligibilityResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "eligible": true,
-                      "alreadyReviewed": true,
-                      "reason": "Bạn đã mượn và đang đọc cuốn sách này"
-                    }
-                  }
                 }
               }
             }
@@ -4556,58 +3206,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageAdminUserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "email": "reader@example.com",
-                          "fullName": "Nguyễn Văn A",
-                          "role": "USER",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "email": "reader@example.com",
-                          "fullName": "Nguyễn Văn A",
-                          "role": "USER",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -4658,20 +3256,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminUserResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "email": "reader@example.com",
-                      "fullName": "Nguyễn Văn A",
-                      "role": "USER",
-                      "status": "ACTIVE",
-                      "createdAt": "2026-11-15T08:15:30Z",
-                      "updatedAt": "2026-11-15T08:15:30Z"
-                    }
-                  }
                 }
               }
             }
@@ -4770,66 +3354,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageLoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "bookTitle": "Lập trình hướng đối tượng với Java",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userEmail": "reader@example.com",
-                          "userFullName": "Nguyễn Văn A",
-                          "borrowedAt": "2026-11-15T08:15:30Z",
-                          "dueAt": "2026-11-29T08:15:30Z",
-                          "returnedAt": "2026-11-29T08:15:30Z",
-                          "status": "ACTIVE",
-                          "renewedCount": 0
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "bookTitle": "Lập trình hướng đối tượng với Java",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userEmail": "reader@example.com",
-                          "userFullName": "Nguyễn Văn A",
-                          "borrowedAt": "2026-11-15T08:15:30Z",
-                          "dueAt": "2026-11-29T08:15:30Z",
-                          "returnedAt": "2026-11-29T08:15:30Z",
-                          "status": "ACTIVE",
-                          "renewedCount": 0
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -4869,53 +3393,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminStatsResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalUsers": 340,
-                      "totalAdmins": 1,
-                      "activeBooks": 1,
-                      "totalCopies": 5,
-                      "availableCopies": 3,
-                      "loansByStatus": {
-                        "updated": 3
-                      },
-                      "loansPerDay": [
-                        {
-                          "date": "2026-11-29",
-                          "borrowed": 1,
-                          "returned": 1
-                        },
-                        {
-                          "date": "2026-11-29",
-                          "borrowed": 1,
-                          "returned": 1
-                        }
-                      ],
-                      "topCategories": [
-                        {
-                          "name": "string",
-                          "count": 1
-                        },
-                        {
-                          "name": "string",
-                          "count": 1
-                        }
-                      ],
-                      "topBooks": [
-                        {
-                          "name": "string",
-                          "count": 1
-                        },
-                        {
-                          "name": "string",
-                          "count": 1
-                        }
-                      ]
-                    }
-                  }
                 }
               }
             }
@@ -4987,62 +3464,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageReviewResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userName": "string",
-                          "rating": 5,
-                          "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userName": "string",
-                          "rating": 5,
-                          "comment": "Nội dung rõ ràng, ví dụ thực tế.",
-                          "status": "ACTIVE",
-                          "createdAt": "2026-11-15T08:15:30Z",
-                          "updatedAt": "2026-11-15T08:15:30Z"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -5129,66 +3550,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageLoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "bookTitle": "Lập trình hướng đối tượng với Java",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userEmail": "reader@example.com",
-                          "userFullName": "Nguyễn Văn A",
-                          "borrowedAt": "2026-11-15T08:15:30Z",
-                          "dueAt": "2026-11-29T08:15:30Z",
-                          "returnedAt": "2026-11-29T08:15:30Z",
-                          "status": "ACTIVE",
-                          "renewedCount": 0
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                          "bookTitle": "Lập trình hướng đối tượng với Java",
-                          "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                          "userEmail": "reader@example.com",
-                          "userFullName": "Nguyễn Văn A",
-                          "borrowedAt": "2026-11-15T08:15:30Z",
-                          "dueAt": "2026-11-29T08:15:30Z",
-                          "returnedAt": "2026-11-29T08:15:30Z",
-                          "status": "ACTIVE",
-                          "renewedCount": 0
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -5236,24 +3597,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                      "bookId": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                      "bookTitle": "Lập trình hướng đối tượng với Java",
-                      "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
-                      "userEmail": "reader@example.com",
-                      "userFullName": "Nguyễn Văn A",
-                      "borrowedAt": "2026-11-15T08:15:30Z",
-                      "dueAt": "2026-11-29T08:15:30Z",
-                      "returnedAt": "2026-11-29T08:15:30Z",
-                      "status": "ACTIVE",
-                      "renewedCount": 0
-                    }
-                  }
                 }
               }
             }
@@ -5362,84 +3705,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageCanaryTokenSummary"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "tokenPrefix": "string",
-                          "book": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "title": "Lập trình hướng đối tượng với Java"
-                          },
-                          "user": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "email": "reader@example.com",
-                            "fullName": "Nguyễn Văn A"
-                          },
-                          "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                          "purpose": "READ",
-                          "issuedAt": "2026-11-29T08:15:30Z",
-                          "expiresAt": "2026-11-29T08:20:30Z",
-                          "revokedAt": "2026-11-29T08:15:30Z",
-                          "lastSeenAt": "2026-11-29T08:15:30Z",
-                          "accessCount": 1,
-                          "distinctIpCount": 1,
-                          "status": "ACTIVE"
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "tokenPrefix": "string",
-                          "book": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "title": "Lập trình hướng đối tượng với Java"
-                          },
-                          "user": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "email": "reader@example.com",
-                            "fullName": "Nguyễn Văn A"
-                          },
-                          "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                          "purpose": "READ",
-                          "issuedAt": "2026-11-29T08:15:30Z",
-                          "expiresAt": "2026-11-29T08:20:30Z",
-                          "revokedAt": "2026-11-29T08:15:30Z",
-                          "lastSeenAt": "2026-11-29T08:15:30Z",
-                          "accessCount": 1,
-                          "distinctIpCount": 1,
-                          "status": "ACTIVE"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -5521,74 +3786,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageCanaryGroupSummary"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "book": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "title": "Lập trình hướng đối tượng với Java"
-                          },
-                          "user": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "email": "reader@example.com",
-                            "fullName": "Nguyễn Văn A"
-                          },
-                          "tokenCount": 1,
-                          "activeTokenCount": 1,
-                          "accessCount": 1,
-                          "distinctIpCount": 1,
-                          "lastSeenAt": "2026-11-29T08:15:30Z",
-                          "lastIssuedAt": "2026-11-29T08:15:30Z"
-                        },
-                        {
-                          "book": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "title": "Lập trình hướng đối tượng với Java"
-                          },
-                          "user": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "email": "reader@example.com",
-                            "fullName": "Nguyễn Văn A"
-                          },
-                          "tokenCount": 1,
-                          "activeTokenCount": 1,
-                          "accessCount": 1,
-                          "distinctIpCount": 1,
-                          "lastSeenAt": "2026-11-29T08:15:30Z",
-                          "lastIssuedAt": "2026-11-29T08:15:30Z"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -5636,63 +3833,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CanaryTokenDetail"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "summary": {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "tokenPrefix": "string",
-                        "book": {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "title": "Lập trình hướng đối tượng với Java"
-                        },
-                        "user": {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "email": "reader@example.com",
-                          "fullName": "Nguyễn Văn A"
-                        },
-                        "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                        "purpose": "READ",
-                        "issuedAt": "2026-11-29T08:15:30Z",
-                        "expiresAt": "2026-11-29T08:20:30Z",
-                        "revokedAt": "2026-11-29T08:15:30Z",
-                        "lastSeenAt": "2026-11-29T08:15:30Z",
-                        "accessCount": 1,
-                        "distinctIpCount": 1,
-                        "status": "ACTIVE"
-                      },
-                      "revokeReason": "string",
-                      "createdIpAddress": "string",
-                      "createdIpHash": "string",
-                      "createdUaHash": "string",
-                      "createdLocation": {
-                        "ipAddress": "string",
-                        "ipVersion": "IPv4",
-                        "countryCode": "string",
-                        "country": "string",
-                        "region": "string",
-                        "city": "string",
-                        "latitude": 1,
-                        "longitude": 1,
-                        "timezone": "string",
-                        "isp": "string",
-                        "source": "PENDING"
-                      },
-                      "file": {
-                        "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                        "kind": "PREVIEW",
-                        "originalName": "lthdt-java-preview.pdf",
-                        "sizeBytes": 1048576,
-                        "sha256": "string"
-                      },
-                      "riskFlags": [
-                        "string",
-                        "string"
-                      ]
-                    }
-                  }
                 }
               }
             }
@@ -5776,88 +3916,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageCanaryAccessResponse"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "totalPages": 1,
-                      "totalElements": 2,
-                      "size": 20,
-                      "content": [
-                        {
-                          "id": 1,
-                          "accessedAt": "2026-11-29T08:15:30Z",
-                          "ipHash": "string",
-                          "uaHash": "string",
-                          "ipAddress": "string",
-                          "location": {
-                            "ipAddress": "string",
-                            "ipVersion": "IPv4",
-                            "countryCode": "string",
-                            "country": "string",
-                            "region": "string",
-                            "city": "string",
-                            "latitude": 1,
-                            "longitude": 1,
-                            "timezone": "string",
-                            "isp": "string",
-                            "source": "PENDING"
-                          },
-                          "outcome": "OK",
-                          "bytesSent": 1,
-                          "rangeHeader": "string",
-                          "requestId": "string"
-                        },
-                        {
-                          "id": 1,
-                          "accessedAt": "2026-11-29T08:15:30Z",
-                          "ipHash": "string",
-                          "uaHash": "string",
-                          "ipAddress": "string",
-                          "location": {
-                            "ipAddress": "string",
-                            "ipVersion": "IPv4",
-                            "countryCode": "string",
-                            "country": "string",
-                            "region": "string",
-                            "city": "string",
-                            "latitude": 1,
-                            "longitude": 1,
-                            "timezone": "string",
-                            "isp": "string",
-                            "source": "PENDING"
-                          },
-                          "outcome": "OK",
-                          "bytesSent": 1,
-                          "rangeHeader": "string",
-                          "requestId": "string"
-                        }
-                      ],
-                      "number": 0,
-                      "pageable": {
-                        "pageNumber": 0,
-                        "pageSize": 20,
-                        "sort": {
-                          "empty": false,
-                          "sorted": true,
-                          "unsorted": false
-                        },
-                        "offset": 0,
-                        "paged": true,
-                        "unpaged": false
-                      },
-                      "sort": {
-                        "empty": false,
-                        "sorted": true,
-                        "unsorted": false
-                      },
-                      "numberOfElements": 2,
-                      "first": true,
-                      "last": true,
-                      "empty": false
-                    }
-                  }
                 }
               }
             }
@@ -5907,65 +3965,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CanaryLookupResult"
-                },
-                "examples": {
-                  "success": {
-                    "summary": "Phản hồi thành công (200 OK)",
-                    "value": {
-                      "matched": true,
-                      "matchType": "string",
-                      "tokens": [
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "tokenPrefix": "string",
-                          "book": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "title": "Lập trình hướng đối tượng với Java"
-                          },
-                          "user": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "email": "reader@example.com",
-                            "fullName": "Nguyễn Văn A"
-                          },
-                          "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                          "purpose": "READ",
-                          "issuedAt": "2026-11-29T08:15:30Z",
-                          "expiresAt": "2026-11-29T08:20:30Z",
-                          "revokedAt": "2026-11-29T08:15:30Z",
-                          "lastSeenAt": "2026-11-29T08:15:30Z",
-                          "accessCount": 1,
-                          "distinctIpCount": 1,
-                          "status": "ACTIVE"
-                        },
-                        {
-                          "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                          "tokenPrefix": "string",
-                          "book": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "title": "Lập trình hướng đối tượng với Java"
-                          },
-                          "user": {
-                            "id": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60",
-                            "email": "reader@example.com",
-                            "fullName": "Nguyễn Văn A"
-                          },
-                          "loanId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                          "purpose": "READ",
-                          "issuedAt": "2026-11-29T08:15:30Z",
-                          "expiresAt": "2026-11-29T08:20:30Z",
-                          "revokedAt": "2026-11-29T08:15:30Z",
-                          "lastSeenAt": "2026-11-29T08:15:30Z",
-                          "accessCount": 1,
-                          "distinctIpCount": 1,
-                          "status": "ACTIVE"
-                        }
-                      ],
-                      "signals": [
-                        "string",
-                        "string"
-                      ]
-                    }
-                  }
                 }
               }
             }
@@ -6024,8 +4023,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Range HTTP để tải từng phần, ví dụ `bytes=0-1023`.",
-            "example": "bytes=0-"
+            "description": "Range HTTP để tải từng phần, ví dụ `bytes=0-1023`."
           }
         ],
         "responses": {
@@ -6205,14 +4203,12 @@
             "type": "integer",
             "format": "int32",
             "maximum": 5,
-            "minimum": 1,
-            "example": 5
+            "minimum": 1
           },
           "comment": {
             "type": "string",
             "maxLength": 1000,
-            "minLength": 0,
-            "example": "Nội dung rõ ràng, ví dụ thực tế."
+            "minLength": 0
           }
         },
         "required": [
@@ -6224,45 +4220,36 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "bookId": {
             "type": "string",
-            "format": "uuid",
-            "example": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70"
+            "format": "uuid"
           },
           "userId": {
             "type": "string",
-            "format": "uuid",
-            "example": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+            "format": "uuid"
           },
           "userName": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "rating": {
             "type": "integer",
-            "format": "int32",
-            "example": 5
+            "format": "int32"
           },
           "comment": {
-            "type": "string",
-            "example": "Nội dung rõ ràng, ví dụ thực tế."
+            "type": "string"
           },
           "status": {
-            "type": "string",
-            "example": "ACTIVE"
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           }
         }
       },
@@ -6272,8 +4259,7 @@
           "name": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 0,
-            "example": "string"
+            "minLength": 0
           }
         },
         "required": [
@@ -6285,17 +4271,14 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "name": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "bookCount": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           }
         }
       },
@@ -6305,59 +4288,49 @@
           "isbn13": {
             "type": "string",
             "maxLength": 13,
-            "minLength": 0,
-            "example": "9780132350884"
+            "minLength": 0
           },
           "title": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 0,
-            "example": "Lập trình hướng đối tượng với Java"
+            "minLength": 0
           },
           "subtitle": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 0,
-            "example": "Từ cơ bản đến thực hành"
+            "minLength": 0
           },
           "description": {
-            "type": "string",
-            "example": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng."
+            "type": "string"
           },
           "language": {
             "type": "string",
             "maxLength": 10,
-            "minLength": 0,
-            "example": "vi"
+            "minLength": 0
           },
           "publishedYear": {
             "type": "integer",
-            "format": "int32",
-            "example": 2021
+            "format": "int32"
           },
           "pageCount": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0,
-            "example": 464
+            "minimum": 0
           },
           "coverImageUrl": {
             "type": "string",
             "maxLength": 1000,
-            "minLength": 0,
-            "example": "https://cdn.example.com/covers/lthdt-java.jpg"
+            "minLength": 0
           },
           "totalCopies": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0,
-            "example": 5
+            "minimum": 0
           },
           "ggId": {
             "type": "string",
             "maxLength": 12,
-            "minLength": 12,
-            "example": "abc123xyz789"
+            "minLength": 12
           },
           "categories": {
             "type": "array",
@@ -6377,75 +4350,59 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "isbn13": {
-            "type": "string",
-            "example": "9780132350884"
+            "type": "string"
           },
           "title": {
-            "type": "string",
-            "example": "Lập trình hướng đối tượng với Java"
+            "type": "string"
           },
           "subtitle": {
-            "type": "string",
-            "example": "Từ cơ bản đến thực hành"
+            "type": "string"
           },
           "description": {
-            "type": "string",
-            "example": "Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối tượng."
+            "type": "string"
           },
           "language": {
-            "type": "string",
-            "example": "vi"
+            "type": "string"
           },
           "publishedYear": {
             "type": "integer",
-            "format": "int32",
-            "example": 2021
+            "format": "int32"
           },
           "pageCount": {
             "type": "integer",
-            "format": "int32",
-            "example": 464
+            "format": "int32"
           },
           "coverImageUrl": {
-            "type": "string",
-            "example": "https://cdn.example.com/covers/lthdt-java.jpg"
+            "type": "string"
           },
           "totalCopies": {
             "type": "integer",
-            "format": "int32",
-            "example": 5
+            "format": "int32"
           },
           "availableCopies": {
             "type": "integer",
-            "format": "int32",
-            "example": 3
+            "format": "int32"
           },
           "ratingAvg": {
-            "type": "number",
-            "example": 4.6
+            "type": "number"
           },
           "ratingCount": {
             "type": "integer",
-            "format": "int32",
-            "example": 12
+            "format": "int32"
           },
           "status": {
-            "type": "string",
-            "example": "ACTIVE"
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           },
           "authors": {
             "type": "array",
@@ -6460,16 +4417,13 @@
             }
           },
           "ggId": {
-            "type": "string",
-            "example": "abc123xyz789"
+            "type": "string"
           },
           "hasPreviewFile": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "hasFullFile": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         }
       },
@@ -6478,14 +4432,12 @@
         "properties": {
           "currentPassword": {
             "type": "string",
-            "minLength": 1,
-            "example": "P@ssw0rd123"
+            "minLength": 1
           },
           "newPassword": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 8,
-            "example": "N3wP@ssw0rd!"
+            "minLength": 8
           }
         },
         "required": [
@@ -6497,8 +4449,7 @@
         "type": "object",
         "properties": {
           "message": {
-            "type": "string",
-            "example": "Yêu cầu đã được xử lý thành công"
+            "type": "string"
           }
         }
       },
@@ -6507,8 +4458,7 @@
         "properties": {
           "bookId": {
             "type": "string",
-            "format": "uuid",
-            "example": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70"
+            "format": "uuid"
           }
         },
         "required": [
@@ -6520,54 +4470,43 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "bookId": {
             "type": "string",
-            "format": "uuid",
-            "example": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70"
+            "format": "uuid"
           },
           "bookTitle": {
-            "type": "string",
-            "example": "Lập trình hướng đối tượng với Java"
+            "type": "string"
           },
           "userId": {
             "type": "string",
-            "format": "uuid",
-            "example": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+            "format": "uuid"
           },
           "userEmail": {
-            "type": "string",
-            "example": "reader@example.com"
+            "type": "string"
           },
           "userFullName": {
-            "type": "string",
-            "example": "Nguyễn Văn A"
+            "type": "string"
           },
           "borrowedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           },
           "dueAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "returnedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "status": {
-            "type": "string",
-            "example": "ACTIVE"
+            "type": "string"
           },
           "renewedCount": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           }
         }
       },
@@ -6579,8 +4518,7 @@
             "enum": [
               "READ",
               "PREVIEW"
-            ],
-            "example": "READ"
+            ]
           }
         },
         "required": [
@@ -6591,25 +4529,20 @@
         "type": "object",
         "properties": {
           "url": {
-            "type": "string",
-            "example": "http://localhost:8080/api/v1/reader/files/eyJhbGciOiJIUzI1NiJ9.canary.signature"
+            "type": "string"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:20:30Z"
+            "format": "date-time"
           },
           "tokenSuffix": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "watermarkText": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "fileName": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           }
         }
       },
@@ -6619,20 +4552,17 @@
           "email": {
             "type": "string",
             "format": "email",
-            "minLength": 1,
-            "example": "reader@example.com"
+            "minLength": 1
           },
           "password": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 8,
-            "example": "P@ssw0rd123"
+            "minLength": 8
           },
           "fullName": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 0,
-            "example": "Nguyễn Văn A"
+            "minLength": 0
           }
         },
         "required": [
@@ -6646,8 +4576,7 @@
         "properties": {
           "refreshToken": {
             "type": "string",
-            "minLength": 1,
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
+            "minLength": 1
           }
         },
         "required": [
@@ -6658,12 +4587,10 @@
         "type": "object",
         "properties": {
           "accessToken": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
+            "type": "string"
           },
           "refreshToken": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
+            "type": "string"
           }
         }
       },
@@ -6673,8 +4600,7 @@
           "email": {
             "type": "string",
             "format": "email",
-            "minLength": 1,
-            "example": "reader@example.com"
+            "minLength": 1
           }
         },
         "required": [
@@ -6686,14 +4612,12 @@
         "properties": {
           "token": {
             "type": "string",
-            "minLength": 1,
-            "example": "eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token"
+            "minLength": 1
           },
           "newPassword": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 8,
-            "example": "N3wP@ssw0rd!"
+            "minLength": 8
           }
         },
         "required": [
@@ -6706,8 +4630,7 @@
         "properties": {
           "refreshToken": {
             "type": "string",
-            "minLength": 1,
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
+            "minLength": 1
           }
         },
         "required": [
@@ -6720,13 +4643,11 @@
           "email": {
             "type": "string",
             "format": "email",
-            "minLength": 1,
-            "example": "reader@example.com"
+            "minLength": 1
           },
           "password": {
             "type": "string",
-            "minLength": 1,
-            "example": "P@ssw0rd123"
+            "minLength": 1
           }
         },
         "required": [
@@ -6738,12 +4659,10 @@
         "type": "object",
         "properties": {
           "accessToken": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
+            "type": "string"
           },
           "refreshToken": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l"
+            "type": "string"
           },
           "user": {
             "$ref": "#/components/schemas/UserResponse"
@@ -6755,24 +4674,20 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "fullName": {
-            "type": "string",
-            "example": "Nguyễn Văn A"
+            "type": "string"
           },
           "email": {
-            "type": "string",
-            "example": "reader@example.com"
+            "type": "string"
           },
           "role": {
             "type": "string",
             "enum": [
               "USER",
               "ADMIN"
-            ],
-            "example": "USER"
+            ]
           }
         }
       },
@@ -6781,8 +4696,7 @@
         "properties": {
           "idToken": {
             "type": "string",
-            "minLength": 1,
-            "example": "string"
+            "minLength": 1
           }
         },
         "required": [
@@ -6796,8 +4710,7 @@
             "type": "string",
             "format": "email",
             "maxLength": 255,
-            "minLength": 0,
-            "example": "reader@example.com"
+            "minLength": 0
           }
         },
         "required": [
@@ -6811,23 +4724,19 @@
             "type": "string",
             "format": "email",
             "maxLength": 255,
-            "minLength": 0,
-            "example": "reader@example.com"
+            "minLength": 0
           },
           "code": {
             "type": "string",
-            "pattern": "[0-9]{6}",
-            "example": "123456"
+            "pattern": "[0-9]{6}"
           },
           "token": {
             "type": "string",
             "maxLength": 128,
-            "minLength": 0,
-            "example": "eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token"
+            "minLength": 0
           },
           "validCombination": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         }
       },
@@ -6836,42 +4745,35 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "email": {
-            "type": "string",
-            "example": "reader@example.com"
+            "type": "string"
           },
           "fullName": {
-            "type": "string",
-            "example": "Nguyễn Văn A"
+            "type": "string"
           },
           "role": {
             "type": "string",
             "enum": [
               "USER",
               "ADMIN"
-            ],
-            "example": "USER"
+            ]
           },
           "status": {
             "type": "string",
             "enum": [
               "ACTIVE",
               "SUSPENDED"
-            ],
-            "example": "ACTIVE"
+            ]
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           }
         }
       },
@@ -6880,8 +4782,7 @@
         "properties": {
           "targetId": {
             "type": "string",
-            "format": "uuid",
-            "example": "d9e0f1a2-b3c4-4d5e-8f6a-7b8c9d0e1f2a"
+            "format": "uuid"
           }
         },
         "required": [
@@ -6899,8 +4800,7 @@
               "SUSPENDED",
               "ADMIN",
               "PASSWORD_CHANGED"
-            ],
-            "example": "RETURNED"
+            ]
           }
         }
       },
@@ -6909,12 +4809,10 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "title": {
-            "type": "string",
-            "example": "Lập trình hướng đối tượng với Java"
+            "type": "string"
           }
         }
       },
@@ -6925,21 +4823,17 @@
             "$ref": "#/components/schemas/CanaryTokenSummary"
           },
           "revokeReason": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "createdIpAddress": {
             "type": "string",
-            "description": "IP của thiết bị đã yêu cầu cấp token.",
-            "example": "string"
+            "description": "IP của thiết bị đã yêu cầu cấp token."
           },
           "createdIpHash": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "createdUaHash": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "createdLocation": {
             "$ref": "#/components/schemas/ClientLocationResponse"
@@ -6960,12 +4854,10 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "tokenPrefix": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "book": {
             "$ref": "#/components/schemas/BookRef"
@@ -6975,46 +4867,38 @@
           },
           "loanId": {
             "type": "string",
-            "format": "uuid",
-            "example": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70"
+            "format": "uuid"
           },
           "purpose": {
             "type": "string",
             "enum": [
               "READ",
               "PREVIEW"
-            ],
-            "example": "READ"
+            ]
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:20:30Z"
+            "format": "date-time"
           },
           "revokedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "lastSeenAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "accessCount": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "distinctIpCount": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "status": {
             "type": "string",
@@ -7022,8 +4906,7 @@
               "ACTIVE",
               "EXPIRED",
               "REVOKED"
-            ],
-            "example": "ACTIVE"
+            ]
           }
         }
       },
@@ -7032,25 +4915,20 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "kind": {
-            "type": "string",
-            "example": "PREVIEW"
+            "type": "string"
           },
           "originalName": {
-            "type": "string",
-            "example": "lthdt-java-preview.pdf"
+            "type": "string"
           },
           "sizeBytes": {
             "type": "integer",
-            "format": "int64",
-            "example": 1048576
+            "format": "int64"
           },
           "sha256": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           }
         }
       },
@@ -7059,16 +4937,13 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "email": {
-            "type": "string",
-            "example": "reader@example.com"
+            "type": "string"
           },
           "fullName": {
-            "type": "string",
-            "example": "Nguyễn Văn A"
+            "type": "string"
           }
         }
       },
@@ -7077,13 +4952,11 @@
         "properties": {
           "userId": {
             "type": "string",
-            "format": "uuid",
-            "example": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+            "format": "uuid"
           },
           "bookId": {
             "type": "string",
-            "format": "uuid",
-            "example": "5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70"
+            "format": "uuid"
           }
         },
         "required": [
@@ -7095,8 +4968,7 @@
         "properties": {
           "revoked": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           }
         }
       },
@@ -7105,52 +4977,42 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid",
-            "example": "0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60"
+            "format": "uuid"
           },
           "kind": {
             "type": "string",
             "enum": [
               "PREVIEW",
               "FULL"
-            ],
-            "example": "PREVIEW"
+            ]
           },
           "originalName": {
-            "type": "string",
-            "example": "lthdt-java-preview.pdf"
+            "type": "string"
           },
           "contentType": {
-            "type": "string",
-            "example": "application/pdf"
+            "type": "string"
           },
           "sizeBytes": {
             "type": "integer",
-            "format": "int64",
-            "example": 1048576
+            "format": "int64"
           },
           "pageCount": {
             "type": "integer",
-            "format": "int32",
-            "example": 464
+            "format": "int32"
           },
           "sha256": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "status": {
-            "type": "string",
-            "example": "ACTIVE"
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-15T08:15:30Z"
+            "format": "date-time"
           },
           "archivedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           }
         }
       },
@@ -7160,8 +5022,7 @@
           "fullName": {
             "type": "string",
             "maxLength": 255,
-            "minLength": 0,
-            "example": "Nguyễn Văn A"
+            "minLength": 0
           }
         },
         "required": [
@@ -7174,14 +5035,12 @@
           "totalCopies": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0,
-            "example": 5
+            "minimum": 0
           },
           "availableCopies": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0,
-            "example": 3
+            "minimum": 0
           }
         }
       },
@@ -7191,14 +5050,12 @@
           "page": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0,
-            "example": 1
+            "minimum": 0
           },
           "size": {
             "type": "integer",
             "format": "int32",
-            "minimum": 1,
-            "example": 20
+            "minimum": 1
           },
           "sort": {
             "type": "array",
@@ -7213,18 +5070,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7234,8 +5088,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7245,20 +5098,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7267,29 +5116,24 @@
         "properties": {
           "offset": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "paged": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "pageNumber": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "pageSize": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "sort": {
             "$ref": "#/components/schemas/SortObject"
           },
           "unpaged": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         }
       },
@@ -7297,16 +5141,13 @@
         "type": "object",
         "properties": {
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           },
           "sorted": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "unsorted": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         }
       },
@@ -7315,18 +5156,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7336,8 +5174,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7347,20 +5184,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7368,30 +5201,24 @@
         "type": "object",
         "properties": {
           "canRead": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "canPreview": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "loanId": {
             "type": "string",
-            "format": "uuid",
-            "example": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70"
+            "format": "uuid"
           },
           "dueAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "hasFullFile": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "hasPreviewFile": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         }
       },
@@ -7400,18 +5227,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7421,8 +5245,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7432,20 +5255,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7453,13 +5272,11 @@
         "type": "object",
         "properties": {
           "averageRating": {
-            "type": "number",
-            "example": 1
+            "type": "number"
           },
           "totalReviews": {
             "type": "integer",
-            "format": "int64",
-            "example": 512
+            "format": "int64"
           },
           "ratingDistribution": {
             "type": "object",
@@ -7474,16 +5291,13 @@
         "type": "object",
         "properties": {
           "eligible": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "alreadyReviewed": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "reason": {
-            "type": "string",
-            "example": "Bạn đã mượn và đang đọc cuốn sách này"
+            "type": "string"
           }
         }
       },
@@ -7492,18 +5306,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7513,8 +5324,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7524,20 +5334,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7546,28 +5352,23 @@
         "properties": {
           "totalUsers": {
             "type": "integer",
-            "format": "int64",
-            "example": 340
+            "format": "int64"
           },
           "totalAdmins": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "activeBooks": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "totalCopies": {
             "type": "integer",
-            "format": "int64",
-            "example": 5
+            "format": "int64"
           },
           "availableCopies": {
             "type": "integer",
-            "format": "int64",
-            "example": 3
+            "format": "int64"
           },
           "loansByStatus": {
             "type": "object",
@@ -7601,18 +5402,15 @@
         "properties": {
           "date": {
             "type": "string",
-            "format": "date",
-            "example": "2026-11-29"
+            "format": "date"
           },
           "borrowed": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "returned": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           }
         }
       },
@@ -7620,13 +5418,11 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "count": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           }
         }
       },
@@ -7635,18 +5431,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7656,8 +5449,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7667,20 +5459,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7689,50 +5477,40 @@
         "description": "IP và vị trí ước lượng của thiết bị tại thời điểm truy cập.",
         "properties": {
           "ipAddress": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "ipVersion": {
             "type": "string",
             "enum": [
               "IPv4",
               "IPv6"
-            ],
-            "example": "IPv4"
+            ]
           },
           "countryCode": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "country": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "region": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "city": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "latitude": {
             "type": "number",
-            "format": "double",
-            "example": 1
+            "format": "double"
           },
           "longitude": {
             "type": "number",
-            "format": "double",
-            "example": 1
+            "format": "double"
           },
           "timezone": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "isp": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "source": {
             "type": "string",
@@ -7741,8 +5519,7 @@
               "GEOIP",
               "LOCAL",
               "UNKNOWN"
-            ],
-            "example": "PENDING"
+            ]
           }
         }
       },
@@ -7751,26 +5528,21 @@
         "properties": {
           "id": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "accessedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "ipHash": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "uaHash": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "ipAddress": {
             "type": "string",
-            "description": "Địa chỉ IP của thiết bị đã dùng token.",
-            "example": "string"
+            "description": "Địa chỉ IP của thiết bị đã dùng token."
           },
           "location": {
             "$ref": "#/components/schemas/ClientLocationResponse"
@@ -7783,21 +5555,17 @@
               "REVOKED",
               "FORBIDDEN",
               "NOT_FOUND"
-            ],
-            "example": "OK"
+            ]
           },
           "bytesSent": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "rangeHeader": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "requestId": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           }
         }
       },
@@ -7813,33 +5581,27 @@
           },
           "tokenCount": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "activeTokenCount": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "accessCount": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "distinctIpCount": {
             "type": "integer",
-            "format": "int64",
-            "example": 1
+            "format": "int64"
           },
           "lastSeenAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "lastIssuedAt": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           }
         }
       },
@@ -7848,18 +5610,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7869,8 +5628,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7880,20 +5638,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7902,18 +5656,15 @@
         "properties": {
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "content": {
             "type": "array",
@@ -7923,8 +5674,7 @@
           },
           "number": {
             "type": "integer",
-            "format": "int32",
-            "example": 0
+            "format": "int32"
           },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject"
@@ -7934,20 +5684,16 @@
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -7955,12 +5701,10 @@
         "type": "object",
         "properties": {
           "matched": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "matchType": {
-            "type": "string",
-            "example": "string"
+            "type": "string"
           },
           "tokens": {
             "type": "array",
@@ -7988,21 +5732,17 @@
         "properties": {
           "status": {
             "type": "integer",
-            "format": "int32",
-            "example": 403
+            "format": "int32"
           },
           "code": {
-            "type": "string",
-            "example": "LOAN_REQUIRED"
+            "type": "string"
           },
           "message": {
-            "type": "string",
-            "example": "an active loan is required to read this book"
+            "type": "string"
           },
           "timestamp": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "fieldErrors": {
             "type": [
@@ -8012,10 +5752,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Chỉ có khi lỗi validation 400: tên field → thông điệp.",
-            "example": {
-              "email": "must be a well-formed email address"
-            }
+            "description": "Chỉ có khi lỗi validation 400: tên field → thông điệp."
           }
         }
       },
@@ -8025,41 +5762,33 @@
         "properties": {
           "totalElements": {
             "type": "integer",
-            "format": "int64",
-            "example": 2
+            "format": "int64"
           },
           "totalPages": {
             "type": "integer",
-            "format": "int32",
-            "example": 1
+            "format": "int32"
           },
           "number": {
             "type": "integer",
             "format": "int32",
-            "description": "Trang hiện tại, 0-based",
-            "example": 0
+            "description": "Trang hiện tại, 0-based"
           },
           "size": {
             "type": "integer",
-            "format": "int32",
-            "example": 20
+            "format": "int32"
           },
           "numberOfElements": {
             "type": "integer",
-            "format": "int32",
-            "example": 2
+            "format": "int32"
           },
           "first": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "last": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "empty": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -8069,21 +5798,17 @@
         "properties": {
           "timestamp": {
             "type": "string",
-            "format": "date-time",
-            "example": "2026-11-29T08:15:30Z"
+            "format": "date-time"
           },
           "status": {
             "type": "integer",
-            "format": "int32",
-            "example": 500
+            "format": "int32"
           },
           "error": {
-            "type": "string",
-            "example": "Internal Server Error"
+            "type": "string"
           },
           "path": {
-            "type": "string",
-            "example": "/api/v1/users/me/loans"
+            "type": "string"
           }
         }
       }
@@ -8103,41 +5828,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "thieu-field-bat-buoc": {
-                "summary": "Thiếu field bắt buộc (ví dụ tạo sách không gửi `title`)",
-                "value": {
-                  "status": 400,
-                  "code": "VALIDATION_FAILED",
-                  "message": "invalid request data",
-                  "timestamp": "2026-11-29T08:15:30Z",
-                  "fieldErrors": {
-                    "title": "must not be blank"
-                  }
-                }
-              },
-              "sai-dinh-dang": {
-                "summary": "Sai định dạng hoặc vi phạm ràng buộc (ví dụ `rating` ngoài 1..5)",
-                "value": {
-                  "status": 400,
-                  "code": "VALIDATION_FAILED",
-                  "message": "invalid request data",
-                  "timestamp": "2026-11-29T08:15:30Z",
-                  "fieldErrors": {
-                    "rating": "must be greater than or equal to 1"
-                  }
-                }
-              },
-              "body-khong-doc-duoc": {
-                "summary": "Body JSON sai cú pháp hoặc sai kiểu dữ liệu",
-                "value": {
-                  "status": 400,
-                  "code": "VALIDATION_FAILED",
-                  "message": "invalid request data",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8148,44 +5838,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "khong-gui-token": {
-                "summary": "Không gửi header Authorization trên endpoint yêu cầu đăng nhập",
-                "value": {
-                  "status": 401,
-                  "code": "UNAUTHORIZED",
-                  "message": "not authenticated or invalid token",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "token-het-han": {
-                "summary": "Access token hết hạn (TTL 15 phút) — gọi `POST /api/v1/public/auth/refresh` để lấy token mới",
-                "value": {
-                  "status": 401,
-                  "code": "UNAUTHORIZED",
-                  "message": "not authenticated or invalid token",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "token-khong-hop-le": {
-                "summary": "Token sai chữ ký, sai issuer, hoặc là refresh token chứ không phải access token",
-                "value": {
-                  "status": 401,
-                  "code": "UNAUTHORIZED",
-                  "message": "not authenticated or invalid token",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "sai-thong-tin-dang-nhap": {
-                "summary": "Đăng nhập sai email/mật khẩu hoặc refresh token không còn hiệu lực",
-                "value": {
-                  "status": 401,
-                  "code": "UNAUTHORIZED",
-                  "message": "not authenticated or invalid token",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8196,80 +5848,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "thieu-role-admin": {
-                "summary": "Access token của bạn đọc (role USER) gọi API quản trị",
-                "value": {
-                  "status": 403,
-                  "code": "FORBIDDEN",
-                  "message": "access denied",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "tai-khoan-bi-khoa": {
-                "summary": "Tài khoản đã bị quản trị viên khóa (`status = SUSPENDED`/`DISABLED`)",
-                "value": {
-                  "status": 403,
-                  "code": "ACCOUNT_DISABLED",
-                  "message": "account is disabled",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "email-chua-xac-thuc": {
-                "summary": "Đăng nhập khi email chưa xác thực OTP",
-                "value": {
-                  "status": 403,
-                  "code": "EMAIL_NOT_VERIFIED",
-                  "message": "verify your email before signing in",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "chua-muon-sach": {
-                "summary": "Xin link đọc bản FULL nhưng không có lượt mượn đang hoạt động",
-                "value": {
-                  "status": 403,
-                  "code": "LOAN_REQUIRED",
-                  "message": "an active loan is required to read this book",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "tai-khoan-bi-dinh-chi": {
-                "summary": "Tài khoản bị đình chỉ nên không được mượn sách",
-                "value": {
-                  "status": 403,
-                  "code": "USER_SUSPENDED",
-                  "message": "suspended users cannot borrow books",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-phai-chu-so-huu": {
-                "summary": "Sửa/xóa đánh giá không phải do mình viết",
-                "value": {
-                  "status": 403,
-                  "code": "REVIEW_FORBIDDEN",
-                  "message": "You are not allowed to modify this review",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-du-dieu-kien-danh-gia": {
-                "summary": "Viết đánh giá khi chưa mượn hoặc chưa trả sách",
-                "value": {
-                  "status": 403,
-                  "code": "REVIEW_NOT_ELIGIBLE",
-                  "message": "you can only review books you have borrowed and returned",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "link-doc-bi-thu-hoi": {
-                "summary": "Canary token còn hạn nhưng quyền đọc đã bị thu hồi (ví dụ sách bị đánh dấu mất)",
-                "value": {
-                  "status": 403,
-                  "code": "CANARY_ACCESS_FORBIDDEN",
-                  "message": "you are no longer allowed to read this book",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8280,71 +5858,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "khong-thay-sach": {
-                "summary": "`bookId` không tồn tại hoặc đã bị xóa",
-                "value": {
-                  "status": 404,
-                  "code": "BOOK_NOT_FOUND",
-                  "message": "Book not found: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-thay-luot-muon": {
-                "summary": "`loanId` không tồn tại",
-                "value": {
-                  "status": 404,
-                  "code": "LOAN_NOT_FOUND",
-                  "message": "Loan not found: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-thay-nguoi-dung": {
-                "summary": "`userId` không tồn tại",
-                "value": {
-                  "status": 404,
-                  "code": "USER_NOT_FOUND",
-                  "message": "user not found",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-thay-danh-gia": {
-                "summary": "`reviewId` không tồn tại",
-                "value": {
-                  "status": 404,
-                  "code": "REVIEW_NOT_FOUND",
-                  "message": "Review not found: e7f8a9b0-c1d2-4e3f-9a4b-5c6d7e8f9a0b",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-thay-the-loai": {
-                "summary": "`id` của thể loại không tồn tại",
-                "value": {
-                  "status": 404,
-                  "code": "CATEGORY_NOT_FOUND",
-                  "message": "Category not found: c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-thay-tep": {
-                "summary": "`fileId` không tồn tại hoặc không thuộc `bookId`",
-                "value": {
-                  "status": 404,
-                  "code": "BOOK_FILE_NOT_FOUND",
-                  "message": "book file not found",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-thay-link-doc": {
-                "summary": "Canary token trong URL không tồn tại hoặc đã bị xóa",
-                "value": {
-                  "status": 404,
-                  "code": "CANARY_TOKEN_NOT_FOUND",
-                  "message": "reading link not found",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8355,116 +5868,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "da-co-luot-muon": {
-                "summary": "Người dùng đã có lượt mượn đang mở cho cùng cuốn sách",
-                "value": {
-                  "status": 409,
-                  "code": "LOAN_ALREADY_OPEN",
-                  "message": "user already has an open loan for this book",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "het-ban-sao": {
-                "summary": "Sách đã hết bản sao khả dụng",
-                "value": {
-                  "status": 409,
-                  "code": "NO_COPIES_AVAILABLE",
-                  "message": "no available copies",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "sach-ngung-luu-hanh": {
-                "summary": "Sách đã bị ngừng lưu hành nên không thể mượn",
-                "value": {
-                  "status": 409,
-                  "code": "BOOK_RETIRED",
-                  "message": "retired books cannot be borrowed",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "da-danh-gia-roi": {
-                "summary": "Mỗi người chỉ được đánh giá một cuốn sách một lần",
-                "value": {
-                  "status": 409,
-                  "code": "REVIEW_ALREADY_EXISTS",
-                  "message": "You have already reviewed this book",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "email-da-ton-tai": {
-                "summary": "Đăng ký/đăng nhập Google với email đã được dùng bởi phương thức khác",
-                "value": {
-                  "status": 409,
-                  "code": "EMAIL_ALREADY_REGISTERED",
-                  "message": "email is already registered",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "isbn-da-ton-tai": {
-                "summary": "Đã có sách khác dùng cùng `isbn13`",
-                "value": {
-                  "status": 409,
-                  "code": "ISBN13_ALREADY_EXISTS",
-                  "message": "a book with this isbn13 already exists",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "the-loai-da-ton-tai": {
-                "summary": "Tên thể loại đã tồn tại",
-                "value": {
-                  "status": 409,
-                  "code": "CATEGORY_ALREADY_EXISTS",
-                  "message": "a category with this name already exists",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "the-loai-con-sach": {
-                "summary": "Xóa thể loại đang còn sách — hãy gộp vào thể loại khác",
-                "value": {
-                  "status": 409,
-                  "code": "CATEGORY_IN_USE",
-                  "message": "category still has books; merge it into another category instead",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "khong-co-pdf": {
-                "summary": "Sách không có tệp PDF ACTIVE cho mục đích yêu cầu",
-                "value": {
-                  "status": 409,
-                  "code": "BOOK_FILE_NOT_AVAILABLE",
-                  "message": "this book has no PDF for the requested purpose",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "luot-muon-da-dong": {
-                "summary": "Trả sách khi lượt mượn đã đóng",
-                "value": {
-                  "status": 409,
-                  "code": "LOAN_ALREADY_CLOSED",
-                  "message": "loan is already closed",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "sai-trang-thai-luot-muon": {
-                "summary": "Gia hạn lượt mượn không ở trạng thái ACTIVE, hoặc đã hết lượt gia hạn",
-                "value": {
-                  "status": 409,
-                  "code": "RENEWAL_LIMIT_REACHED",
-                  "message": "loan renewal limit reached",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "dang-nhap-google": {
-                "summary": "Tài khoản được tạo bằng Google nên không có mật khẩu để đổi/đăng nhập",
-                "value": {
-                  "status": 409,
-                  "code": "GOOGLE_ACCOUNT_ONLY",
-                  "message": "this account signs in with Google",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8475,35 +5878,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "link-het-han": {
-                "summary": "Canary token quá thời gian sống (TTL ngắn, mặc định vài phút)",
-                "value": {
-                  "status": 410,
-                  "code": "CANARY_TOKEN_EXPIRED",
-                  "message": "reading link has expired",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "link-bi-thu-hoi": {
-                "summary": "Canary token đã bị quản trị viên thu hồi",
-                "value": {
-                  "status": 410,
-                  "code": "CANARY_TOKEN_REVOKED",
-                  "message": "reading link has been revoked",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "tep-khong-con": {
-                "summary": "Tệp PDF gắn với token đã bị archive/không còn trong storage",
-                "value": {
-                  "status": 410,
-                  "code": "CANARY_FILE_UNAVAILABLE",
-                  "message": "the stored PDF is no longer available",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8514,17 +5888,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "tep-qua-lon": {
-                "summary": "PDF lớn hơn giới hạn cấu hình",
-                "value": {
-                  "status": 413,
-                  "code": "BOOK_FILE_TOO_LARGE",
-                  "message": "file exceeds the allowed size",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8535,17 +5898,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "sai-content-type": {
-                "summary": "Upload file .docx/.jpg hoặc content-type không phải application/pdf",
-                "value": {
-                  "status": 415,
-                  "code": "BOOK_FILE_TYPE_UNSUPPORTED",
-                  "message": "only application/pdf is accepted",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8556,44 +5908,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "gop-the-loai-vao-chinh-no": {
-                "summary": "`targetId` trùng `id` của thể loại nguồn",
-                "value": {
-                  "status": 422,
-                  "code": "CATEGORY_MERGE_SAME",
-                  "message": "cannot merge a category into itself",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "tu-ha-quyen-chinh-minh": {
-                "summary": "Admin tự hạ quyền hoặc tự khóa tài khoản của mình",
-                "value": {
-                  "status": 422,
-                  "code": "CANNOT_DEMOTE_SELF",
-                  "message": "admins cannot demote their own account",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "admin-hoat-dong-cuoi-cung": {
-                "summary": "Hạ quyền admin đang hoạt động cuối cùng của hệ thống",
-                "value": {
-                  "status": 422,
-                  "code": "CANNOT_DEMOTE_LAST_ACTIVE_ADMIN",
-                  "message": "the last active admin account cannot be demoted",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              },
-              "pdf-khong-hop-le": {
-                "summary": "Tệp tải lên không phải PDF hợp lệ hoặc PDF 0 trang",
-                "value": {
-                  "status": 422,
-                  "code": "BOOK_FILE_INVALID",
-                  "message": "file is not a valid PDF",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8604,17 +5918,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "qua-nhieu-yeu-cau": {
-                "summary": "Cấp link canary quá giới hạn mỗi phút",
-                "value": {
-                  "status": 429,
-                  "code": "RATE_LIMITED",
-                  "message": "too many requests; try again later",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8625,17 +5928,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ApiError"
-            },
-            "examples": {
-              "khong-gui-duoc-email": {
-                "summary": "SMTP/mail provider lỗi khi gửi OTP hoặc link đặt lại mật khẩu",
-                "value": {
-                  "status": 503,
-                  "code": "EMAIL_VERIFICATION_DELIVERY_FAILED",
-                  "message": "verification email could not be delivered; request a new email and try again",
-                  "timestamp": "2026-11-29T08:15:30Z"
-                }
-              }
             }
           }
         }
@@ -8646,17 +5938,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ServerError"
-            },
-            "examples": {
-              "loi-khong-mong-doi": {
-                "summary": "Exception không được xử lý ở server",
-                "value": {
-                  "timestamp": "2026-11-29T08:15:30Z",
-                  "status": 500,
-                  "error": "Internal Server Error",
-                  "path": "/api/v1/users/me/loans"
-                }
-              }
             }
           }
         }

@@ -1,5 +1,6 @@
 package com.soa.gr6.lms.controller.user;
 
+import com.soa.gr6.lms.config.openapi.StandardApiErrors;
 import com.soa.gr6.lms.dto.CanaryLinkResponse;
 import com.soa.gr6.lms.dto.ReadingAccessRequest;
 import com.soa.gr6.lms.dto.ReadingAccessResponse;
@@ -31,12 +32,14 @@ public class ReadingAccessController {
         this.clientIpResolver = clientIpResolver;
     }
 
+    @StandardApiErrors
     @GetMapping("/reading-access")
     public ReadingAccessResponse readingAccess(@PathVariable UUID bookId,
                                                @AuthenticationPrincipal AuthenticatedUser user) {
         return canaryTokenService.readingAccess(user.id(), bookId);
     }
 
+    @StandardApiErrors
     @PostMapping("/access")
     public CanaryLinkResponse requestAccess(@PathVariable UUID bookId,
                                             @Valid @RequestBody ReadingAccessRequest request,

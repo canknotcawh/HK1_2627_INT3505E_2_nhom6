@@ -2,6 +2,11 @@ package com.soa.gr6.lms.controller.identity;
 
 import java.util.UUID;
 
+import com.soa.gr6.lms.config.openapi.ApiExamples;
+import com.soa.gr6.lms.config.openapi.StandardApiErrors;
+import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Page;
@@ -44,17 +49,20 @@ public class UserController {
         this.passwordManagementService = passwordManagementService;
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal AuthenticatedUser principal) {
         return userService.getCurrentUser(principal.id());
     }
 
+    @StandardApiErrorsNoConflict
     @org.springframework.web.bind.annotation.PatchMapping("/me")
     public UserResponse updateProfile(@AuthenticationPrincipal AuthenticatedUser principal,
                                       @Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateFullName(principal.id(), request.fullName());
     }
 
+    @StandardApiErrors
     @PostMapping("/me/password")
     public MessageResponse changePassword(@AuthenticationPrincipal AuthenticatedUser principal,
                                           @Valid @RequestBody ChangePasswordRequest request) {
@@ -62,6 +70,7 @@ public class UserController {
         return new MessageResponse("Password changed. Other sessions have been signed out.");
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping("/me/loans")
     public Page<LoanResponse> listMyLoans(
             @AuthenticationPrincipal AuthenticatedUser principal,
@@ -70,6 +79,7 @@ public class UserController {
         return loanService.listUserLoans(principal.id(), status, pageable);
     }
 
+    @StandardApiErrors
     @PostMapping("/me/loans")
     @ResponseStatus(HttpStatus.CREATED)
     public LoanResponse borrow(
@@ -77,12 +87,14 @@ public class UserController {
         return loanService.borrowBook(principal.id(), request.bookId());
     }
 
+    @StandardApiErrors
     @PostMapping("/me/loans/{loanId}/return")
     public LoanResponse returnBook(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID loanId) {
         requireOwnLoan(principal, loanId);
         return loanService.requestReturn(loanId);
     }
 
+    @StandardApiErrors
     @PostMapping("/me/loans/{loanId}/renew")
     public LoanResponse renew(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID loanId) {
         requireOwnLoan(principal, loanId);
@@ -95,6 +107,7 @@ public class UserController {
         }
     }
 
-    public record BorrowRequest(@NotNull UUID bookId) {
+    public record BorrowRequest(
+            @NotNull @Schema(example = ApiExamples.BOOK_ID) UUID bookId) {
     }
 }

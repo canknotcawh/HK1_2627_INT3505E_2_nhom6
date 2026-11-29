@@ -1,5 +1,6 @@
 package com.soa.gr6.lms.controller.user;
 
+import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.dto.SecurityEventRequest;
 import com.soa.gr6.lms.dto.SecurityEventResponse;
 import com.soa.gr6.lms.security.AuthenticatedUser;
@@ -24,6 +25,7 @@ public class SecurityEventController {
         this.securityEventService = securityEventService;
     }
 
+    @StandardApiErrorsNoConflict
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SecurityEventResponse reportEvent(

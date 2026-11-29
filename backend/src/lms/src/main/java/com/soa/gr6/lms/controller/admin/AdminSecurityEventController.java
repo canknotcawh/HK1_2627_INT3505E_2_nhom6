@@ -1,5 +1,6 @@
 package com.soa.gr6.lms.controller.admin;
 
+import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.domain.enums.SecurityEventSeverity;
 import com.soa.gr6.lms.domain.enums.SecurityEventType;
 import com.soa.gr6.lms.dto.SecurityEventResponse;
@@ -25,6 +26,7 @@ public class AdminSecurityEventController {
         this.securityEventService = securityEventService;
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping
     public Page<SecurityEventResponse> listEvents(
             @RequestParam(required = false) SecurityEventType eventType,

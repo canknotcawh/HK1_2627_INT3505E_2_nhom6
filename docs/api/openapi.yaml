@@ -35,8 +35,11 @@ info:
 
     ## Mã trạng thái & lỗi
 
-    Mỗi endpoint liệt kê đầy đủ mã trạng thái có thể trả về, kèm **ví dụ JSON
-    thật** trong mục *Example Value* / *Examples* của Swagger UI:
+    Mỗi endpoint liệt kê đầy đủ mã trạng thái có thể trả về. **Ví dụ JSON không
+    khai báo trong tài liệu này** để tránh trùng lặp: giá trị mẫu chỉ tồn tại ở
+    một nơi là class `ApiExamples` trong code backend, và hiện ra trong Swagger
+    UI / spec sinh tự động tại `GET /v3/api-docs`. File này giữ phần cấu trúc:
+    path, schema, mã lỗi.
 
 
     - `2xx` — thành công (`200` đọc/cập nhật, `201` tạo mới, `204` xóa/không nội
@@ -144,12 +147,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  rating: 5
-                  comment: Nội dung rõ ràng, ví dụ thực tế.
         required: true
       responses:
         '200':
@@ -158,19 +155,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userName: string
-                    rating: 5
-                    comment: Nội dung rõ ràng, ví dụ thực tế.
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -265,11 +249,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  name: string
         required: true
       responses:
         '200':
@@ -278,13 +257,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoryResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    name: string
-                    bookCount: 1
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -383,24 +355,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BookRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  isbn13: '9780132350884'
-                  title: Lập trình hướng đối tượng với Java
-                  subtitle: Từ cơ bản đến thực hành
-                  description: >-
-                    Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng
-                    đối tượng.
-                  language: vi
-                  publishedYear: 2021
-                  pageCount: 464
-                  coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                  totalCopies: 5
-                  ggId: abc123xyz789
-                  categories:
-                    - Kỹ thuật phần mềm
         required: true
       responses:
         '200':
@@ -409,36 +363,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    isbn13: '9780132350884'
-                    title: Lập trình hướng đối tượng với Java
-                    subtitle: Từ cơ bản đến thực hành
-                    description: >-
-                      Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                      hướng đối tượng.
-                    language: vi
-                    publishedYear: 2021
-                    pageCount: 464
-                    coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                    totalCopies: 5
-                    availableCopies: 3
-                    ratingAvg: 4.6
-                    ratingCount: 12
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
-                    authors:
-                      - Nguyễn Văn A
-                      - Trần Thị B
-                    categories:
-                      - Kỹ thuật phần mềm
-                    ggId: abc123xyz789
-                    hasPreviewFile: true
-                    hasFullFile: true
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -485,12 +409,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ChangePasswordRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  currentPassword: P@ssw0rd123
-                  newPassword: N3wP@ssw0rd!
         required: true
       responses:
         '200':
@@ -499,11 +417,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -584,55 +497,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageLoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        bookTitle: Lập trình hướng đối tượng với Java
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userEmail: reader@example.com
-                        userFullName: Nguyễn Văn A
-                        borrowedAt: '2026-11-15T08:15:30Z'
-                        dueAt: '2026-11-29T08:15:30Z'
-                        returnedAt: '2026-11-29T08:15:30Z'
-                        status: ACTIVE
-                        renewedCount: 0
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        bookTitle: Lập trình hướng đối tượng với Java
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userEmail: reader@example.com
-                        userFullName: Nguyễn Văn A
-                        borrowedAt: '2026-11-15T08:15:30Z'
-                        dueAt: '2026-11-29T08:15:30Z'
-                        returnedAt: '2026-11-29T08:15:30Z'
-                        status: ACTIVE
-                        renewedCount: 0
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -665,11 +529,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BorrowRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
         required: true
       responses:
         '201':
@@ -678,21 +537,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (201 Created) — tài nguyên vừa được tạo
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -748,21 +592,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -813,21 +642,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -876,11 +690,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReadingAccessRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  purpose: READ
         required: true
       responses:
         '200':
@@ -889,15 +698,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CanaryLinkResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    url: http://localhost:8080/api/v1/reader/files/eyJhbGciOiJIUzI1NiJ9.canary.signature
-                    expiresAt: '2026-11-29T08:20:30Z'
-                    tokenSuffix: string
-                    watermarkText: string
-                    fileName: string
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -948,13 +748,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  email: reader@example.com
-                  password: P@ssw0rd123
-                  fullName: Nguyễn Văn A
         required: true
       responses:
         '200':
@@ -963,11 +756,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -1003,11 +791,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefreshRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
         required: true
       responses:
         '200':
@@ -1016,12 +799,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccessTokenResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
-                    refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1053,11 +830,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PasswordResetRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  email: reader@example.com
         required: true
       responses:
         '200':
@@ -1066,11 +838,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -1102,12 +869,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PasswordResetConfirmRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  token: eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token
-                  newPassword: N3wP@ssw0rd!
         required: true
       responses:
         '200':
@@ -1116,11 +877,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -1148,11 +904,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LogoutRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
         required: true
       responses:
         '204':
@@ -1184,12 +935,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PasswordLoginRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  email: reader@example.com
-                  password: P@ssw0rd123
         required: true
       responses:
         '200':
@@ -1198,17 +943,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
-                    refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
-                    user:
-                      id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      fullName: Nguyễn Văn A
-                      email: reader@example.com
-                      role: USER
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1249,11 +983,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/GoogleLoginRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  idToken: string
         required: true
       responses:
         '200':
@@ -1262,17 +991,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
-                    refreshToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
-                    user:
-                      id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      fullName: Nguyễn Văn A
-                      email: reader@example.com
-                      role: USER
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1313,11 +1031,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EmailVerificationResendRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  email: reader@example.com
         required: true
       responses:
         '200':
@@ -1326,11 +1039,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -1366,14 +1074,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EmailVerificationConfirmRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  email: reader@example.com
-                  code: '123456'
-                  token: eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token
-                  validCombination: true
         required: true
       responses:
         '200':
@@ -1382,11 +1082,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -1421,12 +1116,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  rating: 5
-                  comment: Nội dung rõ ràng, ví dụ thực tế.
         required: true
       responses:
         '201':
@@ -1435,19 +1124,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (201 Created) — tài nguyên vừa được tạo
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userName: string
-                    rating: 5
-                    comment: Nội dung rõ ràng, ví dụ thực tế.
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1503,17 +1179,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminUserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    email: reader@example.com
-                    fullName: Nguyễn Văn A
-                    role: USER
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1564,17 +1229,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminUserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    email: reader@example.com
-                    fullName: Nguyễn Văn A
-                    role: USER
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1625,17 +1279,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminUserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    email: reader@example.com
-                    fullName: Nguyễn Văn A
-                    role: USER
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1686,17 +1329,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminUserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    email: reader@example.com
-                    fullName: Nguyễn Văn A
-                    role: USER
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1747,21 +1379,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1812,21 +1429,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1877,21 +1479,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1942,21 +1529,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2003,11 +1575,6 @@ paths:
                 additionalProperties:
                   type: integer
                   format: int32
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    updated: 3
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2045,16 +1612,6 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CategoryResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      name: string
-                      bookCount: 1
-                    - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      name: string
-                      bookCount: 1
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2087,11 +1644,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  name: string
         required: true
       responses:
         '201':
@@ -2100,13 +1652,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoryResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (201 Created) — tài nguyên vừa được tạo
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    name: string
-                    bookCount: 1
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2156,11 +1701,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryMergeRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  targetId: d9e0f1a2-b3c4-4d5e-8f6a-7b8c9d0e1f2a
         required: true
       responses:
         '200':
@@ -2169,13 +1709,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoryResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    name: string
-                    bookCount: 1
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2229,11 +1762,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CanaryRevokeRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  reason: RETURNED
       responses:
         '200':
           description: Thành công
@@ -2241,54 +1769,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CanaryTokenDetail'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    summary:
-                      id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      tokenPrefix: string
-                      book:
-                        id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        title: Lập trình hướng đối tượng với Java
-                      user:
-                        id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        email: reader@example.com
-                        fullName: Nguyễn Văn A
-                      loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                      purpose: READ
-                      issuedAt: '2026-11-29T08:15:30Z'
-                      expiresAt: '2026-11-29T08:20:30Z'
-                      revokedAt: '2026-11-29T08:15:30Z'
-                      lastSeenAt: '2026-11-29T08:15:30Z'
-                      accessCount: 1
-                      distinctIpCount: 1
-                      status: ACTIVE
-                    revokeReason: string
-                    createdIpAddress: string
-                    createdIpHash: string
-                    createdUaHash: string
-                    createdLocation:
-                      ipAddress: string
-                      ipVersion: IPv4
-                      countryCode: string
-                      country: string
-                      region: string
-                      city: string
-                      latitude: 1
-                      longitude: 1
-                      timezone: string
-                      isp: string
-                      source: PENDING
-                    file:
-                      id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      kind: PREVIEW
-                      originalName: lthdt-java-preview.pdf
-                      sizeBytes: 1048576
-                      sha256: string
-                    riskFlags:
-                      - string
-                      - string
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2331,12 +1811,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CanaryRevokeForUserRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                  bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
         required: true
       responses:
         '200':
@@ -2345,11 +1819,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CanaryRevokeCountResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    revoked: 1
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2420,85 +1889,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageBookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        isbn13: '9780132350884'
-                        title: Lập trình hướng đối tượng với Java
-                        subtitle: Từ cơ bản đến thực hành
-                        description: >-
-                          Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                          hướng đối tượng.
-                        language: vi
-                        publishedYear: 2021
-                        pageCount: 464
-                        coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                        totalCopies: 5
-                        availableCopies: 3
-                        ratingAvg: 4.6
-                        ratingCount: 12
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                        authors:
-                          - Nguyễn Văn A
-                          - Trần Thị B
-                        categories:
-                          - Kỹ thuật phần mềm
-                        ggId: abc123xyz789
-                        hasPreviewFile: true
-                        hasFullFile: true
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        isbn13: '9780132350884'
-                        title: Lập trình hướng đối tượng với Java
-                        subtitle: Từ cơ bản đến thực hành
-                        description: >-
-                          Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                          hướng đối tượng.
-                        language: vi
-                        publishedYear: 2021
-                        pageCount: 464
-                        coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                        totalCopies: 5
-                        availableCopies: 3
-                        ratingAvg: 4.6
-                        ratingCount: 12
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                        authors:
-                          - Nguyễn Văn A
-                          - Trần Thị B
-                        categories:
-                          - Kỹ thuật phần mềm
-                        ggId: abc123xyz789
-                        hasPreviewFile: true
-                        hasFullFile: true
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2531,24 +1921,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BookRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  isbn13: '9780132350884'
-                  title: Lập trình hướng đối tượng với Java
-                  subtitle: Từ cơ bản đến thực hành
-                  description: >-
-                    Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng
-                    đối tượng.
-                  language: vi
-                  publishedYear: 2021
-                  pageCount: 464
-                  coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                  totalCopies: 5
-                  ggId: abc123xyz789
-                  categories:
-                    - Kỹ thuật phần mềm
         required: true
       responses:
         '201':
@@ -2557,36 +1929,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (201 Created) — tài nguyên vừa được tạo
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    isbn13: '9780132350884'
-                    title: Lập trình hướng đối tượng với Java
-                    subtitle: Từ cơ bản đến thực hành
-                    description: >-
-                      Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                      hướng đối tượng.
-                    language: vi
-                    publishedYear: 2021
-                    pageCount: 464
-                    coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                    totalCopies: 5
-                    availableCopies: 3
-                    ratingAvg: 4.6
-                    ratingCount: 12
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
-                    authors:
-                      - Nguyễn Văn A
-                      - Trần Thị B
-                    categories:
-                      - Kỹ thuật phần mềm
-                    ggId: abc123xyz789
-                    hasPreviewFile: true
-                    hasFullFile: true
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2638,36 +1980,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    isbn13: '9780132350884'
-                    title: Lập trình hướng đối tượng với Java
-                    subtitle: Từ cơ bản đến thực hành
-                    description: >-
-                      Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                      hướng đối tượng.
-                    language: vi
-                    publishedYear: 2021
-                    pageCount: 464
-                    coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                    totalCopies: 5
-                    availableCopies: 3
-                    ratingAvg: 4.6
-                    ratingCount: 12
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
-                    authors:
-                      - Nguyễn Văn A
-                      - Trần Thị B
-                    categories:
-                      - Kỹ thuật phần mềm
-                    ggId: abc123xyz789
-                    hasPreviewFile: true
-                    hasFullFile: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2716,30 +2028,6 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/BookFileResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      kind: PREVIEW
-                      originalName: lthdt-java-preview.pdf
-                      contentType: application/pdf
-                      sizeBytes: 1048576
-                      pageCount: 464
-                      sha256: string
-                      status: ACTIVE
-                      createdAt: '2026-11-15T08:15:30Z'
-                      archivedAt: '2026-11-29T08:15:30Z'
-                    - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      kind: PREVIEW
-                      originalName: lthdt-java-preview.pdf
-                      contentType: application/pdf
-                      sizeBytes: 1048576
-                      pageCount: 464
-                      sha256: string
-                      status: ACTIVE
-                      createdAt: '2026-11-15T08:15:30Z'
-                      archivedAt: '2026-11-29T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2802,7 +2090,6 @@ paths:
                     - PREVIEW
                     - FULL
                   description: 'Loại tệp: bản xem trước hay bản đầy đủ.'
-                  example: PREVIEW
                 file:
                   type: string
                   format: binary
@@ -2816,20 +2103,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookFileResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (201 Created) — tài nguyên vừa được tạo
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    kind: PREVIEW
-                    originalName: lthdt-java-preview.pdf
-                    contentType: application/pdf
-                    sizeBytes: 1048576
-                    pageCount: 464
-                    sha256: string
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    archivedAt: '2026-11-29T08:15:30Z'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2893,36 +2166,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    isbn13: '9780132350884'
-                    title: Lập trình hướng đối tượng với Java
-                    subtitle: Từ cơ bản đến thực hành
-                    description: >-
-                      Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                      hướng đối tượng.
-                    language: vi
-                    publishedYear: 2021
-                    pageCount: 464
-                    coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                    totalCopies: 5
-                    availableCopies: 3
-                    ratingAvg: 4.6
-                    ratingCount: 12
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
-                    authors:
-                      - Nguyễn Văn A
-                      - Trần Thị B
-                    categories:
-                      - Kỹ thuật phần mềm
-                    ggId: abc123xyz789
-                    hasPreviewFile: true
-                    hasFullFile: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2962,14 +2205,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    fullName: Nguyễn Văn A
-                    email: reader@example.com
-                    role: USER
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3002,11 +2237,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateProfileRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  fullName: Nguyễn Văn A
         required: true
       responses:
         '200':
@@ -3015,14 +2245,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    fullName: Nguyễn Văn A
-                    email: reader@example.com
-                    role: USER
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -3070,11 +2292,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3121,11 +2338,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    message: Yêu cầu đã được xử lý thành công
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3170,12 +2382,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CopyCountsRequest'
-            examples:
-              body-mau:
-                summary: Body JSON mẫu — sửa giá trị rồi bấm Execute
-                value:
-                  totalCopies: 5
-                  availableCopies: 3
         required: true
       responses:
         '200':
@@ -3184,36 +2390,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    isbn13: '9780132350884'
-                    title: Lập trình hướng đối tượng với Java
-                    subtitle: Từ cơ bản đến thực hành
-                    description: >-
-                      Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                      hướng đối tượng.
-                    language: vi
-                    publishedYear: 2021
-                    pageCount: 464
-                    coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                    totalCopies: 5
-                    availableCopies: 3
-                    ratingAvg: 4.6
-                    ratingCount: 12
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
-                    authors:
-                      - Nguyễn Văn A
-                      - Trần Thị B
-                    categories:
-                      - Kỹ thuật phần mềm
-                    ggId: abc123xyz789
-                    hasPreviewFile: true
-                    hasFullFile: true
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -3287,51 +2463,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageReviewResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userName: string
-                        rating: 5
-                        comment: Nội dung rõ ràng, ví dụ thực tế.
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userName: string
-                        rating: 5
-                        comment: Nội dung rõ ràng, ví dụ thực tế.
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3374,16 +2505,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReadingAccessResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    canRead: true
-                    canPreview: true
-                    loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                    dueAt: '2026-11-29T08:15:30Z'
-                    hasFullFile: true
-                    hasPreviewFile: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3538,85 +2659,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageBookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        isbn13: '9780132350884'
-                        title: Lập trình hướng đối tượng với Java
-                        subtitle: Từ cơ bản đến thực hành
-                        description: >-
-                          Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                          hướng đối tượng.
-                        language: vi
-                        publishedYear: 2021
-                        pageCount: 464
-                        coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                        totalCopies: 5
-                        availableCopies: 3
-                        ratingAvg: 4.6
-                        ratingCount: 12
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                        authors:
-                          - Nguyễn Văn A
-                          - Trần Thị B
-                        categories:
-                          - Kỹ thuật phần mềm
-                        ggId: abc123xyz789
-                        hasPreviewFile: true
-                        hasFullFile: true
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        isbn13: '9780132350884'
-                        title: Lập trình hướng đối tượng với Java
-                        subtitle: Từ cơ bản đến thực hành
-                        description: >-
-                          Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                          hướng đối tượng.
-                        language: vi
-                        publishedYear: 2021
-                        pageCount: 464
-                        coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                        totalCopies: 5
-                        availableCopies: 3
-                        ratingAvg: 4.6
-                        ratingCount: 12
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                        authors:
-                          - Nguyễn Văn A
-                          - Trần Thị B
-                        categories:
-                          - Kỹ thuật phần mềm
-                        ggId: abc123xyz789
-                        hasPreviewFile: true
-                        hasFullFile: true
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
@@ -3653,36 +2695,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    isbn13: '9780132350884'
-                    title: Lập trình hướng đối tượng với Java
-                    subtitle: Từ cơ bản đến thực hành
-                    description: >-
-                      Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế
-                      hướng đối tượng.
-                    language: vi
-                    publishedYear: 2021
-                    pageCount: 464
-                    coverImageUrl: https://cdn.example.com/covers/lthdt-java.jpg
-                    totalCopies: 5
-                    availableCopies: 3
-                    ratingAvg: 4.6
-                    ratingCount: 12
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
-                    authors:
-                      - Nguyễn Văn A
-                      - Trần Thị B
-                    categories:
-                      - Kỹ thuật phần mềm
-                    ggId: abc123xyz789
-                    hasPreviewFile: true
-                    hasFullFile: true
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -3742,51 +2754,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageReviewResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userName: string
-                        rating: 5
-                        comment: Nội dung rõ ràng, ví dụ thực tế.
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userName: string
-                        rating: 5
-                        comment: Nội dung rõ ràng, ví dụ thực tế.
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -3822,14 +2789,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewStatsResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    averageRating: 1
-                    totalReviews: 512
-                    ratingDistribution:
-                      updated: 3
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -3860,12 +2819,6 @@ paths:
                 type: array
                 items:
                   type: string
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    - string
-                    - string
         '500':
           $ref: '#/components/responses/InternalServerError'
       summary: Danh sách thể loại đang có sách
@@ -3897,19 +2850,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userName: string
-                    rating: 5
-                    comment: Nội dung rõ ràng, ví dụ thực tế.
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3956,13 +2896,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewEligibilityResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    eligible: true
-                    alreadyReviewed: true
-                    reason: Bạn đã mượn và đang đọc cuốn sách này
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4048,47 +2981,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageAdminUserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        email: reader@example.com
-                        fullName: Nguyễn Văn A
-                        role: USER
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        email: reader@example.com
-                        fullName: Nguyễn Văn A
-                        role: USER
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -4136,17 +3028,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminUserResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    email: reader@example.com
-                    fullName: Nguyễn Văn A
-                    role: USER
-                    status: ACTIVE
-                    createdAt: '2026-11-15T08:15:30Z'
-                    updatedAt: '2026-11-15T08:15:30Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4228,55 +3109,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageLoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        bookTitle: Lập trình hướng đối tượng với Java
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userEmail: reader@example.com
-                        userFullName: Nguyễn Văn A
-                        borrowedAt: '2026-11-15T08:15:30Z'
-                        dueAt: '2026-11-29T08:15:30Z'
-                        returnedAt: '2026-11-29T08:15:30Z'
-                        status: ACTIVE
-                        renewedCount: 0
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        bookTitle: Lập trình hướng đối tượng với Java
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userEmail: reader@example.com
-                        userFullName: Nguyễn Văn A
-                        borrowedAt: '2026-11-15T08:15:30Z'
-                        dueAt: '2026-11-29T08:15:30Z'
-                        returnedAt: '2026-11-29T08:15:30Z'
-                        status: ACTIVE
-                        renewedCount: 0
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4316,34 +3148,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminStatsResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalUsers: 340
-                    totalAdmins: 1
-                    activeBooks: 1
-                    totalCopies: 5
-                    availableCopies: 3
-                    loansByStatus:
-                      updated: 3
-                    loansPerDay:
-                      - date: '2026-11-29'
-                        borrowed: 1
-                        returned: 1
-                      - date: '2026-11-29'
-                        borrowed: 1
-                        returned: 1
-                    topCategories:
-                      - name: string
-                        count: 1
-                      - name: string
-                        count: 1
-                    topBooks:
-                      - name: string
-                        count: 1
-                      - name: string
-                        count: 1
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4404,51 +3208,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageReviewResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userName: string
-                        rating: 5
-                        comment: Nội dung rõ ràng, ví dụ thực tế.
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userName: string
-                        rating: 5
-                        comment: Nội dung rõ ràng, ví dụ thực tế.
-                        status: ACTIVE
-                        createdAt: '2026-11-15T08:15:30Z'
-                        updatedAt: '2026-11-15T08:15:30Z'
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4520,55 +3279,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageLoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        bookTitle: Lập trình hướng đối tượng với Java
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userEmail: reader@example.com
-                        userFullName: Nguyễn Văn A
-                        borrowedAt: '2026-11-15T08:15:30Z'
-                        dueAt: '2026-11-29T08:15:30Z'
-                        returnedAt: '2026-11-29T08:15:30Z'
-                        status: ACTIVE
-                        renewedCount: 0
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                        bookTitle: Lập trình hướng đối tượng với Java
-                        userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                        userEmail: reader@example.com
-                        userFullName: Nguyễn Văn A
-                        borrowedAt: '2026-11-15T08:15:30Z'
-                        dueAt: '2026-11-29T08:15:30Z'
-                        returnedAt: '2026-11-29T08:15:30Z'
-                        status: ACTIVE
-                        renewedCount: 0
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4611,21 +3321,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoanResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                    bookId: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
-                    bookTitle: Lập trình hướng đối tượng với Java
-                    userId: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
-                    userEmail: reader@example.com
-                    userFullName: Nguyễn Văn A
-                    borrowedAt: '2026-11-15T08:15:30Z'
-                    dueAt: '2026-11-29T08:15:30Z'
-                    returnedAt: '2026-11-29T08:15:30Z'
-                    status: ACTIVE
-                    renewedCount: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4712,69 +3407,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageCanaryTokenSummary'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        tokenPrefix: string
-                        book:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          title: Lập trình hướng đối tượng với Java
-                        user:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          email: reader@example.com
-                          fullName: Nguyễn Văn A
-                        loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                        purpose: READ
-                        issuedAt: '2026-11-29T08:15:30Z'
-                        expiresAt: '2026-11-29T08:20:30Z'
-                        revokedAt: '2026-11-29T08:15:30Z'
-                        lastSeenAt: '2026-11-29T08:15:30Z'
-                        accessCount: 1
-                        distinctIpCount: 1
-                        status: ACTIVE
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        tokenPrefix: string
-                        book:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          title: Lập trình hướng đối tượng với Java
-                        user:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          email: reader@example.com
-                          fullName: Nguyễn Văn A
-                        loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                        purpose: READ
-                        issuedAt: '2026-11-29T08:15:30Z'
-                        expiresAt: '2026-11-29T08:20:30Z'
-                        revokedAt: '2026-11-29T08:15:30Z'
-                        lastSeenAt: '2026-11-29T08:15:30Z'
-                        accessCount: 1
-                        distinctIpCount: 1
-                        status: ACTIVE
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4842,59 +3474,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageCanaryGroupSummary'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - book:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          title: Lập trình hướng đối tượng với Java
-                        user:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          email: reader@example.com
-                          fullName: Nguyễn Văn A
-                        tokenCount: 1
-                        activeTokenCount: 1
-                        accessCount: 1
-                        distinctIpCount: 1
-                        lastSeenAt: '2026-11-29T08:15:30Z'
-                        lastIssuedAt: '2026-11-29T08:15:30Z'
-                      - book:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          title: Lập trình hướng đối tượng với Java
-                        user:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          email: reader@example.com
-                          fullName: Nguyễn Văn A
-                        tokenCount: 1
-                        activeTokenCount: 1
-                        accessCount: 1
-                        distinctIpCount: 1
-                        lastSeenAt: '2026-11-29T08:15:30Z'
-                        lastIssuedAt: '2026-11-29T08:15:30Z'
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4937,54 +3516,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CanaryTokenDetail'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    summary:
-                      id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      tokenPrefix: string
-                      book:
-                        id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        title: Lập trình hướng đối tượng với Java
-                      user:
-                        id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        email: reader@example.com
-                        fullName: Nguyễn Văn A
-                      loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                      purpose: READ
-                      issuedAt: '2026-11-29T08:15:30Z'
-                      expiresAt: '2026-11-29T08:20:30Z'
-                      revokedAt: '2026-11-29T08:15:30Z'
-                      lastSeenAt: '2026-11-29T08:15:30Z'
-                      accessCount: 1
-                      distinctIpCount: 1
-                      status: ACTIVE
-                    revokeReason: string
-                    createdIpAddress: string
-                    createdIpHash: string
-                    createdUaHash: string
-                    createdLocation:
-                      ipAddress: string
-                      ipVersion: IPv4
-                      countryCode: string
-                      country: string
-                      region: string
-                      city: string
-                      latitude: 1
-                      longitude: 1
-                      timezone: string
-                      isp: string
-                      source: PENDING
-                    file:
-                      id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                      kind: PREVIEW
-                      originalName: lthdt-java-preview.pdf
-                      sizeBytes: 1048576
-                      sha256: string
-                    riskFlags:
-                      - string
-                      - string
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -5055,75 +3586,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PageCanaryAccessResponse'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    totalPages: 1
-                    totalElements: 2
-                    size: 20
-                    content:
-                      - id: 1
-                        accessedAt: '2026-11-29T08:15:30Z'
-                        ipHash: string
-                        uaHash: string
-                        ipAddress: string
-                        location:
-                          ipAddress: string
-                          ipVersion: IPv4
-                          countryCode: string
-                          country: string
-                          region: string
-                          city: string
-                          latitude: 1
-                          longitude: 1
-                          timezone: string
-                          isp: string
-                          source: PENDING
-                        outcome: OK
-                        bytesSent: 1
-                        rangeHeader: string
-                        requestId: string
-                      - id: 1
-                        accessedAt: '2026-11-29T08:15:30Z'
-                        ipHash: string
-                        uaHash: string
-                        ipAddress: string
-                        location:
-                          ipAddress: string
-                          ipVersion: IPv4
-                          countryCode: string
-                          country: string
-                          region: string
-                          city: string
-                          latitude: 1
-                          longitude: 1
-                          timezone: string
-                          isp: string
-                          source: PENDING
-                        outcome: OK
-                        bytesSent: 1
-                        rangeHeader: string
-                        requestId: string
-                    number: 0
-                    pageable:
-                      pageNumber: 0
-                      pageSize: 20
-                      sort:
-                        empty: false
-                        sorted: true
-                        unsorted: false
-                      offset: 0
-                      paged: true
-                      unpaged: false
-                    sort:
-                      empty: false
-                      sorted: true
-                      unsorted: false
-                    numberOfElements: 2
-                    first: true
-                    last: true
-                    empty: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -5169,52 +3631,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CanaryLookupResult'
-              examples:
-                success:
-                  summary: Phản hồi thành công (200 OK)
-                  value:
-                    matched: true
-                    matchType: string
-                    tokens:
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        tokenPrefix: string
-                        book:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          title: Lập trình hướng đối tượng với Java
-                        user:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          email: reader@example.com
-                          fullName: Nguyễn Văn A
-                        loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                        purpose: READ
-                        issuedAt: '2026-11-29T08:15:30Z'
-                        expiresAt: '2026-11-29T08:20:30Z'
-                        revokedAt: '2026-11-29T08:15:30Z'
-                        lastSeenAt: '2026-11-29T08:15:30Z'
-                        accessCount: 1
-                        distinctIpCount: 1
-                        status: ACTIVE
-                      - id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                        tokenPrefix: string
-                        book:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          title: Lập trình hướng đối tượng với Java
-                        user:
-                          id: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
-                          email: reader@example.com
-                          fullName: Nguyễn Văn A
-                        loanId: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
-                        purpose: READ
-                        issuedAt: '2026-11-29T08:15:30Z'
-                        expiresAt: '2026-11-29T08:20:30Z'
-                        revokedAt: '2026-11-29T08:15:30Z'
-                        lastSeenAt: '2026-11-29T08:15:30Z'
-                        accessCount: 1
-                        distinctIpCount: 1
-                        status: ACTIVE
-                    signals:
-                      - string
-                      - string
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -5267,7 +3683,6 @@ paths:
           schema:
             type: string
           description: Range HTTP để tải từng phần, ví dụ `bytes=0-1023`.
-          example: bytes=0-
       responses:
         '200':
           description: Nội dung PDF (200 toàn bộ, 206 khi có Range).
@@ -5430,12 +3845,10 @@ components:
           format: int32
           maximum: 5
           minimum: 1
-          example: 5
         comment:
           type: string
           maxLength: 1000
           minLength: 0
-          example: Nội dung rõ ràng, ví dụ thực tế.
       required:
         - rating
     ReviewResponse:
@@ -5444,36 +3857,27 @@ components:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         bookId:
           type: string
           format: uuid
-          example: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
         userId:
           type: string
           format: uuid
-          example: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
         userName:
           type: string
-          example: string
         rating:
           type: integer
           format: int32
-          example: 5
         comment:
           type: string
-          example: Nội dung rõ ràng, ví dụ thực tế.
         status:
           type: string
-          example: ACTIVE
         createdAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
         updatedAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
     CategoryRequest:
       type: object
       properties:
@@ -5481,7 +3885,6 @@ components:
           type: string
           maxLength: 100
           minLength: 0
-          example: string
       required:
         - name
     CategoryResponse:
@@ -5490,14 +3893,11 @@ components:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         name:
           type: string
-          example: string
         bookCount:
           type: integer
           format: int64
-          example: 1
     BookRequest:
       type: object
       properties:
@@ -5505,51 +3905,39 @@ components:
           type: string
           maxLength: 13
           minLength: 0
-          example: '9780132350884'
         title:
           type: string
           maxLength: 500
           minLength: 0
-          example: Lập trình hướng đối tượng với Java
         subtitle:
           type: string
           maxLength: 500
           minLength: 0
-          example: Từ cơ bản đến thực hành
         description:
           type: string
-          example: >-
-            Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối
-            tượng.
         language:
           type: string
           maxLength: 10
           minLength: 0
-          example: vi
         publishedYear:
           type: integer
           format: int32
-          example: 2021
         pageCount:
           type: integer
           format: int32
           minimum: 0
-          example: 464
         coverImageUrl:
           type: string
           maxLength: 1000
           minLength: 0
-          example: https://cdn.example.com/covers/lthdt-java.jpg
         totalCopies:
           type: integer
           format: int32
           minimum: 0
-          example: 5
         ggId:
           type: string
           maxLength: 12
           minLength: 12
-          example: abc123xyz789
         categories:
           type: array
           items:
@@ -5564,61 +3952,43 @@ components:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         isbn13:
           type: string
-          example: '9780132350884'
         title:
           type: string
-          example: Lập trình hướng đối tượng với Java
         subtitle:
           type: string
-          example: Từ cơ bản đến thực hành
         description:
           type: string
-          example: >-
-            Giáo trình OOP: đóng gói, kế thừa, đa hình và thiết kế hướng đối
-            tượng.
         language:
           type: string
-          example: vi
         publishedYear:
           type: integer
           format: int32
-          example: 2021
         pageCount:
           type: integer
           format: int32
-          example: 464
         coverImageUrl:
           type: string
-          example: https://cdn.example.com/covers/lthdt-java.jpg
         totalCopies:
           type: integer
           format: int32
-          example: 5
         availableCopies:
           type: integer
           format: int32
-          example: 3
         ratingAvg:
           type: number
-          example: 4.6
         ratingCount:
           type: integer
           format: int32
-          example: 12
         status:
           type: string
-          example: ACTIVE
         createdAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
         updatedAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
         authors:
           type: array
           items:
@@ -5629,25 +3999,20 @@ components:
             type: string
         ggId:
           type: string
-          example: abc123xyz789
         hasPreviewFile:
           type: boolean
-          example: true
         hasFullFile:
           type: boolean
-          example: true
     ChangePasswordRequest:
       type: object
       properties:
         currentPassword:
           type: string
           minLength: 1
-          example: P@ssw0rd123
         newPassword:
           type: string
           maxLength: 100
           minLength: 8
-          example: N3wP@ssw0rd!
       required:
         - currentPassword
         - newPassword
@@ -5656,14 +4021,12 @@ components:
       properties:
         message:
           type: string
-          example: Yêu cầu đã được xử lý thành công
     BorrowRequest:
       type: object
       properties:
         bookId:
           type: string
           format: uuid
-          example: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
       required:
         - bookId
     LoanResponse:
@@ -5672,43 +4035,32 @@ components:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         bookId:
           type: string
           format: uuid
-          example: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
         bookTitle:
           type: string
-          example: Lập trình hướng đối tượng với Java
         userId:
           type: string
           format: uuid
-          example: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
         userEmail:
           type: string
-          example: reader@example.com
         userFullName:
           type: string
-          example: Nguyễn Văn A
         borrowedAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
         dueAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         returnedAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         status:
           type: string
-          example: ACTIVE
         renewedCount:
           type: integer
           format: int32
-          example: 0
     ReadingAccessRequest:
       type: object
       properties:
@@ -5717,7 +4069,6 @@ components:
           enum:
             - READ
             - PREVIEW
-          example: READ
       required:
         - purpose
     CanaryLinkResponse:
@@ -5725,20 +4076,15 @@ components:
       properties:
         url:
           type: string
-          example: http://localhost:8080/api/v1/reader/files/eyJhbGciOiJIUzI1NiJ9.canary.signature
         expiresAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:20:30Z'
         tokenSuffix:
           type: string
-          example: string
         watermarkText:
           type: string
-          example: string
         fileName:
           type: string
-          example: string
     RegisterRequest:
       type: object
       properties:
@@ -5746,17 +4092,14 @@ components:
           type: string
           format: email
           minLength: 1
-          example: reader@example.com
         password:
           type: string
           maxLength: 100
           minLength: 8
-          example: P@ssw0rd123
         fullName:
           type: string
           maxLength: 255
           minLength: 0
-          example: Nguyễn Văn A
       required:
         - email
         - fullName
@@ -5767,7 +4110,6 @@ components:
         refreshToken:
           type: string
           minLength: 1
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
       required:
         - refreshToken
     AccessTokenResponse:
@@ -5775,10 +4117,8 @@ components:
       properties:
         accessToken:
           type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
         refreshToken:
           type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
     PasswordResetRequest:
       type: object
       properties:
@@ -5786,7 +4126,6 @@ components:
           type: string
           format: email
           minLength: 1
-          example: reader@example.com
       required:
         - email
     PasswordResetConfirmRequest:
@@ -5795,12 +4134,10 @@ components:
         token:
           type: string
           minLength: 1
-          example: eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token
         newPassword:
           type: string
           maxLength: 100
           minLength: 8
-          example: N3wP@ssw0rd!
       required:
         - newPassword
         - token
@@ -5810,7 +4147,6 @@ components:
         refreshToken:
           type: string
           minLength: 1
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
       required:
         - refreshToken
     PasswordLoginRequest:
@@ -5820,11 +4156,9 @@ components:
           type: string
           format: email
           minLength: 1
-          example: reader@example.com
         password:
           type: string
           minLength: 1
-          example: P@ssw0rd123
       required:
         - email
         - password
@@ -5833,10 +4167,8 @@ components:
       properties:
         accessToken:
           type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJhY2Nlc3MiLCJpYXQiOjE3OTYwMDAwMDB9.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
         refreshToken:
           type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWIyYzNkNC1lNWY2LTRhN2ItOGM5ZC0wZTFmMmEzYjRjNWQiLCJ0eXAiOiJyZWZyZXNoIiwiaWF0IjoxNzk2MDAwMDAwfQ.c2lnbmF0dXJlLWRlbW8tY2hhbmdlLW1l
         user:
           $ref: '#/components/schemas/UserResponse'
     UserResponse:
@@ -5845,26 +4177,21 @@ components:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         fullName:
           type: string
-          example: Nguyễn Văn A
         email:
           type: string
-          example: reader@example.com
         role:
           type: string
           enum:
             - USER
             - ADMIN
-          example: USER
     GoogleLoginRequest:
       type: object
       properties:
         idToken:
           type: string
           minLength: 1
-          example: string
       required:
         - idToken
     EmailVerificationResendRequest:
@@ -5875,7 +4202,6 @@ components:
           format: email
           maxLength: 255
           minLength: 0
-          example: reader@example.com
       required:
         - email
     EmailVerificationConfirmRequest:
@@ -5886,59 +4212,47 @@ components:
           format: email
           maxLength: 255
           minLength: 0
-          example: reader@example.com
         code:
           type: string
           pattern: '[0-9]{6}'
-          example: '123456'
         token:
           type: string
           maxLength: 128
           minLength: 0
-          example: eyJhbGciOiJIUzI1NiJ9.demo-email-verification-token
         validCombination:
           type: boolean
-          example: true
     AdminUserResponse:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         email:
           type: string
-          example: reader@example.com
         fullName:
           type: string
-          example: Nguyễn Văn A
         role:
           type: string
           enum:
             - USER
             - ADMIN
-          example: USER
         status:
           type: string
           enum:
             - ACTIVE
             - SUSPENDED
-          example: ACTIVE
         createdAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
         updatedAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
     CategoryMergeRequest:
       type: object
       properties:
         targetId:
           type: string
           format: uuid
-          example: d9e0f1a2-b3c4-4d5e-8f6a-7b8c9d0e1f2a
       required:
         - targetId
     CanaryRevokeRequest:
@@ -5952,17 +4266,14 @@ components:
             - SUSPENDED
             - ADMIN
             - PASSWORD_CHANGED
-          example: RETURNED
     BookRef:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         title:
           type: string
-          example: Lập trình hướng đối tượng với Java
     CanaryTokenDetail:
       type: object
       properties:
@@ -5970,17 +4281,13 @@ components:
           $ref: '#/components/schemas/CanaryTokenSummary'
         revokeReason:
           type: string
-          example: string
         createdIpAddress:
           type: string
           description: IP của thiết bị đã yêu cầu cấp token.
-          example: string
         createdIpHash:
           type: string
-          example: string
         createdUaHash:
           type: string
-          example: string
         createdLocation:
           $ref: '#/components/schemas/ClientLocationResponse'
         file:
@@ -5995,10 +4302,8 @@ components:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         tokenPrefix:
           type: string
-          example: string
         book:
           $ref: '#/components/schemas/BookRef'
         user:
@@ -6006,88 +4311,69 @@ components:
         loanId:
           type: string
           format: uuid
-          example: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
         purpose:
           type: string
           enum:
             - READ
             - PREVIEW
-          example: READ
         issuedAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         expiresAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:20:30Z'
         revokedAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         lastSeenAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         accessCount:
           type: integer
           format: int32
-          example: 1
         distinctIpCount:
           type: integer
           format: int64
-          example: 1
         status:
           type: string
           enum:
             - ACTIVE
             - EXPIRED
             - REVOKED
-          example: ACTIVE
     FileRef:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         kind:
           type: string
-          example: PREVIEW
         originalName:
           type: string
-          example: lthdt-java-preview.pdf
         sizeBytes:
           type: integer
           format: int64
-          example: 1048576
         sha256:
           type: string
-          example: string
     UserRef:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         email:
           type: string
-          example: reader@example.com
         fullName:
           type: string
-          example: Nguyễn Văn A
     CanaryRevokeForUserRequest:
       type: object
       properties:
         userId:
           type: string
           format: uuid
-          example: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
         bookId:
           type: string
           format: uuid
-          example: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70
       required:
         - userId
     CanaryRevokeCountResponse:
@@ -6096,48 +4382,37 @@ components:
         revoked:
           type: integer
           format: int32
-          example: 1
     BookFileResponse:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          example: 0b7a1df2-8b3c-4f8e-9a10-1c2d3e4f5a60
         kind:
           type: string
           enum:
             - PREVIEW
             - FULL
-          example: PREVIEW
         originalName:
           type: string
-          example: lthdt-java-preview.pdf
         contentType:
           type: string
-          example: application/pdf
         sizeBytes:
           type: integer
           format: int64
-          example: 1048576
         pageCount:
           type: integer
           format: int32
-          example: 464
         sha256:
           type: string
-          example: string
         status:
           type: string
-          example: ACTIVE
         createdAt:
           type: string
           format: date-time
-          example: '2026-11-15T08:15:30Z'
         archivedAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
     UpdateProfileRequest:
       type: object
       properties:
@@ -6145,7 +4420,6 @@ components:
           type: string
           maxLength: 255
           minLength: 0
-          example: Nguyễn Văn A
       required:
         - fullName
     CopyCountsRequest:
@@ -6155,12 +4429,10 @@ components:
           type: integer
           format: int32
           minimum: 0
-          example: 5
         availableCopies:
           type: integer
           format: int32
           minimum: 0
-          example: 3
     Pageable:
       type: object
       properties:
@@ -6168,12 +4440,10 @@ components:
           type: integer
           format: int32
           minimum: 0
-          example: 1
         size:
           type: integer
           format: int32
           minimum: 1
-          example: 20
         sort:
           type: array
           items:
@@ -6184,15 +4454,12 @@ components:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6200,7 +4467,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6208,66 +4474,51 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     PageableObject:
       type: object
       properties:
         offset:
           type: integer
           format: int64
-          example: 1
         paged:
           type: boolean
-          example: true
         pageNumber:
           type: integer
           format: int32
-          example: 1
         pageSize:
           type: integer
           format: int32
-          example: 1
         sort:
           $ref: '#/components/schemas/SortObject'
         unpaged:
           type: boolean
-          example: true
     SortObject:
       type: object
       properties:
         empty:
           type: boolean
-          example: false
         sorted:
           type: boolean
-          example: true
         unsorted:
           type: boolean
-          example: true
     PageLoanResponse:
       type: object
       properties:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6275,7 +4526,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6283,54 +4533,41 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     ReadingAccessResponse:
       type: object
       properties:
         canRead:
           type: boolean
-          example: true
         canPreview:
           type: boolean
-          example: true
         loanId:
           type: string
           format: uuid
-          example: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70
         dueAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         hasFullFile:
           type: boolean
-          example: true
         hasPreviewFile:
           type: boolean
-          example: true
     PageBookResponse:
       type: object
       properties:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6338,7 +4575,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6346,26 +4582,20 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     ReviewStatsResponse:
       type: object
       properties:
         averageRating:
           type: number
-          example: 1
         totalReviews:
           type: integer
           format: int64
-          example: 512
         ratingDistribution:
           type: object
           additionalProperties:
@@ -6376,28 +4606,22 @@ components:
       properties:
         eligible:
           type: boolean
-          example: true
         alreadyReviewed:
           type: boolean
-          example: true
         reason:
           type: string
-          example: Bạn đã mượn và đang đọc cuốn sách này
     PageAdminUserResponse:
       type: object
       properties:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6405,7 +4629,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6413,39 +4636,30 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     AdminStatsResponse:
       type: object
       properties:
         totalUsers:
           type: integer
           format: int64
-          example: 340
         totalAdmins:
           type: integer
           format: int64
-          example: 1
         activeBooks:
           type: integer
           format: int64
-          example: 1
         totalCopies:
           type: integer
           format: int64
-          example: 5
         availableCopies:
           type: integer
           format: int64
-          example: 3
         loansByStatus:
           type: object
           additionalProperties:
@@ -6469,40 +4683,32 @@ components:
         date:
           type: string
           format: date
-          example: '2026-11-29'
         borrowed:
           type: integer
           format: int64
-          example: 1
         returned:
           type: integer
           format: int64
-          example: 1
     NamedCount:
       type: object
       properties:
         name:
           type: string
-          example: string
         count:
           type: integer
           format: int64
-          example: 1
     PageCanaryTokenSummary:
       type: object
       properties:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6510,7 +4716,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6518,55 +4723,41 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     ClientLocationResponse:
       type: object
       description: IP và vị trí ước lượng của thiết bị tại thời điểm truy cập.
       properties:
         ipAddress:
           type: string
-          example: string
         ipVersion:
           type: string
           enum:
             - IPv4
             - IPv6
-          example: IPv4
         countryCode:
           type: string
-          example: string
         country:
           type: string
-          example: string
         region:
           type: string
-          example: string
         city:
           type: string
-          example: string
         latitude:
           type: number
           format: double
-          example: 1
         longitude:
           type: number
           format: double
-          example: 1
         timezone:
           type: string
-          example: string
         isp:
           type: string
-          example: string
         source:
           type: string
           enum:
@@ -6574,28 +4765,22 @@ components:
             - GEOIP
             - LOCAL
             - UNKNOWN
-          example: PENDING
     CanaryAccessResponse:
       type: object
       properties:
         id:
           type: integer
           format: int64
-          example: 1
         accessedAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         ipHash:
           type: string
-          example: string
         uaHash:
           type: string
-          example: string
         ipAddress:
           type: string
           description: Địa chỉ IP của thiết bị đã dùng token.
-          example: string
         location:
           $ref: '#/components/schemas/ClientLocationResponse'
         outcome:
@@ -6606,17 +4791,13 @@ components:
             - REVOKED
             - FORBIDDEN
             - NOT_FOUND
-          example: OK
         bytesSent:
           type: integer
           format: int64
-          example: 1
         rangeHeader:
           type: string
-          example: string
         requestId:
           type: string
-          example: string
     CanaryGroupSummary:
       type: object
       description: Một nhóm token của cùng một người đọc cho cùng một bản PDF.
@@ -6628,42 +4809,33 @@ components:
         tokenCount:
           type: integer
           format: int64
-          example: 1
         activeTokenCount:
           type: integer
           format: int64
-          example: 1
         accessCount:
           type: integer
           format: int64
-          example: 1
         distinctIpCount:
           type: integer
           format: int64
-          example: 1
         lastSeenAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         lastIssuedAt:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
     PageCanaryGroupSummary:
       type: object
       properties:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6671,7 +4843,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6679,31 +4850,24 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     PageCanaryAccessResponse:
       type: object
       properties:
         totalPages:
           type: integer
           format: int32
-          example: 1
         totalElements:
           type: integer
           format: int64
-          example: 2
         size:
           type: integer
           format: int32
-          example: 20
         content:
           type: array
           items:
@@ -6711,7 +4875,6 @@ components:
         number:
           type: integer
           format: int32
-          example: 0
         pageable:
           $ref: '#/components/schemas/PageableObject'
         sort:
@@ -6719,25 +4882,19 @@ components:
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     CanaryLookupResult:
       type: object
       properties:
         matched:
           type: boolean
-          example: true
         matchType:
           type: string
-          example: string
         tokens:
           type: array
           items:
@@ -6758,17 +4915,13 @@ components:
         status:
           type: integer
           format: int32
-          example: 403
         code:
           type: string
-          example: LOAN_REQUIRED
         message:
           type: string
-          example: an active loan is required to read this book
         timestamp:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         fieldErrors:
           type:
             - object
@@ -6776,8 +4929,6 @@ components:
           additionalProperties:
             type: string
           description: 'Chỉ có khi lỗi validation 400: tên field → thông điệp.'
-          example:
-            email: must be a well-formed email address
     PageMeta:
       type: object
       description: Các field phân trang có trong mọi response kiểu Page của Spring.
@@ -6785,33 +4936,25 @@ components:
         totalElements:
           type: integer
           format: int64
-          example: 2
         totalPages:
           type: integer
           format: int32
-          example: 1
         number:
           type: integer
           format: int32
           description: Trang hiện tại, 0-based
-          example: 0
         size:
           type: integer
           format: int32
-          example: 20
         numberOfElements:
           type: integer
           format: int32
-          example: 2
         first:
           type: boolean
-          example: true
         last:
           type: boolean
-          example: true
         empty:
           type: boolean
-          example: false
     ServerError:
       type: object
       description: >-
@@ -6821,17 +4964,13 @@ components:
         timestamp:
           type: string
           format: date-time
-          example: '2026-11-29T08:15:30Z'
         status:
           type: integer
           format: int32
-          example: 500
         error:
           type: string
-          example: Internal Server Error
         path:
           type: string
-          example: /api/v1/users/me/loans
   securitySchemes:
     bearerAuth:
       type: http
@@ -6856,32 +4995,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            thieu-field-bat-buoc:
-              summary: Thiếu field bắt buộc (ví dụ tạo sách không gửi `title`)
-              value:
-                status: 400
-                code: VALIDATION_FAILED
-                message: invalid request data
-                timestamp: '2026-11-29T08:15:30Z'
-                fieldErrors:
-                  title: must not be blank
-            sai-dinh-dang:
-              summary: Sai định dạng hoặc vi phạm ràng buộc (ví dụ `rating` ngoài 1..5)
-              value:
-                status: 400
-                code: VALIDATION_FAILED
-                message: invalid request data
-                timestamp: '2026-11-29T08:15:30Z'
-                fieldErrors:
-                  rating: must be greater than or equal to 1
-            body-khong-doc-duoc:
-              summary: Body JSON sai cú pháp hoặc sai kiểu dữ liệu
-              value:
-                status: 400
-                code: VALIDATION_FAILED
-                message: invalid request data
-                timestamp: '2026-11-29T08:15:30Z'
     Unauthorized:
       description: >-
         **401 — Chưa xác thực hoặc access token không hợp lệ.**
@@ -6896,41 +5009,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            khong-gui-token:
-              summary: Không gửi header Authorization trên endpoint yêu cầu đăng nhập
-              value:
-                status: 401
-                code: UNAUTHORIZED
-                message: not authenticated or invalid token
-                timestamp: '2026-11-29T08:15:30Z'
-            token-het-han:
-              summary: >-
-                Access token hết hạn (TTL 15 phút) — gọi `POST
-                /api/v1/public/auth/refresh` để lấy token mới
-              value:
-                status: 401
-                code: UNAUTHORIZED
-                message: not authenticated or invalid token
-                timestamp: '2026-11-29T08:15:30Z'
-            token-khong-hop-le:
-              summary: >-
-                Token sai chữ ký, sai issuer, hoặc là refresh token chứ không
-                phải access token
-              value:
-                status: 401
-                code: UNAUTHORIZED
-                message: not authenticated or invalid token
-                timestamp: '2026-11-29T08:15:30Z'
-            sai-thong-tin-dang-nhap:
-              summary: >-
-                Đăng nhập sai email/mật khẩu hoặc refresh token không còn hiệu
-                lực
-              value:
-                status: 401
-                code: UNAUTHORIZED
-                message: not authenticated or invalid token
-                timestamp: '2026-11-29T08:15:30Z'
     Forbidden:
       description: >-
         **403 — Đã xác thực nhưng không được phép thực hiện.**
@@ -6944,67 +5022,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            thieu-role-admin:
-              summary: Access token của bạn đọc (role USER) gọi API quản trị
-              value:
-                status: 403
-                code: FORBIDDEN
-                message: access denied
-                timestamp: '2026-11-29T08:15:30Z'
-            tai-khoan-bi-khoa:
-              summary: >-
-                Tài khoản đã bị quản trị viên khóa (`status =
-                SUSPENDED`/`DISABLED`)
-              value:
-                status: 403
-                code: ACCOUNT_DISABLED
-                message: account is disabled
-                timestamp: '2026-11-29T08:15:30Z'
-            email-chua-xac-thuc:
-              summary: Đăng nhập khi email chưa xác thực OTP
-              value:
-                status: 403
-                code: EMAIL_NOT_VERIFIED
-                message: verify your email before signing in
-                timestamp: '2026-11-29T08:15:30Z'
-            chua-muon-sach:
-              summary: Xin link đọc bản FULL nhưng không có lượt mượn đang hoạt động
-              value:
-                status: 403
-                code: LOAN_REQUIRED
-                message: an active loan is required to read this book
-                timestamp: '2026-11-29T08:15:30Z'
-            tai-khoan-bi-dinh-chi:
-              summary: Tài khoản bị đình chỉ nên không được mượn sách
-              value:
-                status: 403
-                code: USER_SUSPENDED
-                message: suspended users cannot borrow books
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-phai-chu-so-huu:
-              summary: Sửa/xóa đánh giá không phải do mình viết
-              value:
-                status: 403
-                code: REVIEW_FORBIDDEN
-                message: You are not allowed to modify this review
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-du-dieu-kien-danh-gia:
-              summary: Viết đánh giá khi chưa mượn hoặc chưa trả sách
-              value:
-                status: 403
-                code: REVIEW_NOT_ELIGIBLE
-                message: you can only review books you have borrowed and returned
-                timestamp: '2026-11-29T08:15:30Z'
-            link-doc-bi-thu-hoi:
-              summary: >-
-                Canary token còn hạn nhưng quyền đọc đã bị thu hồi (ví dụ sách
-                bị đánh dấu mất)
-              value:
-                status: 403
-                code: CANARY_ACCESS_FORBIDDEN
-                message: you are no longer allowed to read this book
-                timestamp: '2026-11-29T08:15:30Z'
     NotFound:
       description: >-
         **404 — Không tìm thấy tài nguyên** (`*_NOT_FOUND`).
@@ -7017,56 +5034,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            khong-thay-sach:
-              summary: '`bookId` không tồn tại hoặc đã bị xóa'
-              value:
-                status: 404
-                code: BOOK_NOT_FOUND
-                message: 'Book not found: 5c1e0a92-2b7f-4c3d-8f11-2a3b4c5d6e70'
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-thay-luot-muon:
-              summary: '`loanId` không tồn tại'
-              value:
-                status: 404
-                code: LOAN_NOT_FOUND
-                message: 'Loan not found: d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70'
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-thay-nguoi-dung:
-              summary: '`userId` không tồn tại'
-              value:
-                status: 404
-                code: USER_NOT_FOUND
-                message: user not found
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-thay-danh-gia:
-              summary: '`reviewId` không tồn tại'
-              value:
-                status: 404
-                code: REVIEW_NOT_FOUND
-                message: 'Review not found: e7f8a9b0-c1d2-4e3f-9a4b-5c6d7e8f9a0b'
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-thay-the-loai:
-              summary: '`id` của thể loại không tồn tại'
-              value:
-                status: 404
-                code: CATEGORY_NOT_FOUND
-                message: 'Category not found: c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f'
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-thay-tep:
-              summary: '`fileId` không tồn tại hoặc không thuộc `bookId`'
-              value:
-                status: 404
-                code: BOOK_FILE_NOT_FOUND
-                message: book file not found
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-thay-link-doc:
-              summary: Canary token trong URL không tồn tại hoặc đã bị xóa
-              value:
-                status: 404
-                code: CANARY_TOKEN_NOT_FOUND
-                message: reading link not found
-                timestamp: '2026-11-29T08:15:30Z'
     Conflict:
       description: >-
         **409 — Xung đột với trạng thái/dữ liệu hiện có.**
@@ -7080,99 +5047,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            da-co-luot-muon:
-              summary: Người dùng đã có lượt mượn đang mở cho cùng cuốn sách
-              value:
-                status: 409
-                code: LOAN_ALREADY_OPEN
-                message: user already has an open loan for this book
-                timestamp: '2026-11-29T08:15:30Z'
-            het-ban-sao:
-              summary: Sách đã hết bản sao khả dụng
-              value:
-                status: 409
-                code: NO_COPIES_AVAILABLE
-                message: no available copies
-                timestamp: '2026-11-29T08:15:30Z'
-            sach-ngung-luu-hanh:
-              summary: Sách đã bị ngừng lưu hành nên không thể mượn
-              value:
-                status: 409
-                code: BOOK_RETIRED
-                message: retired books cannot be borrowed
-                timestamp: '2026-11-29T08:15:30Z'
-            da-danh-gia-roi:
-              summary: Mỗi người chỉ được đánh giá một cuốn sách một lần
-              value:
-                status: 409
-                code: REVIEW_ALREADY_EXISTS
-                message: You have already reviewed this book
-                timestamp: '2026-11-29T08:15:30Z'
-            email-da-ton-tai:
-              summary: >-
-                Đăng ký/đăng nhập Google với email đã được dùng bởi phương thức
-                khác
-              value:
-                status: 409
-                code: EMAIL_ALREADY_REGISTERED
-                message: email is already registered
-                timestamp: '2026-11-29T08:15:30Z'
-            isbn-da-ton-tai:
-              summary: Đã có sách khác dùng cùng `isbn13`
-              value:
-                status: 409
-                code: ISBN13_ALREADY_EXISTS
-                message: a book with this isbn13 already exists
-                timestamp: '2026-11-29T08:15:30Z'
-            the-loai-da-ton-tai:
-              summary: Tên thể loại đã tồn tại
-              value:
-                status: 409
-                code: CATEGORY_ALREADY_EXISTS
-                message: a category with this name already exists
-                timestamp: '2026-11-29T08:15:30Z'
-            the-loai-con-sach:
-              summary: Xóa thể loại đang còn sách — hãy gộp vào thể loại khác
-              value:
-                status: 409
-                code: CATEGORY_IN_USE
-                message: >-
-                  category still has books; merge it into another category
-                  instead
-                timestamp: '2026-11-29T08:15:30Z'
-            khong-co-pdf:
-              summary: Sách không có tệp PDF ACTIVE cho mục đích yêu cầu
-              value:
-                status: 409
-                code: BOOK_FILE_NOT_AVAILABLE
-                message: this book has no PDF for the requested purpose
-                timestamp: '2026-11-29T08:15:30Z'
-            luot-muon-da-dong:
-              summary: Trả sách khi lượt mượn đã đóng
-              value:
-                status: 409
-                code: LOAN_ALREADY_CLOSED
-                message: loan is already closed
-                timestamp: '2026-11-29T08:15:30Z'
-            sai-trang-thai-luot-muon:
-              summary: >-
-                Gia hạn lượt mượn không ở trạng thái ACTIVE, hoặc đã hết lượt
-                gia hạn
-              value:
-                status: 409
-                code: RENEWAL_LIMIT_REACHED
-                message: loan renewal limit reached
-                timestamp: '2026-11-29T08:15:30Z'
-            dang-nhap-google:
-              summary: >-
-                Tài khoản được tạo bằng Google nên không có mật khẩu để đổi/đăng
-                nhập
-              value:
-                status: 409
-                code: GOOGLE_ACCOUNT_ONLY
-                message: this account signs in with Google
-                timestamp: '2026-11-29T08:15:30Z'
     Gone:
       description: >-
         **410 — Link đọc (canary token) không còn dùng được.**
@@ -7185,28 +5059,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            link-het-han:
-              summary: Canary token quá thời gian sống (TTL ngắn, mặc định vài phút)
-              value:
-                status: 410
-                code: CANARY_TOKEN_EXPIRED
-                message: reading link has expired
-                timestamp: '2026-11-29T08:15:30Z'
-            link-bi-thu-hoi:
-              summary: Canary token đã bị quản trị viên thu hồi
-              value:
-                status: 410
-                code: CANARY_TOKEN_REVOKED
-                message: reading link has been revoked
-                timestamp: '2026-11-29T08:15:30Z'
-            tep-khong-con:
-              summary: Tệp PDF gắn với token đã bị archive/không còn trong storage
-              value:
-                status: 410
-                code: CANARY_FILE_UNAVAILABLE
-                message: the stored PDF is no longer available
-                timestamp: '2026-11-29T08:15:30Z'
     PayloadTooLarge:
       description: >-
         **413 — Tệp tải lên vượt dung lượng cho phép** (`BOOK_FILE_TOO_LARGE`,
@@ -7215,14 +5067,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            tep-qua-lon:
-              summary: PDF lớn hơn giới hạn cấu hình
-              value:
-                status: 413
-                code: BOOK_FILE_TOO_LARGE
-                message: file exceeds the allowed size
-                timestamp: '2026-11-29T08:15:30Z'
     UnsupportedMediaType:
       description: >-
         **415 — Định dạng tệp không được hỗ trợ**
@@ -7231,16 +5075,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            sai-content-type:
-              summary: >-
-                Upload file .docx/.jpg hoặc content-type không phải
-                application/pdf
-              value:
-                status: 415
-                code: BOOK_FILE_TYPE_UNSUPPORTED
-                message: only application/pdf is accepted
-                timestamp: '2026-11-29T08:15:30Z'
     UnprocessableEntity:
       description: >-
         **422 — Cú pháp đúng nhưng vi phạm quy tắc nghiệp vụ.**
@@ -7253,35 +5087,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            gop-the-loai-vao-chinh-no:
-              summary: '`targetId` trùng `id` của thể loại nguồn'
-              value:
-                status: 422
-                code: CATEGORY_MERGE_SAME
-                message: cannot merge a category into itself
-                timestamp: '2026-11-29T08:15:30Z'
-            tu-ha-quyen-chinh-minh:
-              summary: Admin tự hạ quyền hoặc tự khóa tài khoản của mình
-              value:
-                status: 422
-                code: CANNOT_DEMOTE_SELF
-                message: admins cannot demote their own account
-                timestamp: '2026-11-29T08:15:30Z'
-            admin-hoat-dong-cuoi-cung:
-              summary: Hạ quyền admin đang hoạt động cuối cùng của hệ thống
-              value:
-                status: 422
-                code: CANNOT_DEMOTE_LAST_ACTIVE_ADMIN
-                message: the last active admin account cannot be demoted
-                timestamp: '2026-11-29T08:15:30Z'
-            pdf-khong-hop-le:
-              summary: Tệp tải lên không phải PDF hợp lệ hoặc PDF 0 trang
-              value:
-                status: 422
-                code: BOOK_FILE_INVALID
-                message: file is not a valid PDF
-                timestamp: '2026-11-29T08:15:30Z'
     TooManyRequests:
       description: >-
         **429 — Vượt giới hạn tần suất** (`RATE_LIMITED`).
@@ -7293,14 +5098,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            qua-nhieu-yeu-cau:
-              summary: Cấp link canary quá giới hạn mỗi phút
-              value:
-                status: 429
-                code: RATE_LIMITED
-                message: too many requests; try again later
-                timestamp: '2026-11-29T08:15:30Z'
     ServiceUnavailable:
       description: >-
         **503 — Dịch vụ phụ thuộc tạm thời không khả dụng**
@@ -7313,16 +5110,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          examples:
-            khong-gui-duoc-email:
-              summary: SMTP/mail provider lỗi khi gửi OTP hoặc link đặt lại mật khẩu
-              value:
-                status: 503
-                code: EMAIL_VERIFICATION_DELIVERY_FAILED
-                message: >-
-                  verification email could not be delivered; request a new email
-                  and try again
-                timestamp: '2026-11-29T08:15:30Z'
     InternalServerError:
       description: >-
         **5xx — Lỗi phía server.** Xảy ra khi có exception không mong đợi (mất
@@ -7334,12 +5121,4 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ServerError'
-          examples:
-            loi-khong-mong-doi:
-              summary: Exception không được xử lý ở server
-              value:
-                timestamp: '2026-11-29T08:15:30Z'
-                status: 500
-                error: Internal Server Error
-                path: /api/v1/users/me/loans
 

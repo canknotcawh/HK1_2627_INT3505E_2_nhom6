@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.domain.enums.UserRole;
 import com.soa.gr6.lms.domain.enums.UserStatus;
 import com.soa.gr6.lms.dto.AdminUserResponse;
@@ -28,6 +29,7 @@ public class AdminUserController {
         this.adminUserService = adminUserService;
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping
     public Page<AdminUserResponse> searchUsers(
             @RequestParam(required = false) String q,
@@ -37,26 +39,31 @@ public class AdminUserController {
         return adminUserService.searchUsers(q, status, role, pageable);
     }
 
+    @StandardApiErrorsNoConflict
     @GetMapping("/{userId}")
     public AdminUserResponse getUser(@PathVariable UUID userId) {
         return adminUserService.getUser(userId);
     }
 
+    @StandardApiErrorsNoConflict
     @PostMapping("/{userId}/suspend")
     public AdminUserResponse suspend(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID userId) {
         return adminUserService.suspendUser(admin.id(), userId);
     }
 
+    @StandardApiErrorsNoConflict
     @PostMapping("/{userId}/reactivate")
     public AdminUserResponse reactivate(@PathVariable UUID userId) {
         return adminUserService.reactivateUser(userId);
     }
 
+    @StandardApiErrorsNoConflict
     @PostMapping("/{userId}/promote")
     public AdminUserResponse promote(@PathVariable UUID userId) {
         return adminUserService.promoteToAdmin(userId);
     }
 
+    @StandardApiErrorsNoConflict
     @PostMapping("/{userId}/demote")
     public AdminUserResponse demote(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID userId) {
         return adminUserService.demoteToUser(admin.id(), userId);
