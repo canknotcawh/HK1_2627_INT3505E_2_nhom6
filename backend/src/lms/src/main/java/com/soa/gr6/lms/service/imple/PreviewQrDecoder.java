@@ -25,13 +25,18 @@ public class PreviewQrDecoder {
     }
 
     Result decodeQr(BufferedImage suspect) {
-        var regions = new ArrayList<>(BookPreviewQrMarks.scan(suspect, null, 0, 0).regions());
+        return decodeQr(suspect, () -> {});
+    }
+
+    Result decodeQr(BufferedImage suspect, Runnable checkpoint) {
+        var regions = new ArrayList<>(BookPreviewQrMarks.scan(suspect, null, 0, 0, checkpoint).regions());
         var evidence = qrEvidence(regions);
         if (evidence == null) {
-            regions.addAll(BookPreviewQrMarks.scanWithChromaCompensation(suspect));
+            regions.addAll(BookPreviewQrMarks.scanWithChromaCompensation(suspect, checkpoint));
             evidence = qrEvidence(regions);
         }
         if (evidence == null) return insufficient();
+        checkpoint.run();
         var pages = jdbc.query("""
                 SELECT d.page_number, c.width, c.height
                   FROM book_preview_session s JOIN book_preview_distribution d ON d.session_id = s.fingerprint

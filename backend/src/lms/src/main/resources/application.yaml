@@ -31,8 +31,11 @@ app:
     spread-spectrum-key-id: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_KEY_ID:v5-1}
     spread-spectrum-retained-keys: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_RETAINED_KEYS:}
     trace:
-      detection-threshold: ${APP_BOOK_PREVIEW_TRACE_DETECTION_THRESHOLD:0.70}
-      minimum-margin: ${APP_BOOK_PREVIEW_TRACE_MINIMUM_MARGIN:0.30}
+      job-directory: ${APP_BOOK_PREVIEW_TRACE_JOB_DIRECTORY:${app.book-preview.storage-directory}/analysis-jobs}
+      null-samples: ${APP_BOOK_PREVIEW_TRACE_NULL_SAMPLES:1000}
+      timeout-seconds: ${APP_BOOK_PREVIEW_TRACE_TIMEOUT_SECONDS:180}
+      null-model-approvals: ${APP_BOOK_PREVIEW_TRACE_NULL_MODEL_APPROVALS:}
+      single-candidate-approvals: ${APP_BOOK_PREVIEW_TRACE_SINGLE_CANDIDATE_APPROVALS:}
       min-block-sites: ${APP_BOOK_PREVIEW_TRACE_MIN_BLOCK_SITES:48}
       min-blocks: ${APP_BOOK_PREVIEW_TRACE_MIN_BLOCKS:4}
       min-sites: ${APP_BOOK_PREVIEW_TRACE_MIN_SITES:512}
@@ -81,6 +84,8 @@ app:
 spring.jpa.show-sql: false
 
 logging:
+  pattern:
+    level: "%5p %kvp"
   level:
     root: INFO
     com.soa.gr6.lms: INFO

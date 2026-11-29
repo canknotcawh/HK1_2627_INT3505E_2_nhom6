@@ -1,15 +1,12 @@
 package com.soa.gr6.lms.service.imple;
 
-import com.soa.gr6.lms.dto.PreviewTraceResponse.Candidate;
 import com.soa.gr6.lms.service.imple.BookPreviewSpreadSpectrum.Block;
-import com.soa.gr6.lms.service.imple.BookPreviewSpreadSpectrum.Context;
 import com.soa.gr6.lms.service.imple.BookPreviewSpreadSpectrum.Raster;
 import org.slf4j.LoggerFactory;
 
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Comparator;
 import java.util.List;
 
 final class SpreadSpectrumCorrelation {
@@ -20,66 +17,101 @@ final class SpreadSpectrumCorrelation {
 
     private SpreadSpectrumCorrelation() {}
 
-    static Branch extract(String name, double weight, BufferedImage suspect, BufferedImage reference, List<Block> layout,
-                          int erosion, int minimumSites, double maxBlockError) {
+    static List<Branch> extractLayouts(String name, double weight, BufferedImage suspect, BufferedImage reference,
+            List<List<Block>> layouts, int erosion, int minimumSites, double maxBlockError) {
         var source = Raster.observed(suspect);
         var target = Raster.observed(reference);
         var visibility = visibilityIntegral(source, erosion);
         var photometry = photometry(source, target);
-        var blocks = new ArrayList<Vector>();
-        for (int i = 0; i < layout.size(); i++) {
-            var block = layout.get(i);
+        var vectors = layouts.stream().map(_ -> new ArrayList<Vector>()).toList();
+        boolean raw = name.equals("raw");
+        var grid = layouts.getFirst();
+        for (int position = 0; position < grid.size(); position++) {
+            var block = grid.get(position);
             double quality = quality(source, target, block, photometry, maxBlockError);
             if (quality <= 0) continue;
             var measured = source.tile(block.x(), block.y());
-            var baseline = target.tile(block.x(), block.y());
             SpreadSpectrumHaar.forward(measured);
-            if (!name.equals("raw")) SpreadSpectrumHaar.forward(baseline);
-            var indices = new int[block.sites().size()];
-            var signals = new double[indices.length];
-            double energy = 0;
-            int count = 0;
-            for (var site : block.sites()) {
-                int x = block.x() + site.x(), y = block.y() + site.y(), size = site.support();
-                if (!observed(visibility, source.width(), x, y, size)) continue;
-                double original = name.equals("raw") ? site.original() : baseline[site.coefficient()];
-                double value = (measured[site.coefficient()] * photometry.gain() - original) / site.alpha();
-                if (!Double.isFinite(value)) continue;
-                indices[count] = site.index();
-                signals[count++] = value;
-                energy += value * value;
-            }
-            if (count >= minimumSites && energy > MIN_ENERGY) {
-                blocks.add(new Vector(i, block.row(), block.column(), indices, signals, count,
-                        Math.sqrt(energy), count * quality));
+            var baseline = raw ? null : target.tile(block.x(), block.y());
+            if (baseline != null) SpreadSpectrumHaar.forward(baseline);
+            for (int i = 0; i < layouts.size(); i++) {
+                var layoutBlock = layouts.get(i).get(position);
+                var vector = extractVector(layoutBlock, position, measured, baseline, visibility, source.width(),
+                        photometry.gain(), quality, minimumSites);
+                if (vector != null) vectors.get(i).add(vector);
             }
         }
-        return new Branch(name, weight, List.copyOf(blocks));
+        return vectors.stream().map(blocks -> new Branch(name, weight, List.copyOf(blocks))).toList();
     }
 
-    static Scores rank(BookPreviewSpreadSpectrum encoder, List<Context> candidates, List<Branch> branches) {
+    private static Vector extractVector(Block block, int position, double[] measured, double[] baseline,
+            int[] visibility, int width, double gain, double quality, int minimumSites) {
+        var indices = new int[block.sites().size()];
+        var signals = new double[indices.length];
+        double energy = 0;
+        int count = 0;
+        for (var site : block.sites()) {
+            int x = block.x() + site.x(), y = block.y() + site.y(), size = site.support();
+            if (!observed(visibility, width, x, y, size)) continue;
+            double original = baseline == null ? site.original() : baseline[site.coefficient()];
+            double value = (measured[site.coefficient()] * gain - original) / site.alpha();
+            if (!Double.isFinite(value)) continue;
+            indices[count] = site.index();
+            signals[count++] = value;
+            energy += value * value;
+        }
+        return count >= minimumSites && energy > MIN_ENERGY
+                ? new Vector(position, block.row(), block.column(), indices, signals, count,
+                        Math.sqrt(energy), count * quality)
+                : null;
+    }
+
+    static Prepared prepare(List<Branch> branches) {
         var valid = branches.stream().filter(branch -> !branch.blocks().isEmpty()).toList();
         var coefficients = new BitSet();
-        var blocks = new BitSet();
+        var blocks = new java.util.TreeMap<Integer, Vector>();
         for (var branch : valid) {
             for (var block : branch.blocks()) {
-                blocks.set(block.position());
+                blocks.putIfAbsent(block.position(), block);
                 for (int i = 0; i < block.count(); i++) coefficients.set(block.position() * LENGTH + block.indices()[i]);
             }
         }
-        var scores = new ArrayList<Candidate>();
-        for (Context candidate : candidates) {
+        return new Prepared(valid, List.copyOf(blocks.values()), coefficients.cardinality());
+    }
+
+    record Prepared(List<Branch> branches, List<Vector> blocks, int coefficients) {
+        List<String> branchNames() {
+            return branches.stream().map(Branch::name).toList();
+        }
+
+        Scorer scorer() {
+            return new Scorer(this);
+        }
+    }
+
+    static final class Scorer {
+        private final Prepared prepared;
+        private final double[][] vectors;
+
+        Scorer(Prepared prepared) {
+            this.prepared = prepared;
+            int length = prepared.blocks().isEmpty() ? 0 : prepared.blocks().getLast().position() + 1;
+            vectors = new double[length][];
+            for (var block : prepared.blocks()) vectors[block.position()] = new double[LENGTH];
+        }
+
+        double score(Fingerprint fingerprint, String session) {
+            for (var block : prepared.blocks()) {
+                fingerprint.fill(block.row(), block.column(), vectors[block.position()]);
+            }
             double weighted = 0, weight = 0;
-            var vectors = new java.util.HashMap<Integer, double[]>();
-            for (var branch : valid) {
+            for (var branch : prepared.branches()) {
                 double blockSum = 0, blockWeight = 0;
                 for (var block : branch.blocks()) {
-                    double[] expected = vectors.computeIfAbsent(block.position(),
-                            ignored -> encoder.fingerprint(candidate, block.row(), block.column()));
-                    double score = block.cosine(expected);
-                    if (!Double.isFinite(score)) continue;
-                    if (log.isDebugEnabled()) {
-                        log.debug("V5 session {} branch {} block ({}, {}): cosine={}, sites={}", candidate.session(),
+                    double score = block.cosine(vectors[block.position()]);
+                    if (!Double.isFinite(score)) return Double.NaN;
+                    if (session != null) {
+                        log.debug("V5 session {} branch {} block ({}, {}): cosine={}, sites={}", session,
                                 branch.name(), block.row(), block.column(), score, block.count());
                     }
                     blockSum += score * block.weight();
@@ -89,14 +121,17 @@ final class SpreadSpectrumCorrelation {
                     double branchWeight = branch.weight() * blockWeight;
                     weighted += branch.weight() * blockSum;
                     weight += branchWeight;
-                    log.debug("V5 session {} branch {}: cosine={}", candidate.session(), branch.name(), blockSum / blockWeight);
+                    if (session != null) {
+                        log.debug("V5 session {} branch {}: cosine={}", session, branch.name(), blockSum / blockWeight);
+                    }
                 }
             }
-            if (weight > 0) scores.add(new Candidate(candidate.session(), weighted / weight));
+            return weight > 0 ? weighted / weight : Double.NaN;
         }
-        scores.sort(Comparator.comparingDouble(Candidate::score).reversed().thenComparing(Candidate::sessionId));
-        return new Scores(List.copyOf(scores), blocks.cardinality(), coefficients.cardinality(),
-                valid.stream().map(Branch::name).toList());
+    }
+
+    interface Fingerprint {
+        void fill(int row, int column, double[] destination);
     }
 
     private static int[] visibilityIntegral(Raster raster, int erosion) {
@@ -179,10 +214,9 @@ final class SpreadSpectrumCorrelation {
     }
 
     record Branch(String name, double weight, List<Vector> blocks) {}
-    record Scores(List<Candidate> candidates, int blocks, int coefficients, List<String> branches) {}
     private record Photometry(double gain, double offset) {}
 
-    private record Vector(int position, int row, int column, int[] indices, double[] signals,
+    record Vector(int position, int row, int column, int[] indices, double[] signals,
                           int count, double norm, double weight) {
         double cosine(double[] expected) {
             double dot = 0, energy = 0;

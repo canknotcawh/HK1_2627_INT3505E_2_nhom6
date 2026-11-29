@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.UUID;
 
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -126,5 +128,39 @@ class PageMatchingServiceTest {
         var error = assertThrows(ResponseStatusException.class,
                 () -> service.identify(MediaType.IMAGE_PNG, new byte[]{1}));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+    }
+
+    @Test
+    void forwardsSelectionAndCorrelatesWorkerTimeout() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var analysis = UUID.randomUUID();
+        String version = "b".repeat(64);
+        server.createContext("/align-preview", exchange -> {
+            try (exchange) {
+                if (!("documentId=" + version + "&pageNumber=8").equals(exchange.getRequestURI().getQuery())
+                        || !analysis.toString().equals(exchange.getRequestHeaders().getFirst("X-Analysis-Id"))
+                        || exchange.getRequestHeaders().getFirst("X-Analysis-Budget-Ms") == null) {
+                    exchange.sendResponseHeaders(400, -1);
+                    return;
+                }
+                byte[] body = """
+                        {"code":"TIMEOUT","stage":"LIGHTGLUE","cause":"worker_deadline","elapsedMs":500}
+                        """.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(504, body.length);
+                exchange.getResponseBody().write(body);
+            }
+        });
+        server.start();
+        try {
+            var service = new PageMatchingService("http://127.0.0.1:" + server.getAddress().getPort(), "test-token");
+            var error = assertThrows(PageMatchingService.WorkerTimeout.class, () ->
+                    service.alignPreview(MediaType.IMAGE_PNG, new byte[]{1}, Duration.ofSeconds(5), analysis, version, 8));
+            assertEquals("LIGHTGLUE", error.stage());
+            assertEquals("worker_deadline", error.getReason());
+            assertEquals(500L, error.elapsedMs());
+        } finally {
+            server.stop(0);
+        }
     }
 }

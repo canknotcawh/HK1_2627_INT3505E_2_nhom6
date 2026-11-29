@@ -1,6 +1,8 @@
 import unittest
 import base64
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import cv2
@@ -8,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 from alignment import align, resize_transform
-from matching import Evidence, corroborates_sparse_page, identify, select, verify
+from matching import Evidence, canonical_features, corroborates_sparse_page, identify, select, verify
 
 
 class GeometricVerificationTest(unittest.TestCase):
@@ -109,3 +111,41 @@ class GeometricVerificationTest(unittest.TestCase):
         self.assertEqual(6, result["pageNumber"])
         self.assertEqual("lightglue", result["method"])
         models.deep_pairs.assert_called_once()
+
+    def test_empty_retrieval_does_not_fall_back_to_the_whole_library(self):
+        db = Mock()
+        db.execute.return_value = [dict(document_id="test", page_number=6)]
+        models = Mock()
+        models.read_text.return_value = []
+        with patch("matching.visual_candidates", return_value=[]):
+            result = identify(db, Image.new("RGB", (32, 32)), models)
+        self.assertEqual({"status": "no_match"}, result)
+        models.deep_pairs.assert_not_called()
+
+    def test_manual_checks_only_selected_page_and_skips_retrieval(self):
+        db = Mock()
+        db.execute.return_value = [dict(document_id="test", page_number=6, display_name="PDF",
+                                        canonical_w=100, canonical_h=100, sift_feature_path="6.npz")]
+        models = Mock()
+        points = np.random.default_rng(10).uniform(5, 90, (40, 2)).astype(np.float32)
+        with patch("matching.visual_candidates") as visual, \
+                patch("matching.sift_pairs", return_value=(points, points)) as match:
+            result = identify(db, Image.new("RGB", (100, 100)), models, selection=("test", 6))
+        self.assertEqual("matched", result["status"])
+        self.assertEqual(("test", 6), db.execute.call_args.args[1])
+        match.assert_called_once()
+        visual.assert_not_called()
+        models.read_text.assert_not_called()
+
+    def test_canonical_cache_reuses_features_and_invalidates_on_version_change(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "page.npz"
+            features = np.ones((1, 128), dtype=np.float32)
+            points = np.zeros((1, 2), dtype=np.float32)
+            np.savez(path, coordinates=points, descriptors=features)
+            first = canonical_features(path, 1, (100, 100), "extractor-1")
+            self.assertIs(first, canonical_features(path, 1, (100, 100), "extractor-1"))
+            np.savez(path, coordinates=points, descriptors=features * 2)
+            newer = canonical_features(path, 2, (100, 100), "extractor-1")
+            np.testing.assert_array_equal(newer[1], features * 2)
+            self.assertIsNot(newer, canonical_features(path, 2, (100, 100), "extractor-2"))

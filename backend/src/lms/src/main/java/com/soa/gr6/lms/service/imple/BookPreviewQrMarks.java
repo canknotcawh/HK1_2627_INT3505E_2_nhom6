@@ -202,14 +202,22 @@ final class BookPreviewQrMarks {
     }
 
     static Scan scan(BufferedImage image, BufferedImage canonical, int offsetX, int offsetY) {
+        return scan(image, canonical, offsetX, offsetY, () -> {});
+    }
+
+    static Scan scan(BufferedImage image, BufferedImage canonical, int offsetX, int offsetY, Runnable checkpoint) {
         int width = image.getWidth();
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
         int[] reference = canonical == null ? null : canonical.getRGB(offsetX, offsetY, width, height, null, 0, width);
-        return scan(pixels, width, height, reference, 0);
+        return scan(pixels, width, height, reference, 0, checkpoint);
     }
 
     static List<Region> scanWithChromaCompensation(BufferedImage image) {
+        return scanWithChromaCompensation(image, () -> {});
+    }
+
+    static List<Region> scanWithChromaCompensation(BufferedImage image, Runnable checkpoint) {
         int width = image.getWidth();
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
@@ -223,12 +231,13 @@ final class BookPreviewQrMarks {
         // Reader overlays can tint only part of a screenshot. Try the predominant bright backgrounds.
         return IntStream.range(0, histogram.length).filter(i -> i != 255 && histogram[i] >= pixels.length / 100)
                 .boxed().sorted(Comparator.<Integer>comparingInt(i -> histogram[i]).reversed()).limit(3)
-                .flatMap(i -> scan(pixels.clone(), width, height, null, i - 255).regions().stream())
+                .flatMap(i -> scan(pixels.clone(), width, height, null, i - 255, checkpoint).regions().stream())
                 .filter(region -> region.fingerprint() != null).toList();
     }
 
-    private static Scan scan(int[] pixels, int width, int height, int[] reference, int threshold) {
+    private static Scan scan(int[] pixels, int width, int height, int[] reference, int threshold, Runnable checkpoint) {
         for (int i = 0; i < pixels.length; i++) {
+            if ((i & 65535) == 0) checkpoint.run();
             int blueMinusRed = reference == null ? chroma(pixels[i])
                     : 100 * chroma(pixels[i]) - (100 - OPACITY_PERCENT) * chroma(reference[i]);
             pixels[i] = blueMinusRed > threshold ? 0 : 0xffffff;
@@ -239,8 +248,10 @@ final class BookPreviewQrMarks {
         var regions = new ArrayList<Region>();
         var decoder = new Decoder();
         try {
+            checkpoint.run();
             var candidates = new MultiDetector(binarizer.getBlackMatrix()).detectMulti(Map.of());
             for (var candidate : candidates) {
+                checkpoint.run();
                 var bounds = bounds(candidate.getPoints(), candidate.getBits().getWidth(), width, height);
                 regions.add(bounds);
                 try {

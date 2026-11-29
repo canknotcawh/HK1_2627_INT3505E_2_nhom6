@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.soa.gr6.lms.dto.AnalysisJobResponse.PageOption;
+import com.soa.gr6.lms.dto.AnalysisJobResponse.Selection;
 
 @Component
 class BookPreviewForensicsStore {
@@ -120,6 +122,10 @@ class BookPreviewForensicsStore {
     }
 
     List<SpreadIssuance> spreadIssuances(String version, int page, int limit) {
+        return spreadIssuances(version, page, null, limit);
+    }
+
+    List<SpreadIssuance> spreadIssuances(String version, int page, UUID bookId, int limit) {
         return jdbc.query("""
                 SELECT s.fingerprint, s.book_id, c.image_id, c.storage_path, d.embedding_config_version
                 FROM book_preview_distribution d
@@ -130,12 +136,44 @@ class BookPreviewForensicsStore {
                   AND c.version = ? AND s.created_at >= ?
                   AND d.embedding_config_version = s.embedding_config
                   AND d.algorithm_version = ?
-                ORDER BY s.fingerprint LIMIT ?
-                """, (row, index) -> new SpreadIssuance(row.getString(1), row.getObject(2, UUID.class),
+                """ + (bookId == null ? "" : " AND s.book_id = ?") + " ORDER BY s.fingerprint LIMIT ?",
+                (row, index) -> new SpreadIssuance(row.getString(1), row.getObject(2, UUID.class),
                         new Canonical(row.getObject(3, UUID.class), row.getString(4)), row.getString(5)),
-                page, version, RENDER_VERSION + ":" + version,
-                java.sql.Timestamp.from(BookPreviewServiceImpl.retentionCutoff()),
-                BookPreviewQrMarks.VERSION + "+DWT_SPREAD_SPECTRUM:" + BookPreviewSpreadSpectrum.VERSION, limit);
+                issuanceParams(version, page, bookId, limit));
+    }
+
+    private static Object[] issuanceParams(String version, int page, UUID bookId, int limit) {
+        var params = new java.util.ArrayList<Object>(List.of(page, version, RENDER_VERSION + ":" + version,
+                Timestamp.from(BookPreviewServiceImpl.retentionCutoff()),
+                BookPreviewQrMarks.VERSION + "+DWT_SPREAD_SPECTRUM:" + BookPreviewSpreadSpectrum.VERSION));
+        if (bookId != null) params.add(bookId);
+        params.add(limit);
+        return params.toArray();
+    }
+
+    List<PageOption> analysisPages(Selection selection) {
+        String filter = selection == null ? "" : " AND b.id = ? AND s.master_version = ? AND p.page_number = ?";
+        Object[] args = selection == null
+                ? new Object[]{RENDER_VERSION, Timestamp.from(BookPreviewServiceImpl.retentionCutoff())}
+                : new Object[]{RENDER_VERSION, Timestamp.from(BookPreviewServiceImpl.retentionCutoff()),
+                        selection.bookId(), selection.pdfVersion(), selection.pageNumber()};
+        return jdbc.query("""
+                SELECT DISTINCT b.id, b.title, s.master_version, p.page_number
+                  FROM book_preview_session s JOIN book b ON b.id = s.book_id
+                  JOIN page_matching_page p ON p.document_id = s.master_version AND p.page_number <= s.page_count
+                  JOIN book_preview_canonical c ON c.document_id = b.id AND c.page_number = p.page_number
+                   AND c.version = CONCAT(?, ':', s.master_version)
+                 WHERE s.created_at >= ?
+                """ + filter + " ORDER BY b.title, b.id, s.master_version, p.page_number",
+                (row, number) -> new PageOption(row.getObject(1, UUID.class), row.getString(2),
+                        row.getString(3), row.getInt(4)), args);
+    }
+
+    boolean qrMatchesSelection(String session, Selection selection) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM book_preview_session
+                 WHERE fingerprint = ? AND book_id = ? AND master_version = ?)
+                """, Boolean.class, session, selection.bookId(), selection.pdfVersion()));
     }
 
     record SpreadIssuance(String session, UUID book, Canonical canonical, String config) {}

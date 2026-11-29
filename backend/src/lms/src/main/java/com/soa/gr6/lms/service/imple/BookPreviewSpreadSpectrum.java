@@ -49,6 +49,10 @@ final class BookPreviewSpreadSpectrum {
                 context.session(), context.page(), row, column), VECTOR_LENGTH);
     }
 
+    SpreadSpectrumSequence.NullGenerator nullFingerprints(Context context) {
+        return sequence.new NullGenerator(configVersion(), context);
+    }
+
     Embedding embed(BufferedImage canonical, Context context) throws IOException {
         var base = Raster.canonical(canonical);
         var blocks = layout(base, context);

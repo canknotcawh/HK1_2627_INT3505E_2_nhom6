@@ -106,10 +106,34 @@ của từng hệ số. Layout, alpha, thứ tự slot và khóa được lấy 
   nhánh với tổng trọng số block của nhánh. Điểm từng block và nhánh có trong
   log `DEBUG` của `SpreadSpectrumCorrelation`.
 - Mặc định cần ít nhất 48 hệ số mỗi block, 4 block và 512 hệ số duy nhất mỗi
-  ảnh. Sai số chiếu lại trung vị tối đa 2.5 px trong raster chỉ mục của worker.
-  Ngưỡng Top 1 là 0.70, chênh lệch tối thiểu là 0.30. Một ứng viên có
-  margin `N/A`. Nhiều nhóm cấu hình được xếp hạng riêng và trả chưa đủ căn cứ.
-  Lỗi worker, thiếu khóa và vượt giới hạn 64 ứng viên trả lỗi kỹ thuật.
+  ảnh. Sai số chiếu lại trung vị tối đa 2.5 px trong raster chỉ mục của worker,
+  với tỷ lệ inlier tối thiểu 0.45.
+
+D8 dùng cùng scorer D7 cho ứng viên và 1.000 fingerprint đối chứng mỗi nhóm.
+Mỗi nhóm dùng hệ số đã trích xuất, layout, alpha và mask của chính nhóm đó.
+HMAC-SHA256 dùng domain `NULL_V5` và bộ đếm mẫu. Khi đã có chuỗi điểm đối chứng,
+decoder tính trung bình mẫu, độ lệch chuẩn mẫu và Z-score cho từng ứng viên.
+
+- Empirical p-value đếm các điểm đối chứng lớn hơn hoặc bằng điểm ứng viên
+  với hiệu chỉnh cộng một. Độ phân giải mặc định là 1/1001.
+- Normal p-value là ước lượng một phía theo giả định chuẩn. Adjusted p-value
+  dùng Bonferroni trên tổng số ứng viên của yêu cầu. API kèm log tự nhiên của
+  hai giá trị để hiển thị và so sánh ở vùng đuôi rất nhỏ. Các p-value mô tả
+  điểm dưới giả thuyết đối chứng.
+- Xác nhận yêu cầu Z Top 1 ≥ 6.0, Z-margin ≥ 3.0, adjusted p-value ≤ 1e-6,
+  căn chỉnh đạt, bằng chứng đủ, nhật ký hợp lệ và hồ sơ phê duyệt. Với một
+  ứng viên, Z-margin là `N/A` và cần hồ sơ phê duyệt riêng. Điểm hòa, nhóm
+  khác cấu hình, thiếu điểm hoặc phân phối đối chứng suy biến đều trả
+  `INSUFFICIENT_EVIDENCE`.
+- Cả hai hồ sơ phê duyệt mặc định trống. Sau khi phê duyệt, cấu hình danh
+  sách `validationScope` từ API qua
+  `APP_BOOK_PREVIEW_TRACE_NULL_MODEL_APPROVALS` và
+  `APP_BOOK_PREVIEW_TRACE_SINGLE_CANDIDATE_APPROVALS`. Phân cách các scope
+  bằng dấu phẩy. Scope gồm phiên bản thuật toán, cấu hình nhúng, phiên bản
+  kiểm định, số mẫu và các ngưỡng quyết định.
+- Lỗi worker, thiếu khóa và vượt giới hạn 64 ứng viên trả lỗi xử lý. Yêu
+  cầu V5 hết thời gian trả HTTP 504. Mỗi yêu cầu dùng đủ số mẫu được cấu hình
+  để xét xác nhận.
 
 Chạy worker đã cập nhật từ `backend/src/lms` bằng
 `docker compose --profile page-matching up -d --build page-matching`.

@@ -2,15 +2,16 @@ import hmac
 import io
 import os
 import re
+from uuid import uuid4
 from threading import Lock
 
 import cv2
 import numpy as np
 from flask import Flask, abort, jsonify, request, send_file
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 
 from index_pdf import ROOT, connect
-from matching import Models, identify
+from worker import Supervisor, align_image, preview_filter
 from preprocessing import FILTERS, EsdnetUnavailable, preprocess
 
 app = Flask(__name__)
@@ -20,8 +21,9 @@ secret = os.environ["PAGE_MATCHING_TOKEN"]
 if not secret:
     raise RuntimeError("PAGE_MATCHING_TOKEN must be configured")
 
-models = Models()
 inference = Lock()
+supervisor = Supervisor(inference)
+matching_limit_ms = int(os.getenv("PAGE_MATCHING_DEADLINE_MS", "100000"))
 
 
 @app.before_request
@@ -35,34 +37,38 @@ def require_internal_token():
 @app.post("/align")
 @app.post("/align-preview")
 def identify_image():
-    media_types = {"image/jpeg": "JPEG", "image/png": "PNG"}
-    if request.mimetype not in media_types:
+    if request.mimetype not in ("image/jpeg", "image/png"):
         abort(415)
-    try:
-        with Image.open(io.BytesIO(request.get_data())) as uploaded:
-            if (uploaded.format != media_types[request.mimetype]
-                    or uploaded.width * uploaded.height > Image.MAX_IMAGE_PIXELS
-                    or min(uploaded.size) < 32
-                    or getattr(uploaded, "is_animated", False)):
-                abort(422)
-            source = ImageOps.exif_transpose(uploaded)
-            alignment_source = source if request.path != "/identify" else None
-            image = source.convert("RGB")
-            image.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
-    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
+    document = request.args.get("documentId")
+    page = request.args.get("pageNumber", type=int)
+    if (document is not None or "pageNumber" in request.args) and (
+            request.path != "/align-preview" or not document
+            or not re.fullmatch("[0-9a-f]{64}", document) or not page or not 0 < page < 2**31):
         abort(422)
+    selection = (document, page) if document else None
+    return supervise(align_image, (request.path, request.mimetype, request.get_data(), selection), matching_limit_ms)
 
-    if not inference.acquire(blocking=False):
-        abort(503)
-    try:
-        with connect() as db:
-            if request.path == "/align-preview":
-                return jsonify(identify(db, image, models, alignment_source=alignment_source, preview=True))
-            return jsonify(identify(db, image, models, alignment_source=alignment_source))
-    except TimeoutError:
-        abort(504)
-    finally:
-        inference.release()
+
+def supervise(operation, args, limit_ms):
+    analysis_id = request.headers.get("X-Analysis-Id", str(uuid4()))
+    if not re.fullmatch("[0-9a-f-]{36}", analysis_id):
+        abort(422)
+    budget = request.headers.get("X-Analysis-Budget-Ms", str(limit_ms))
+    if not budget.isdecimal() or len(budget) > 8:
+        abort(422)
+    status, result = supervisor.run(analysis_id, min(int(budget), limit_ms) / 1000, operation, args)
+    return jsonify(result), status
+
+
+@app.get("/analyses/<uuid:analysis_id>")
+def analysis_stage(analysis_id):
+    return jsonify(supervisor.status(str(analysis_id)))
+
+
+@app.post("/analyses/<uuid:analysis_id>/cancel")
+def cancel_analysis(analysis_id):
+    supervisor.cancel(str(analysis_id))
+    return "", 204
 
 
 @app.get("/pages/<document_id>/<int:page_number>")
@@ -110,38 +116,11 @@ def preprocess_preview(method):
     if method not in FILTERS or method == "esdnet":
         abort(404)
     request.max_content_length = 40 * 1024 * 1024
-    if not inference.acquire(blocking=False):
-        abort(503)
     try:
-        suspect = read_preview_raster("suspect")
-        reference = read_preview_raster("reference")
-        if suspect.shape != reference.shape or not np.array_equal(suspect[:, :, 3], reference[:, :, 3]):
-            abort(422)
-        mask = suspect[:, :, 3]
-        x, y, w, h = cv2.boundingRect(mask)
-        if not w or not h:
-            abort(422)
-        if method in ("notch", "wiener") and not np.all(mask[y:y+h, x:x+w] == 255):
-            return jsonify({"usable": False})
-        baseline = reference[:, :, :3].copy()
-        from alignment import encode_png
-        return jsonify({
-            "usable": True,
-            "suspectPng": encode_png(preprocess(suspect, baseline, method)),
-            "referencePng": encode_png(preprocess(reference, baseline, method, guide=suspect)),
-        })
-    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError, KeyError):
+        args = (method, request.files["suspect"].read(), request.files["reference"].read())
+    except KeyError:
         abort(422)
-    finally:
-        inference.release()
-
-
-def read_preview_raster(field):
-    with Image.open(request.files[field].stream) as raster:
-        if (raster.format != "PNG" or raster.mode != "RGBA" or raster.width * raster.height > 6_000_000
-                or getattr(raster, "is_animated", False)):
-            raise ValueError("Invalid preview raster")
-        return cv2.cvtColor(np.asarray(raster), cv2.COLOR_RGBA2BGRA)
+    return supervise(preview_filter, args, 113_000)
 
 
 def indexed_page(document_id, page_number):
