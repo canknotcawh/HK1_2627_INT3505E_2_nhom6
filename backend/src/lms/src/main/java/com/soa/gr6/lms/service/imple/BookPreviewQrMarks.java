@@ -163,11 +163,8 @@ final class BookPreviewQrMarks {
 
                     var version = Version.getProvisionalVersionForDimension(bits.getWidth());
                     if (cell != null && version.getVersionNumber() != LOCATION_VERSION) continue;
-                    var level = ErrorCorrectionLevel.valueOf(result.getECLevel());
-                    var blocks = version.getECBlocksForLevel(level);
-                    int correctionLimit = (blocks.getECCodewordsPerBlock() / 2) * blocks.getNumBlocks();
                     Integer corrected = result.getErrorsCorrected();
-                    Double confidence = corrected == null ? null : 100.0 * Math.max(0, correctionLimit - corrected) / correctionLimit;
+                    Double confidence = confidence(version, ErrorCorrectionLevel.valueOf(result.getECLevel()), corrected);
                     marks.add(new Mark(match.group(1).toLowerCase(Locale.ROOT), page, confidence));
                     regions.set(regions.size() - 1, new Region(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
                             match.group(1).toLowerCase(Locale.ROOT), page == 0 ? null : (int) page, corrected, cell, null,
@@ -180,6 +177,16 @@ final class BookPreviewQrMarks {
             // No QR candidates.
         }
         return new Scan(List.copyOf(marks), List.copyOf(regions));
+    }
+
+    static double locatedConfidence(int corrections) {
+        return confidence(Version.getVersionForNumber(LOCATION_VERSION), ErrorCorrectionLevel.M, corrections);
+    }
+
+    private static Double confidence(Version version, ErrorCorrectionLevel level, Integer corrections) {
+        var blocks = version.getECBlocksForLevel(level);
+        int limit = (blocks.getECCodewordsPerBlock() / 2) * blocks.getNumBlocks();
+        return corrections == null ? null : 100.0 * Math.max(0, limit - corrections) / limit;
     }
 
     private static boolean upright(ResultPoint[] points) {

@@ -11,6 +11,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
+
 class PageDwtDecoderTest {
     private static final String CODE = "0123456789ab";
     private final BookPreviewDwt dwt = new BookPreviewDwt("test-only-key-of-at-least-32-bytes");
@@ -63,6 +66,16 @@ class PageDwtDecoderTest {
         var projected = PageDwtDecoder.toPreviewRaster(source, 128, 128);
         assertEquals(0, projected.getRGB(50, 50) >>> 24);
         assertFalse(PageDwtDecoder.fullyCovered(projected, 0, 0));
+    }
+
+    @Test
+    void requiresDistinctQrLocationsAndRejectsConflictingFingerprints() {
+        var first = new Region(0, 0, 40, 40, CODE, 1, 0, new Cell(1, 1), null, true);
+        var second = new Region(40, 0, 40, 40, CODE, 1, 1, new Cell(1, 2), null, true);
+        var conflict = new Region(0, 40, 40, 40, "aaaaaaaaaaaa", 1, 0, new Cell(2, 1), null, true);
+        assertNull(PageDwtDecoder.qrEvidence(List.of(first, first)));
+        assertNull(PageDwtDecoder.qrEvidence(List.of(first, second, conflict)));
+        assertEquals(2, PageDwtDecoder.qrEvidence(List.of(first, first, second)).regions().size());
     }
 
     private static BufferedImage blank(int size) {

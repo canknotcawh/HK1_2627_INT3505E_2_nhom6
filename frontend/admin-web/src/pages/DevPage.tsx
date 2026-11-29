@@ -85,12 +85,12 @@ async function decodeImages(match: Match, input: Blob, results: FilterResults) {
   return data;
 }
 
-function DecodeOutcome({ result }: { result: DecodeResult }) {
+function DecodeOutcome({ result, qr = false }: { result: DecodeResult; qr?: boolean }) {
   if (result.status === "insufficient_evidence") return <p role="status" className="text-sm">Không đủ căn cứ</p>;
   return (
     <div role="status" className="space-y-1 text-sm">
       <p>Mã phiên <strong className="font-mono">{result.fingerprint}</strong></p>
-      <p>Độ tin cậy {result.confidencePercent.toFixed(1)}% · {result.authenticatedBlocks} block xác thực</p>
+      <p>Độ tin cậy {result.confidencePercent.toFixed(1)}% · {result.authenticatedBlocks} {qr ? "dấu QR đối chiếu" : "block xác thực"}</p>
       <Link className="font-medium text-[#c7001e] underline" to={result.logUrl}>Mở phiên trong Nhật ký</Link>
     </div>
   );
@@ -238,7 +238,7 @@ export default function DevPage() {
   const [pending, setPending] = useState(false);
   const [voteProgress, setVoteProgress] = useState(0);
   const [mode, setMode] = useState<Mode>("identify");
-  const [voted, setVoted] = useState<{ result: DecodeResult; branches: number }>();
+  const [voted, setVoted] = useState<{ result: DecodeResult; branches?: number }>();
 
   async function processFile(imageFile: File, selectedMode: Mode) {
     if (pending) return;
@@ -256,6 +256,16 @@ export default function DevPage() {
     }
     let voting = false;
     try {
+      if (selectedMode === "vote") {
+        const { data: qr } = await apiClient.post<DecodeResult>(
+          "/admin/page-matching/decode-qr", imageFile,
+          { headers: { "Content-Type": imageFile.type }, timeout: 15_000 },
+        ).catch(() => ({ data: undefined }));
+        if (qr?.status === "matched") {
+          setVoted({ result: qr });
+          return;
+        }
+      }
       const endpoint = selectedMode === "identify" ? "identify" : "align";
       const { data } = await apiClient.post<Result>(`/admin/page-matching/${endpoint}`, imageFile, {
         headers: { "Content-Type": imageFile.type },
@@ -365,9 +375,11 @@ export default function DevPage() {
         <section className="space-y-2 rounded-xl border border-gray-200 bg-white p-5">
           <h3 className="font-semibold">Kết quả bỏ phiếu</h3>
           <p className="text-sm text-gray-600">
-            Đã dùng ảnh căn chỉnh và {voted.branches}/{automaticFilters.length} nhánh tiền xử lý.
+            {voted.branches === undefined
+              ? "Đã đối chiếu các dấu QR trên ảnh với nhật ký phát hành."
+              : `Đã dùng ảnh căn chỉnh và ${voted.branches}/${automaticFilters.length} nhánh tiền xử lý.`}
           </p>
-          <DecodeOutcome result={voted.result} />
+          <DecodeOutcome result={voted.result} qr={voted.branches === undefined} />
         </section>
       )}
       {file && (

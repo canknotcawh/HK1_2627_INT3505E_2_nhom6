@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 
@@ -84,6 +88,44 @@ public class PageDwtDecoder {
         }
         return new Result("matched", fingerprint, agreement * 100, cells.size(), agreements.size(),
                 "/admin/logs?fingerprint=" + fingerprint);
+    }
+
+    public Result decodeQr(byte[] image) throws IOException {
+        var suspect = BookPreviewImages.readImage(image, true);
+        var regions = new ArrayList<>(BookPreviewQrMarks.scan(suspect, null, 0, 0).regions());
+        var evidence = qrEvidence(regions);
+        if (evidence == null) return insufficient(0);
+        var pages = jdbc.query("""
+                SELECT d.page_number, c.width, c.height
+                  FROM book_preview_session s JOIN book_preview_distribution d ON d.session_id = s.fingerprint
+                  JOIN book_preview_canonical c ON c.image_id = d.canonical_image_id
+                 WHERE s.fingerprint = ? AND s.created_at >= ? AND d.algorithm_version LIKE ?
+                   AND d.page_number <= s.page_count AND c.page_number = d.page_number
+                   AND c.document_id = s.book_id AND c.version = CONCAT(?, ':', s.master_version)
+                """, (row, index) -> new QrPage(row.getInt(1), row.getInt(2), row.getInt(3)), evidence.fingerprint(),
+                Timestamp.from(BookPreviewServiceImpl.retentionCutoff()), BookPreviewQrMarks.VERSION + "%",
+                BookPreviewForensicsStore.RENDER_VERSION);
+        var verified = evidence.regions().stream().filter(region -> pages.stream().anyMatch(page ->
+                page.number() == region.pageNumber()
+                        && BookPreviewQrMarks.originalBox(page.width(), page.height(), region.cell()) != null)).toList();
+        if (verified.size() != evidence.regions().size()) return insufficient(0);
+        double confidence = verified.stream().mapToDouble(region ->
+                BookPreviewQrMarks.locatedConfidence(region.correctedCodewords())).average().orElseThrow();
+        String fingerprint = evidence.fingerprint();
+        return new Result("matched", fingerprint, confidence, 0, verified.size(), "/admin/logs?fingerprint=" + fingerprint);
+    }
+
+    static QrEvidence qrEvidence(List<Region> regions) {
+        var fingerprints = regions.stream().map(Region::fingerprint).filter(Objects::nonNull).distinct().toList();
+        if (fingerprints.size() != 1) return null;
+        var distinct = new HashMap<QrLocation, Region>();
+        for (var region : regions) {
+            if (region.fingerprint() == null || region.pageNumber() == null || region.cell() == null
+                    || region.correctedCodewords() == null) continue;
+            distinct.merge(new QrLocation(region.pageNumber(), region.cell()), region,
+                    (a, b) -> a.correctedCodewords() <= b.correctedCodewords() ? a : b);
+        }
+        return distinct.size() < 2 ? null : new QrEvidence(fingerprints.getFirst(), List.copyOf(distinct.values()));
     }
 
     private boolean wasIssued(String fingerprint, String document, int page) {
@@ -162,6 +204,10 @@ public class PageDwtDecoder {
 
     private record Origin(int x, int y) {}
     private record Size(int canonicalWidth, int canonicalHeight, int width, int height) {}
+
+    private record QrPage(int number, int width, int height) {}
+    private record QrLocation(int page, Cell cell) {}
+    record QrEvidence(String fingerprint, List<Region> regions) {}
 
     public record Result(String status, String fingerprint, Double confidencePercent,
                          int validBlocks, int authenticatedBlocks, String logUrl) {}

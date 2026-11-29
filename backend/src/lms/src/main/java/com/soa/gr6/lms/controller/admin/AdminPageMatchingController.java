@@ -74,6 +74,11 @@ public class AdminPageMatchingController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(decoder.decode(documentId, pageNumber, images));
     }
 
+    @PostMapping(value = "/decode-qr", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    public ResponseEntity<PageDwtDecoder.Result> decodeQr(InputStream stream) throws IOException {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(decoder.decodeQr(readImage(stream)));
+    }
+
     @GetMapping(value = "/pages/{documentId}/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> page(@PathVariable String documentId, @PathVariable int pageNumber) {
         requirePage(documentId, pageNumber);
