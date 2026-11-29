@@ -22,10 +22,12 @@ import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 final class BookPreviewQrMarks {
     static final String VERSION = "qr-v2";
@@ -136,10 +138,32 @@ final class BookPreviewQrMarks {
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
         int[] reference = canonical == null ? null : canonical.getRGB(offsetX, offsetY, width, height, null, 0, width);
+        return scan(pixels, width, height, reference, 0);
+    }
+
+    static List<Region> scanWithChromaCompensation(BufferedImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+        int[] histogram = new int[511];
+        for (int pixel : pixels) {
+            int red = (pixel >>> 16) & 255;
+            int green = (pixel >>> 8) & 255;
+            int blue = pixel & 255;
+            if (Math.min(red, Math.min(green, blue)) >= 160) histogram[255 + blue - red]++;
+        }
+        // Reader overlays can tint only part of a screenshot. Try the predominant bright backgrounds.
+        return IntStream.range(0, histogram.length).filter(i -> i != 255 && histogram[i] >= pixels.length / 100)
+                .boxed().sorted(Comparator.<Integer>comparingInt(i -> histogram[i]).reversed()).limit(3)
+                .flatMap(i -> scan(pixels.clone(), width, height, null, i - 255).regions().stream())
+                .filter(region -> region.fingerprint() != null).toList();
+    }
+
+    private static Scan scan(int[] pixels, int width, int height, int[] reference, int threshold) {
         for (int i = 0; i < pixels.length; i++) {
             int blueMinusRed = reference == null ? chroma(pixels[i])
                     : 100 * chroma(pixels[i]) - (100 - OPACITY_PERCENT) * chroma(reference[i]);
-            pixels[i] = blueMinusRed > 0 ? 0 : 0xffffff;
+            pixels[i] = blueMinusRed > threshold ? 0 : 0xffffff;
         }
         var source = new RGBLuminanceSource(width, height, pixels);
         var binarizer = new HybridBinarizer(source);

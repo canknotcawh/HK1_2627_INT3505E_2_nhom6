@@ -78,6 +78,19 @@ class PageDwtDecoderTest {
         assertEquals(2, PageDwtDecoder.qrEvidence(List.of(first, first, second)).regions().size());
     }
 
+    @Test
+    void recoversQrLocationsAfterBlueTintShiftsTheChromaThreshold() throws Exception {
+        var page = blank(660);
+        BookPreviewQrMarks.draw(page, CODE, 6);
+        for (int y = 0; y < page.getHeight(); y++) {
+            for (int x = 0; x < page.getWidth(); x++) page.setRGB(x, y, page.getRGB(x, y) + 8);
+        }
+        assertTrue(BookPreviewQrMarks.read(page).isEmpty());
+        var recovered = PageDwtDecoder.qrEvidence(BookPreviewQrMarks.scanWithChromaCompensation(page));
+        assertNotNull(recovered);
+        assertEquals(CODE, recovered.fingerprint());
+    }
+
     private static BufferedImage blank(int size) {
         var image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         int[] pixels = new int[size * size];

@@ -94,6 +94,10 @@ public class PageDwtDecoder {
         var suspect = BookPreviewImages.readImage(image, true);
         var regions = new ArrayList<>(BookPreviewQrMarks.scan(suspect, null, 0, 0).regions());
         var evidence = qrEvidence(regions);
+        if (evidence == null) {
+            regions.addAll(BookPreviewQrMarks.scanWithChromaCompensation(suspect));
+            evidence = qrEvidence(regions);
+        }
         if (evidence == null) return insufficient(0);
         var pages = jdbc.query("""
                 SELECT d.page_number, c.width, c.height
