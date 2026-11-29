@@ -91,6 +91,36 @@ class PageDwtDecoderTest {
         assertEquals(CODE, recovered.fingerprint());
     }
 
+    @Test
+    void correlatesAnAttenuatedDwtAcrossBlocksAndRejectsCleanOrUnissuedEvidence() {
+        int size = 512;
+        var original = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        var marked = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        int[] white = new int[size * size];
+        java.util.Arrays.fill(white, 0xffffffff);
+        original.setRGB(0, 0, size, size, white, 0, size);
+        marked.setRGB(0, 0, size, size, white, 0, size);
+        dwt.draw(marked, CODE, 6);
+
+        var clean = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        var observed = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        var random = new java.util.Random(6);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int background = 230 + random.nextInt(5);
+                int green = (marked.getRGB(x, y) >>> 8) & 255;
+                clean.setRGB(x, y, 0xff000000 | (background << 8));
+                observed.setRGB(x, y, 0xff000000 | ((background + (green - 255) / 3) << 8));
+            }
+        }
+        var candidates = List.of("aaaaaaaaaaaa", CODE, "bbbbbbbbbbbb");
+        var matched = PageDwtReferenceMatcher.match(dwt, observed, original, 6, candidates);
+        assertNotNull(matched);
+        assertEquals(CODE, matched.fingerprint());
+        assertNull(PageDwtReferenceMatcher.match(dwt, clean, original, 6, candidates));
+        assertNull(PageDwtReferenceMatcher.match(dwt, observed, original, 6, List.of("aaaaaaaaaaaa")));
+    }
+
     private static BufferedImage blank(int size) {
         var image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         int[] pixels = new int[size * size];

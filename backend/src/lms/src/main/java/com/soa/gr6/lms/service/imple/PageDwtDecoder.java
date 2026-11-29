@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,23 +16,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
-import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Cell;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 
 @Service
 public class PageDwtDecoder {
     private static final int TILE = BookPreviewDwt.TILE;
     private static final double MINIMUM_AGREEMENT = 0.80;
+    private static final int MAX_REFERENCE_SESSIONS = 32;
     private static final Map<String, Double> WEIGHTS = Map.of(
             "raw", 0.10, "notch", 0.40, "color", 0.35, "wiener", 0.15,
             "gamma", 0.15, "contrast", 0.15, "median", 0.15, "deblock", 0.15, "esdnet", 0.20);
     private final JdbcTemplate jdbc;
     private final BookPreviewDwt dwt;
+    private final BookPreviewForensicsStore storage;
 
-    public PageDwtDecoder(JdbcTemplate jdbc, @Value("${app.book-preview.dwt-secret:}") String secret) {
+    public PageDwtDecoder(JdbcTemplate jdbc, BookPreviewForensicsStore storage,
+                          @Value("${app.book-preview.dwt-secret:}") String secret) {
         this.jdbc = jdbc;
+        this.storage = storage;
         dwt = secret.isBlank() ? null : new BookPreviewDwt(secret);
     }
 
@@ -50,7 +55,8 @@ public class PageDwtDecoder {
         var size = sizes.getFirst();
         if ((long) size.canonicalWidth() * size.canonicalHeight() > 6_000_000) throw invalid();
 
-        var raw = readPlane(files.getFirst("raw"), size);
+        var source = readAlignedImage(files.getFirst("raw"), size);
+        var raw = toPreviewRaster(source, size.width(), size.height());
         var cells = new ArrayList<Origin>();
         for (int y = 0; y + TILE <= size.height(); y += TILE) {
             for (int x = 0; x + TILE <= size.width(); x += TILE) {
@@ -63,7 +69,7 @@ public class PageDwtDecoder {
         planes.add(dwt.votePlane(raw, WEIGHTS.get("raw")));
         for (String name : files.keySet()) {
             if (name.equals("raw")) continue;
-            var image = readPlane(files.getFirst(name), size);
+            var image = toPreviewRaster(readAlignedImage(files.getFirst(name), size), size.width(), size.height());
             if (cells.stream().anyMatch(cell -> !fullyCovered(image, cell.x(), cell.y()))) throw invalid();
             planes.add(dwt.votePlane(image, WEIGHTS.get(name)));
         }
@@ -78,6 +84,7 @@ public class PageDwtDecoder {
             }
             matches.computeIfAbsent(voted.region().fingerprint(), key -> new ArrayList<>()).add(voted.agreement());
         }
+        if (matches.isEmpty()) return matchReference(source, size, documentId, page, cells.size());
         if (matches.size() != 1) return insufficient(cells.size());
         var match = matches.entrySet().iterator().next();
         var agreements = match.getValue();
@@ -88,6 +95,37 @@ public class PageDwtDecoder {
         }
         return new Result("matched", fingerprint, agreement * 100, cells.size(), agreements.size(),
                 "/admin/logs?fingerprint=" + fingerprint);
+    }
+
+    private Result matchReference(BufferedImage source, Size size, String document, int page, int validBlocks)
+            throws IOException {
+        if (validBlocks < 6) return insufficient(validBlocks);
+        var candidates = jdbc.query("""
+                SELECT s.fingerprint, c.image_id, c.storage_path, c.sha256
+                  FROM book_preview_session s JOIN book_preview_distribution d ON d.session_id = s.fingerprint
+                  JOIN book_preview_canonical c ON c.image_id = d.canonical_image_id
+                 WHERE s.master_version = ? AND s.created_at >= ? AND d.page_number = ?
+                   AND c.page_number = d.page_number AND c.document_id = s.book_id
+                   AND s.page_count >= d.page_number AND c.version = ? AND d.algorithm_version LIKE ?
+                   AND c.width = ? AND c.height = ?
+                 ORDER BY s.fingerprint LIMIT ?
+                """, (row, index) -> new ReferenceCandidate(row.getString(1), new BookPreviewForensicsStore.Canonical(
+                        row.getObject(2, UUID.class), row.getString(3)), row.getString(4)), document,
+                Timestamp.from(BookPreviewServiceImpl.retentionCutoff()), page,
+                BookPreviewForensicsStore.RENDER_VERSION + ":" + document, "%" + BookPreviewDwt.VERSION,
+                size.width(), size.height(), MAX_REFERENCE_SESSIONS + 1);
+        if (candidates.isEmpty() || candidates.size() > MAX_REFERENCE_SESSIONS
+                || candidates.stream().map(ReferenceCandidate::hash).distinct().count() != 1) {
+            return insufficient(validBlocks);
+        }
+        var original = storage.image(candidates.getFirst().canonical());
+        var luminance = toPreviewRaster(luminancePlane(source), size.width(), size.height());
+        var match = PageDwtReferenceMatcher.match(dwt, luminance, original, page,
+                candidates.stream().map(ReferenceCandidate::fingerprint).toList());
+        if (match == null) return insufficient(validBlocks);
+        String fingerprint = match.fingerprint();
+        return new Result("matched", fingerprint, 100.0 * match.positive() / match.blocks(), validBlocks,
+                match.positive(), "/admin/logs?fingerprint=" + fingerprint, "dwt_reference");
     }
 
     public Result decodeQr(byte[] image) throws IOException {
@@ -145,11 +183,24 @@ public class PageDwtDecoder {
                 page, page, BookPreviewForensicsStore.RENDER_VERSION + ":" + document));
     }
 
-    private static BufferedImage readPlane(MultipartFile part, Size size) throws IOException {
+    private static BufferedImage readAlignedImage(MultipartFile part, Size size) throws IOException {
         var source = BookPreviewImages.readImage(part.getBytes(), false);
         if (!source.getColorModel().hasAlpha() || source.getWidth() != size.canonicalWidth()
                 || source.getHeight() != size.canonicalHeight()) throw invalid();
-        return toPreviewRaster(source, size.width(), size.height());
+        return source;
+    }
+
+    static BufferedImage luminancePlane(BufferedImage source) {
+        int width = source.getWidth(), height = source.getHeight();
+        int[] pixels = source.getRGB(0, 0, width, height, null, 0, width);
+        for (int i = 0; i < pixels.length; i++) {
+            int pixel = pixels[i];
+            int luminance = (299 * ((pixel >>> 16) & 255) + 587 * green(pixel) + 114 * (pixel & 255) + 500) / 1000;
+            pixels[i] = (pixel & 0xff000000) | (luminance << 8);
+        }
+        var plane = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        plane.setRGB(0, 0, width, height, pixels, 0, width);
+        return plane;
     }
 
     static BufferedImage toPreviewRaster(BufferedImage source, int width, int height) {
@@ -212,7 +263,13 @@ public class PageDwtDecoder {
     private record QrPage(int number, int width, int height) {}
     private record QrLocation(int page, Cell cell) {}
     record QrEvidence(String fingerprint, List<Region> regions) {}
+    private record ReferenceCandidate(String fingerprint, BookPreviewForensicsStore.Canonical canonical, String hash) {}
 
     public record Result(String status, String fingerprint, Double confidencePercent,
-                         int validBlocks, int authenticatedBlocks, String logUrl) {}
+                         int validBlocks, int authenticatedBlocks, String logUrl, String evidenceMethod) {
+        public Result(String status, String fingerprint, Double confidencePercent, int validBlocks,
+                      int authenticatedBlocks, String logUrl) {
+            this(status, fingerprint, confidencePercent, validBlocks, authenticatedBlocks, logUrl, null);
+        }
+    }
 }

@@ -43,7 +43,8 @@ type Filter = (typeof filters)[number]["id"];
 type Mode = "identify" | "align" | "preprocess" | "vote";
 type FilterResults = Partial<Record<Filter, Blob | string>>;
 type DecodeResult =
-  | { status: "matched"; fingerprint: string; confidencePercent: number; authenticatedBlocks: number; logUrl: string }
+  | { status: "matched"; fingerprint: string; confidencePercent: number; authenticatedBlocks: number;
+      logUrl: string; evidenceMethod?: "dwt_reference" }
   | { status: "insufficient_evidence"; validBlocks: number };
 
 const actionLabels: Record<Exclude<Mode, "vote">, string> = {
@@ -87,10 +88,12 @@ async function decodeImages(match: Match, input: Blob, results: FilterResults) {
 
 function DecodeOutcome({ result, qr = false }: { result: DecodeResult; qr?: boolean }) {
   if (result.status === "insufficient_evidence") return <p role="status" className="text-sm">Không đủ căn cứ</p>;
+  const evidenceLabel = qr ? "dấu QR đối chiếu"
+    : result.evidenceMethod === "dwt_reference" ? "block đối chiếu DWT" : "block xác thực";
   return (
     <div role="status" className="space-y-1 text-sm">
       <p>Mã phiên <strong className="font-mono">{result.fingerprint}</strong></p>
-      <p>Độ tin cậy {result.confidencePercent.toFixed(1)}% · {result.authenticatedBlocks} {qr ? "dấu QR đối chiếu" : "block xác thực"}</p>
+      <p>Độ tin cậy {result.confidencePercent.toFixed(1)}% · {result.authenticatedBlocks} {evidenceLabel}</p>
       <Link className="font-medium text-[#c7001e] underline" to={result.logUrl}>Mở phiên trong Nhật ký</Link>
     </div>
   );

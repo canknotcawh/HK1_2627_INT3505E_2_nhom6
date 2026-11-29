@@ -238,6 +238,31 @@ final class BookPreviewDwt {
         return errors;
     }
 
+    String expectedBits(String fingerprint, int page, int row, int column) {
+        return bitString(encode(fingerprint, page, row, column, mac(), new ReedSolomonEncoder(GenericGF.QR_CODE_FIELD_256)));
+    }
+
+    List<SignatureSite> signatureSites() {
+        var sites = new ArrayList<SignatureSite>();
+        for (int bit = 0; bit < 8 * WORDS; bit++) {
+            // Exclude the page and cell fields, which are shared by every session at this location.
+            if (bit >= 48 && bit < DATA * 8) continue;
+            var slot = slots[PILOT_BITS + bit];
+            sites.add(new SignatureSite(bit, slot.x(), slot.y()));
+        }
+        return List.copyOf(sites);
+    }
+
+    record SignatureSite(int bit, int x, int y) {}
+
+    private static String bitString(int[] words) {
+        var bits = new StringBuilder(8 * words.length);
+        for (int word : words) {
+            for (int bit = 7; bit >= 0; bit--) bits.append((word >>> bit) & 1);
+        }
+        return bits.toString();
+    }
+
     static int encodedBits() {
         return 8 * WORDS;
     }
