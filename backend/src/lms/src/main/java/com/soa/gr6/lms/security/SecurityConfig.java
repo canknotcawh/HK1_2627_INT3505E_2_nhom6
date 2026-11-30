@@ -59,7 +59,8 @@ public class SecurityConfig {
                                 "/error",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
-                                "/swagger-ui.html").permitAll()
+                                "/swagger-ui.html",
+                                "/openapi/openapi.json").permitAll()
                         .requestMatchers("/api/v1/public/**").permitAll()
                         // Token trong path là credential; endpoint tự kiểm tra hạn/thu hồi/quyền đọc.
                         .requestMatchers("/api/v1/reader/**").permitAll()

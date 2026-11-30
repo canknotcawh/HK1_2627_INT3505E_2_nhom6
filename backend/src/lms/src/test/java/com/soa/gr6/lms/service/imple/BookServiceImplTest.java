@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -128,6 +129,31 @@ class BookServiceImplTest {
         when(repository.findByIsbn13("9780132350884")).thenReturn(Optional.of(existing(UUID.randomUUID())));
         assertThatThrownBy(() -> service.updateBook(id, request("9780132350884", 3)))
                 .isInstanceOf(DuplicateResourceException.class);
+    }
+
+    /**
+     * findByIsbn13 triggers a JPA auto-flush, so a managed book that already carries the new ISBN would hit
+     * the unique constraint (HTTP 500) before the service could reject it.
+     */
+    @Test
+    void updateBook_isbnOwnedByAnotherBook_checksBeforeMutatingManagedEntity() {
+        UUID id = UUID.randomUUID();
+        Book own = existing(id);
+        own.updateMetadata("9780134494166", "Old", null, null, "en", 2017, 432, null);
+        when(repository.findById(id)).thenReturn(Optional.of(own));
+        List<String> isbnAtQueryTime = new ArrayList<>();
+        when(repository.findByIsbn13("9780132350884")).thenAnswer(invocation -> {
+            isbnAtQueryTime.add(own.getIsbn13());
+            return Optional.of(existing(UUID.randomUUID()));
+        });
+
+        assertThatThrownBy(() -> service.updateBook(id, request("9780132350884", 3)))
+                .isInstanceOfSatisfying(DuplicateResourceException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("ISBN13_ALREADY_EXISTS"));
+
+        assertThat(isbnAtQueryTime).containsExactly("9780134494166");
+        assertThat(own.getIsbn13()).isEqualTo("9780134494166");
+        assertThat(own.getTitle()).isEqualTo("Old");
     }
 
     @Test
