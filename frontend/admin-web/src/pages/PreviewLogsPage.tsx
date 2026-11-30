@@ -64,7 +64,7 @@ type LeakResult = {
 };
 
 const leakStatus: Record<string, string> = {
-  qr_match: "Đã tìm thấy phiên qua QR",
+  qr_match: "100%",
   qr_conflict: "Phát hiện mã QR xung đột",
   above_test_thresholds: "Fingerprint V6 vượt ngưỡng",
   insufficient_evidence: "Chưa đủ bằng chứng để xác thực phiên",
@@ -330,15 +330,14 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, c
   );
 }
 
-function LeakPageComparison({ result, uploadedImage, hideReference }: {
+function LeakPageComparison({ result, uploadedImage }: {
   result: LeakResult;
   uploadedImage: Blob;
-  hideReference: boolean;
 }) {
   const [reference, setReference] = useState<Blob | null>();
   const [showBox, setShowBox] = useState(true);
   const { bookId, pdfVersion, pageNumber, coverage } = result;
-  const hasReference = !hideReference && !!bookId && !!pdfVersion && pageNumber != null;
+  const hasReference = !!bookId && !!pdfVersion && pageNumber != null;
 
   useEffect(() => {
     if (!hasReference) return;
@@ -353,21 +352,21 @@ function LeakPageComparison({ result, uploadedImage, hideReference }: {
   return (
     <div className="grid gap-3 border-t border-border pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{hideReference ? "Ảnh tải lên" : "Ảnh đối chứng"}</h3>
+        <h3 className="text-sm font-semibold">Ảnh đối chứng</h3>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={showBox && !!coverage} disabled={!coverage}
             onChange={event => setShowBox(event.target.checked)} />
           Hiển thị vùng đối chiếu
         </label>
       </div>
-      <div className={`grid items-start gap-4 ${hideReference ? "" : "@min-[32rem]:grid-cols-2"}`}>
+      <div className="grid items-start gap-4 @min-[32rem]:grid-cols-2">
         <figure className="grid min-w-0 gap-2">
           <figcaption className="text-sm font-medium">Ảnh nghi vấn</figcaption>
           {showBox && coverage ? <MarkedImage image={uploadedImage} label="Ảnh nghi vấn"
             markers={[coverage.suspect]} orientation="from-image" />
             : <ComparisonImage image={uploadedImage} label="Ảnh nghi vấn" />}
         </figure>
-        {!hideReference && <figure className="grid min-w-0 gap-2">
+        <figure className="grid min-w-0 gap-2">
           <figcaption className="text-sm font-medium">Ảnh gốc</figcaption>
           {reference ? showBox && coverage
             ? <MarkedImage image={reference} label="Ảnh gốc" markers={[coverage.original]} />
@@ -375,7 +374,7 @@ function LeakPageComparison({ result, uploadedImage, hideReference }: {
             : <p className="text-sm text-muted-foreground" role="status">
               {!hasReference ? "Chưa xác định được ảnh gốc." : reference === null ? "Không tải được ảnh gốc." : "Đang tải ảnh gốc…"}
             </p>}
-        </figure>}
+        </figure>
       </div>
     </div>
   );
@@ -412,7 +411,7 @@ function LeakTraceResult({ result, uploadedImage }: { result: LeakResult; upload
         {result.topZMargin != null && <div><dt className="text-muted-foreground">Z-margin</dt><dd>{result.topZMargin.toFixed(2)}</dd></div>}
         <div><dt className="text-muted-foreground">Thời gian</dt><dd>{(result.elapsedMs / 1000).toFixed(2)} giây</dd></div>
       </dl>
-      <LeakPageComparison result={result} uploadedImage={uploadedImage} hideReference={negative} />
+      <LeakPageComparison result={result} uploadedImage={uploadedImage} />
     </section>
   );
 }
@@ -424,17 +423,12 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
   lookingUp: boolean;
 }) {
   const codes = analysis.qrTokens;
-  const diagnostics = analysis.diagnostics;
   return (
     <section aria-labelledby="trace-result-heading" className="@container border-t border-border">
       <div className="grid gap-4 px-4 py-5 wrap-anywhere sm:px-5">
         <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
-        <TraceDetails log={analysis.session} recoveredCode={codes.length === 1 ? codes[0] : undefined} />
-        <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
-          {diagnostics && <div><dt className="text-muted-foreground">Kích thước ảnh</dt><dd>{diagnostics.width} × {diagnostics.height} px</dd></div>}
-          <div><dt className="text-muted-foreground">Mã QR</dt><dd>{analysis.qrTokens.join(", ") || "Chưa đọc được"}</dd></div>
-          <div><dt className="text-muted-foreground">Bản phân phối</dt><dd>{analysis.session ? "Đã xác minh" : "Chưa xác minh"}</dd></div>
-        </dl>
+        <TraceDetails log={analysis.session} recoveredCode={codes.length === 1 ? codes[0] : undefined}
+          confidence={analysis.session ? "100%" : undefined} />
         {!analysis.session && (
           <p className="text-sm text-muted-foreground">
             {analysis.status === "CONFLICT" ? "Ảnh có nhiều mã phiên xung đột. Cần kiểm tra thủ công."
