@@ -86,9 +86,9 @@ export default function BookDetail() {
     const [openPreview, setOpenPreview] = useState<OpenPreview>();
     const [previewCheck, setPreviewCheck] = useState(0);
     const [previewSource, setPreviewSource] = useState<{ bookId: string; check: number; source: PreviewSource }>();
-    const [readingAccess, setReadingAccess] = useState<ReadingAccess | null>(null);
+    const [readingAccessResult, setReadingAccess] = useState<{ bookId: string; access: ReadingAccess } | null>(null);
+    const readingAccess = readingAccessResult?.bookId === id && role !== "guest" ? readingAccessResult?.access : null;
     const [readerLink, setReaderLink] = useState<CanaryLink | null>(null);
-    const [readerPurpose, setReaderPurpose] = useState<'READ' | 'PREVIEW'>('READ');
     const [readerError, setReaderError] = useState<string | null>(null);
     const [openingReader, setOpeningReader] = useState(false);
     const [expanded, setExpanded] = useState(false);
@@ -120,7 +120,8 @@ export default function BookDetail() {
     const bookId = book?.id;
     const googleId = book?.ggId ?? null;
     const isbn13 = book?.isbn13;
-    const source = previewSource?.bookId === id && previewSource?.check === previewCheck ? previewSource.source : undefined;
+    const publicSource = previewSource?.bookId === id && previewSource?.check === previewCheck ? previewSource.source : undefined;
+    const source = readingAccess?.canPreview && readingAccess.hasPreviewFile ? "pdf" : publicSource;
     useEffect(() => {
         if (!book || !book.categories || book.categories.length === 0) return;
         let cancelled = false;
@@ -180,7 +181,8 @@ export default function BookDetail() {
             setOpenPreview({ bookId: targetId, kind: "pdf", session: "loading", request });
             const update = (session: PdfPreviewSession | "error" | null) => setOpenPreview(current => {
                 if (current?.kind !== "pdf" || current.request !== request) return current;
-                return session ? { ...current, session } : { bookId: targetId, kind: "google" };
+                                if (session) return { ...current, session };
+                return publicSource === "google" ? { bookId: targetId, kind: "google" } : { ...current, session: "error" };
             });
             startPdfPreview(targetId, request.signal).then(update).catch(() => {
                 if (!request.signal.aborted) update("error");
@@ -201,19 +203,18 @@ export default function BookDetail() {
         }
         let cancelled = false;
         getReadingAccess(book.id)
-            .then(access => { if (!cancelled) setReadingAccess(access); })
+            .then(access => { if (!cancelled) setReadingAccess({ bookId: book.id, access }); })
             .catch(() => { if (!cancelled) setReadingAccess(null); });
         return () => { cancelled = true; };
     }, [book, role]);
 
     /** Xin link đọc có canary token; token chỉ nằm trong state, đóng dialog là mất. */
-    const openReader = async (purpose: 'READ' | 'PREVIEW') => {
+    const openReader = async () => {
         if (!book) return;
         setOpeningReader(true);
         setReaderError(null);
         try {
-            setReaderPurpose(purpose);
-            setReaderLink(await requestReadingLink(book.id, purpose));
+            setReaderLink(await requestReadingLink(book.id, 'READ'));
         } catch (requestError) {
             setReaderError(readingErrorMessage(requestError));
         } finally {
@@ -424,22 +425,11 @@ export default function BookDetail() {
                                     <Button
                                         variant="outline"
                                         disabled={openingReader}
-                                        onClick={() => void openReader('READ')}
+                                        onClick={() => void openReader()}
                                         className="h-12 rounded-full border-emerald-300/40 bg-emerald-400/15 px-6 text-emerald-100 backdrop-blur hover:bg-emerald-400/25 hover:text-white disabled:opacity-60"
                                     >
                                         {openingReader ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <FileText aria-hidden="true" />}
                                         Đọc bản đầy đủ
-                                    </Button>
-                                )}
-                                {readingAccess?.canPreview && readingAccess.hasPreviewFile && (
-                                    <Button
-                                        variant="outline"
-                                        disabled={openingReader}
-                                        onClick={() => void openReader('PREVIEW')}
-                                        className="h-12 rounded-full border-white/30 bg-white/10 px-6 text-white backdrop-blur hover:bg-white/20 hover:text-white disabled:opacity-60"
-                                    >
-                                        <Eye aria-hidden="true" />
-                                        Đọc PDF xem trước
                                     </Button>
                                 )}
                                 {readerError && (
@@ -612,6 +602,12 @@ export default function BookDetail() {
                     bookId={book.id}
                     title={book.title}
                     session={openPreview.session}
+                    onRefresh={async signal => {
+                        const next = await startPdfPreview(book.id, signal);
+                        if (!next) throw new Error("PREVIEW_UNAVAILABLE");
+                        if (!signal.aborted) setOpenPreview(current => current?.kind === "pdf" && current.bookId === book.id
+                            ? { ...current, session: next } : current);
+                    }}
                     onClose={closePreview}
                 />
             ) : (
@@ -630,7 +626,7 @@ export default function BookDetail() {
                     <CanaryReaderDialog
                         link={readerLink}
                         title={book.title}
-                        onRefresh={() => openReader(readerPurpose)}
+                        onRefresh={openReader}
                         onClose={() => setReaderLink(null)}
                     />
                 </DevToolsGuard>

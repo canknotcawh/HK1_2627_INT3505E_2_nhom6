@@ -40,6 +40,14 @@ public class PublicBookPreviewController {
                 .body(previews.start(bookId, user == null ? null : user.id()));
     }
 
+    @PostMapping(path = "/events", consumes = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<Void> event(@PathVariable UUID bookId,
+                                      @org.springframework.web.bind.annotation.RequestParam String event,
+                                      @org.springframework.web.bind.annotation.RequestBody String token) {
+        previews.recordEvent(bookId, token, event);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/pages/{pageNumber}")
     public ResponseEntity<byte[]> page(@PathVariable UUID bookId, @PathVariable int pageNumber,
                                        @RequestHeader(name = "X-Preview-Token", required = false) String token) {

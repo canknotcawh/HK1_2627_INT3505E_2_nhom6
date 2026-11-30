@@ -59,7 +59,8 @@ class BookPreviewForensicsIntegrationTest {
             datasource.setSchema(schema);
             new ResourceDatabasePopulator(
                     new ClassPathResource("db/migration/V18__add_book_preview_sessions.sql"),
-                    new ClassPathResource("db/migration/V19__add_preview_forensics.sql")).execute(datasource);
+                    new ClassPathResource("db/migration/V19__add_preview_forensics.sql"),
+                    new ClassPathResource("db/migration/V21__link_preview_canary_and_events.sql")).execute(datasource);
             verifyPipeline(new JdbcTemplate(datasource));
         } finally {
             server.execute("DROP SCHEMA " + schema + " CASCADE");
@@ -81,17 +82,21 @@ class BookPreviewForensicsIntegrationTest {
         var source = directory.resolve(bookId + ".pdf");
         when(books.findById(bookId)).thenReturn(Optional.of(new Book(bookId, "Integration preview")));
         writeMaster(source, PDRectangle.LETTER);
+        when(sessions.save(any(BookPreviewSession.class))).thenAnswer(call -> {
+            BookPreviewSession session = call.getArgument(0);
+            jdbc.update("""
+                    INSERT INTO book_preview_session
+                        (fingerprint, token_hash, book_id, book_title, page_count, created_at, expires_at, master_version, embedding_config)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, session.getFingerprint(), session.getTokenHash(), session.getBookId(), session.getBookTitle(),
+                    session.getPageCount(), Timestamp.from(session.getCreatedAt()), Timestamp.from(session.getExpiresAt()),
+                    session.getMasterVersion(), session.getEmbeddingConfig());
+            return session;
+        });
         var started = service.start(bookId, null);
         var captor = ArgumentCaptor.forClass(BookPreviewSession.class);
         verify(sessions).save(captor.capture());
         var session = captor.getValue();
-        jdbc.update("""
-                INSERT INTO book_preview_session
-                    (fingerprint, token_hash, book_id, book_title, page_count, created_at, expires_at, master_version, embedding_config)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, session.getFingerprint(), session.getTokenHash(), session.getBookId(), session.getBookTitle(),
-                session.getPageCount(), Timestamp.from(session.getCreatedAt()), Timestamp.from(session.getExpiresAt()),
-                session.getMasterVersion(), session.getEmbeddingConfig());
         when(sessions.findByTokenHashAndBookId(session.getTokenHash(), bookId)).thenReturn(Optional.of(session));
         when(sessions.findByFingerprintAndCreatedAtGreaterThanEqual(eq(session.getFingerprint()), any()))
                 .thenReturn(Optional.of(session));

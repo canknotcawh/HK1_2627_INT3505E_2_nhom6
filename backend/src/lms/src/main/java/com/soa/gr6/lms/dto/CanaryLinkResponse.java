@@ -8,5 +8,8 @@ public record CanaryLinkResponse(
         Instant expiresAt,
         String tokenSuffix,
         String watermarkText,
-        String fileName) {
+        String fileName, @com.fasterxml.jackson.annotation.JsonIgnore java.util.UUID tokenId) {
+    public CanaryLinkResponse(String url, Instant expiresAt, String tokenSuffix, String watermarkText, String fileName) {
+        this(url, expiresAt, tokenSuffix, watermarkText, fileName, null);
+    }
 }
