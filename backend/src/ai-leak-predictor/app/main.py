@@ -1,10 +1,17 @@
 from fastapi import FastAPI
 import uvicorn
 
+from app.ai import GeminiLeakAnalyzer
+from app.api import router as leak_prediction_router
 from app.config import Settings, get_settings
+from app.db import LeakEventRepository
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    repository: LeakEventRepository | None = None,
+    analyzer: GeminiLeakAnalyzer | None = None,
+) -> FastAPI:
     resolved = settings or get_settings()
     application = FastAPI(
         title="LMS AI Leak Predictor",
@@ -12,6 +19,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Predicts potential content leakers from canary and security events.",
     )
     application.state.settings = resolved
+    application.state.repository = repository or LeakEventRepository(resolved)
+    application.state.analyzer = analyzer or GeminiLeakAnalyzer(resolved)
+    application.include_router(leak_prediction_router)
 
     @application.get("/health", tags=["health"])
     def health() -> dict[str, object]:

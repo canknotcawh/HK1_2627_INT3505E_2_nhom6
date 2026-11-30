@@ -1,0 +1,95 @@
+from datetime import UTC, datetime, timedelta
+
+import psycopg
+from fastapi import APIRouter, Body, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.ai import (
+    GeminiConfigurationError,
+    GeminiLeakAnalyzer,
+    GeminiServiceError,
+    LeakAnalysisResponse,
+)
+from app.config import Settings
+from app.db import InvalidBookIdError, LeakEventRepository
+from app.scoring import aggregate_user_risks
+
+router = APIRouter(prefix="/api/v1/leak-predictions", tags=["leak-predictions"])
+
+
+class AnalyzeLeakRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    window_from: datetime | None = Field(default=None, alias="from")
+    to: datetime | None = None
+    book_id: str | None = None
+    top_k: int | None = Field(default=None, ge=1, le=100)
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt
+
+
+@router.post(
+    "/analyze",
+    response_model=LeakAnalysisResponse,
+    response_model_by_alias=True,
+)
+def analyze_leaks(
+    request: Request,
+    payload: AnalyzeLeakRequest | None = Body(default=None),
+) -> LeakAnalysisResponse:
+    settings: Settings = request.app.state.settings
+    repository: LeakEventRepository = request.app.state.repository
+    analyzer: GeminiLeakAnalyzer = request.app.state.analyzer
+
+    body = payload or AnalyzeLeakRequest()
+    window_to = _ensure_utc(body.to) if body.to is not None else datetime.now(UTC)
+    window_from = (
+        _ensure_utc(body.window_from)
+        if body.window_from is not None
+        else window_to - timedelta(days=settings.default_lookback_days)
+    )
+    if window_from > window_to:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid time window: 'from' must be earlier than or equal to 'to'.",
+        )
+
+    cleaned_book_id = body.book_id.strip() if body.book_id and body.book_id.strip() else None
+    top_k = body.top_k if body.top_k is not None else settings.default_top_k
+
+    try:
+        fetched = repository.fetch_window(
+            window_from=window_from,
+            window_to=window_to,
+            book_id=cleaned_book_id,
+        )
+    except InvalidBookIdError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (psycopg.Error, OSError) as exc:
+        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+
+    aggregation = aggregate_user_risks(
+        users=fetched.users,
+        tokens=fetched.tokens,
+        canary_events=fetched.canary_events,
+        security_events=fetched.security_events,
+        book_id=cleaned_book_id,
+        dedup_seconds=settings.dedup_seconds,
+        cap=settings.event_cap,
+        session_gap_minutes=settings.session_gap_minutes,
+        top_k=top_k,
+    )
+
+    try:
+        return analyzer.analyze(
+            window_from=window_from,
+            window_to=window_to,
+            book_id=cleaned_book_id,
+            aggregation=aggregation,
+        )
+    except (GeminiConfigurationError, GeminiServiceError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

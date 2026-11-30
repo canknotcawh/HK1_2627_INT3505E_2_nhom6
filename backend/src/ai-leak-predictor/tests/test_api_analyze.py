@@ -1,0 +1,197 @@
+import json
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from typing import Any
+from uuid import UUID
+
+import psycopg
+from fastapi.testclient import TestClient
+
+from app.ai import GeminiLeakAnalyzer
+from app.config import Settings
+from app.db import LeakEventRepository
+from app.main import create_app
+
+T0 = datetime(2026, 11, 29, 10, 0, 0, tzinfo=UTC)
+
+
+class _FakeCursor:
+    def __init__(self, responses: list[list[tuple[Any, ...]]]) -> None:
+        self._responses = list(responses)
+
+    def execute(self, query: str, params: dict[str, Any]) -> None:
+        return None
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return self._responses.pop(0)
+
+    def __enter__(self) -> "_FakeCursor":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        return None
+
+
+class _FakeConnection:
+    def __init__(self, responses: list[list[tuple[Any, ...]]]) -> None:
+        self._responses = responses
+
+    def cursor(self) -> _FakeCursor:
+        return _FakeCursor(self._responses)
+
+    def __enter__(self) -> "_FakeConnection":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        return None
+
+
+def test_analyze_endpoint_end_to_end_pipeline():
+    u1 = UUID("11111111-1111-1111-1111-111111111111")
+    u2 = UUID("22222222-2222-2222-2222-222222222222")
+    tok1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    tok2 = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+    book_id = UUID("33333333-3333-3333-3333-333333333333")
+    sec1 = UUID("44444444-4444-4444-4444-444444444444")
+
+    db_rows = [
+        # 1. tokens
+        [
+            (tok1, u1, book_id, "Clean Code", T0, T0 + timedelta(minutes=30), "a@lms.local", "Nguyen Van A", "USER", "ACTIVE"),
+            (tok2, u2, book_id, "Clean Code", T0, T0 + timedelta(minutes=30), "b@lms.local", "Tran Thi B", "USER", "ACTIVE"),
+        ],
+        # 2. canary_reading_event (SUSPICIOUS)
+        [
+            (tok1, u1, book_id, "Clean Code", T0 + timedelta(minutes=1), "SUSPICIOUS", "copy-shortcut", "10.0.0.1", "a@lms.local", "Nguyen Van A", "USER", "ACTIVE"),
+            (tok2, u2, book_id, "Clean Code", T0 + timedelta(minutes=2), "SUSPICIOUS", "print-shortcut", "10.0.0.2", "b@lms.local", "Tran Thi B", "USER", "ACTIVE"),
+        ],
+        # 3. security_event_log
+        [
+            (sec1, u2, T0 + timedelta(minutes=3), "DEVTOOLS_DETECTED", "Debugger", None, None, "10.0.0.2", "b@lms.local", "Tran Thi B", "USER", "ACTIVE"),
+        ],
+    ]
+
+    ai_json = json.dumps(
+        {
+            "summary": "Tran Thi B có dấu hiệu rủi ro cao nhất.",
+            "ranked_suspects": [
+                {
+                    "user_id": str(u2),
+                    "rank": 1,
+                    "risk_level": "HIGH",
+                    "confidence": 0.9,
+                    "detected_combinations": ["Kết hợp mở DevTools và thử in PDF"],
+                    "reasoning": "Có tổ hợp hành vi trích xuất rõ ràng trong cùng phiên.",
+                    "recommended_action": "REVOKE_TOKENS",
+                },
+                {
+                    "user_id": str(u1),
+                    "rank": 2,
+                    "risk_level": "LOW",
+                    "confidence": 0.4,
+                    "detected_combinations": ["Thử copy nội dung"],
+                    "reasoning": "Mới có một thao tác sao chép đơn lẻ.",
+                    "recommended_action": "MONITOR",
+                },
+            ],
+        }
+    )
+
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
+    analyzer = GeminiLeakAnalyzer(
+        settings,
+        interaction_caller=lambda **kwargs: SimpleNamespace(output_text=ai_json),
+    )
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+
+    response = client.post(
+        "/api/v1/leak-predictions/analyze",
+        json={
+            "from": T0.isoformat(),
+            "to": (T0 + timedelta(hours=1)).isoformat(),
+            "book_id": str(book_id),
+            "top_k": 10,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["window"]["book_id"] == str(book_id)
+    assert "from" in body["window"]
+    assert body["total_candidates_evaluated"] == 2
+    assert body["model"] == "gemini-4-hydrogen"
+    assert [item["user_id"] for item in body["ranked_suspects"]] == [str(u2), str(u1)]
+    assert body["ranked_suspects"][0]["deterministic_score"] == 2.0
+    assert body["ranked_suspects"][0]["breakdown"] == {"devtools": 1.0, "print": 1.0}
+    assert body["ranked_suspects"][0]["recommended_action"] == "REVOKE_TOKENS"
+
+
+def test_analyze_empty_body_returns_empty_list_when_no_candidates():
+    settings = Settings(_env_file=None, gemini_api_key="")
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], []]))
+    analyzer = GeminiLeakAnalyzer(settings)
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+
+    response = client.post("/api/v1/leak-predictions/analyze")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total_candidates_evaluated"] == 0
+    assert body["ranked_suspects"] == []
+
+
+def test_analyze_rejects_invalid_book_id_and_reversed_window():
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], []]))
+    analyzer = GeminiLeakAnalyzer(settings)
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+
+    bad_book = client.post(
+        "/api/v1/leak-predictions/analyze",
+        json={"book_id": "invalid-uuid"},
+    )
+    assert bad_book.status_code == 422
+
+    bad_window = client.post(
+        "/api/v1/leak-predictions/analyze",
+        json={
+            "from": (T0 + timedelta(hours=2)).isoformat(),
+            "to": T0.isoformat(),
+        },
+    )
+    assert bad_window.status_code == 422
+
+
+def test_analyze_returns_503_when_gemini_key_missing_with_candidates():
+    u1 = UUID("11111111-1111-1111-1111-111111111111")
+    tok1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    book_id = UUID("33333333-3333-3333-3333-333333333333")
+    db_rows = [
+        [],
+        [(tok1, u1, book_id, "Clean Code", T0, "SUSPICIOUS", "copy", None, "a@lms.local", "A", "USER", "ACTIVE")],
+        [],
+    ]
+
+    settings = Settings(_env_file=None, gemini_api_key="")
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
+    analyzer = GeminiLeakAnalyzer(settings)
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+
+    response = client.post("/api/v1/leak-predictions/analyze")
+
+    assert response.status_code == 503
+
+
+def test_analyze_returns_503_when_database_unavailable():
+    def broken_conn():
+        raise psycopg.OperationalError("connection refused")
+
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    repo = LeakEventRepository(connection_factory=broken_conn)
+    analyzer = GeminiLeakAnalyzer(settings)
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+
+    response = client.post("/api/v1/leak-predictions/analyze")
+
+    assert response.status_code == 503
