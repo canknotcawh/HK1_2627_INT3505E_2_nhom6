@@ -30,6 +30,9 @@ class Settings(BaseSettings):
 
     app_host: str = Field(default="0.0.0.0")
     app_port: int = Field(default=6767, ge=1, le=65535)
+    cors_allowed_origins: str = Field(
+        default="http://localhost:5175,http://127.0.0.1:5175,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+    )
 
     db_host: str = Field(default="localhost")
     db_port: int = Field(default=5433, ge=1, le=65535)
@@ -39,12 +42,31 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-4-hydrogen")
+    gemini_fallback_models: str = Field(default="gemini-3.8-flash")
+    gemini_timeout_seconds: float = Field(default=20.0, gt=0)
 
     default_lookback_days: int = Field(default=7, ge=1, le=365)
     default_top_k: int = Field(default=15, ge=1, le=100)
     dedup_seconds: int = Field(default=2, ge=0)
     event_cap: int = Field(default=3, ge=1)
     session_gap_minutes: int = Field(default=30, ge=1)
+
+    @property
+    def gemini_model_candidates(self) -> tuple[str, ...]:
+        seen: list[str] = []
+        for raw in [self.gemini_model, *self.gemini_fallback_models.split(",")]:
+            name = raw.strip()
+            if name and name not in seen:
+                seen.append(name)
+        return tuple(seen)
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.cors_allowed_origins.split(",")
+            if origin.strip()
+        ]
 
     @property
     def database_url(self) -> str:

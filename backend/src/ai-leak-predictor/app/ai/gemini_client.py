@@ -144,44 +144,74 @@ class GeminiLeakAnalyzer:
             aggregation=aggregation,
             settings=self._settings,
         )
-        ai_output = self._invoke_gemini(prompt)
+        ai_output, used_model = self._invoke_gemini(prompt)
         ranked_suspects = _merge_judgments(aggregation.candidates, ai_output)
         return LeakAnalysisResponse(
             window=window,
             total_candidates_evaluated=aggregation.total_candidates_evaluated,
-            model=self._settings.gemini_model,
+            model=used_model,
             summary=ai_output.summary,
             ranked_suspects=ranked_suspects,
         )
 
-    def _invoke_gemini(self, prompt: str) -> AiLeakRankingOutput:
-        caller = self._interaction_caller or self._default_interaction_caller()
-        try:
-            interaction = caller(
-                model=self._settings.gemini_model,
-                input=prompt,
-                system_instruction=SYSTEM_INSTRUCTION,
-                response_format={
+    def _invoke_gemini(self, prompt: str) -> tuple[AiLeakRankingOutput, str]:
+        schema = AiLeakRankingOutput.model_json_schema()
+        models = self._settings.gemini_model_candidates
+        last_error: Exception | None = None
+
+        for model_name in models:
+            request_kwargs: dict[str, Any] = {
+                "model": model_name,
+                "input": prompt,
+                "system_instruction": SYSTEM_INSTRUCTION,
+                "response_format": {
                     "type": "text",
                     "mime_type": "application/json",
-                    "schema": AiLeakRankingOutput.model_json_schema(),
+                    "schema": schema,
                 },
-                store=False,
-            )
-            output_text = getattr(interaction, "output_text", None)
-            if not output_text:
-                raise GeminiServiceError("Gemini returned an empty output_text.")
-            return AiLeakRankingOutput.model_validate_json(output_text)
-        except GeminiServiceError:
-            raise
-        except ValidationError as exc:
-            raise GeminiServiceError(f"Gemini output did not match JSON schema: {exc}") from exc
-        except Exception as exc:
-            raise GeminiServiceError(f"Gemini API request failed: {exc}") from exc
+                "store": False,
+            }
+            try:
+                if self._interaction_caller is not None:
+                    interaction = self._interaction_caller(**request_kwargs)
+                else:
+                    timeout_ms = max(1000, int(self._settings.gemini_timeout_seconds * 1000))
+                    with genai.Client(
+                        api_key=self._settings.gemini_api_key.strip(),
+                        http_options={
+                            "timeout": timeout_ms,
+                            "retry_options": {"attempts": 1},
+                        },
+                    ) as client:
+                        interaction = client.interactions.create(
+                            **request_kwargs,
+                            timeout=self._settings.gemini_timeout_seconds,
+                        )
+                output_text = getattr(interaction, "output_text", None)
+                if not output_text:
+                    raise GeminiServiceError("Gemini returned an empty output_text.")
+                return AiLeakRankingOutput.model_validate_json(output_text), model_name
+            except ValidationError as exc:
+                last_error = GeminiServiceError(f"Gemini output did not match JSON schema: {exc}")
+                break
+            except GeminiServiceError as exc:
+                last_error = exc
+                break
+            except Exception as exc:
+                last_error = GeminiServiceError(f"Gemini API request failed ({model_name}): {exc}")
+                if not _is_retryable_model_error(exc):
+                    break
 
-    def _default_interaction_caller(self) -> Callable[..., Any]:
-        client = genai.Client(api_key=self._settings.gemini_api_key.strip())
-        return client.interactions.create
+        assert last_error is not None
+        raise last_error
+
+
+def _is_retryable_model_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(
+        token in msg
+        for token in ("503", "429", "service_unavailable", "high demand", "rate limit", "timeout")
+    )
 
 
 def _merge_judgments(

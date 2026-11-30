@@ -1,9 +1,10 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, ChevronDown, ChevronRight, History, LoaderCircle, MapPin, MousePointerClick, Search, ShieldOff, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, History, LoaderCircle, MapPin, MousePointerClick, Search, ShieldOff, ShieldCheck, Sparkles } from "lucide-react";
 import apiClient from "../lib/api-client";
 import type { Page } from "../lib/page";
 import { actionErrorMessage, listErrorMessage } from "../lib/http-errors";
+import AiLeakPredictorPanel from "../components/canary/AiLeakPredictorPanel";
 
 type BookRef = { id: string; title: string };
 type UserRef = { id: string; email: string; fullName: string };
@@ -139,7 +140,7 @@ export default function CanaryManager() {
   const [searchParams] = useSearchParams();
   const bookId = searchParams.get("bookId") ?? "";
 
-  const [tab, setTab] = useState<"groups" | "lookup">("groups");
+  const [tab, setTab] = useState<"groups" | "lookup" | "ai">("groups");
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -460,15 +461,18 @@ export default function CanaryManager() {
         {bookId && <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">Đang lọc theo sách</span>}
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setTab("groups")} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === "groups" ? "bg-[#e60023] text-white" : "border border-gray-200 text-gray-700"}`}>Người đọc × PDF</button>
         <button type="button" onClick={() => setTab("lookup")} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === "lookup" ? "bg-[#e60023] text-white" : "border border-gray-200 text-gray-700"}`}>Tra cứu rò rỉ</button>
+        <button type="button" onClick={() => setTab("ai")} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ${tab === "ai" ? "bg-[#e60023] text-white" : "border border-gray-200 text-gray-700"}`}><Sparkles className="size-4" /> Dự đoán AI (Tạm)</button>
       </div>
 
       {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
-      {tab === "groups" ? (
+      {tab === "ai" ? (
+        <AiLeakPredictorPanel bookId={bookId} onTokensRevoked={() => void loadGroups()} />
+      ) : tab === "groups" ? (
         <>
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-100 bg-white p-4">
             <label className="relative min-w-64 flex-1">

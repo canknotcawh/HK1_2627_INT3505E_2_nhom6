@@ -180,3 +180,77 @@ def test_invalid_gemini_json_raises_service_error():
 
     with pytest.raises(GeminiServiceError):
         analyzer.analyze(T0, T1, None, agg)
+
+
+def test_default_client_stays_open_during_interactions_create(monkeypatch: pytest.MonkeyPatch):
+    events: list[str] = []
+
+    class _FakeClient:
+        def __init__(self, api_key: str, **kwargs: Any) -> None:
+            events.append(f"init:{api_key}")
+            self.closed = False
+            self.interactions = SimpleNamespace(create=self._create)
+
+        def _create(self, **kwargs: Any) -> Any:
+            assert self.closed is False
+            events.append("create")
+            return SimpleNamespace(
+                output_text=json.dumps(
+                    {
+                        "summary": "OK",
+                        "ranked_suspects": [],
+                    }
+                )
+            )
+
+        def __enter__(self) -> "_FakeClient":
+            events.append("enter")
+            return self
+
+        def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+            self.closed = True
+            events.append("exit")
+
+    monkeypatch.setattr("app.ai.gemini_client.genai.Client", _FakeClient)
+
+    settings = Settings(_env_file=None, gemini_api_key="real-key")
+    analyzer = GeminiLeakAnalyzer(settings)
+    agg = AggregationResult(
+        total_candidates_evaluated=1,
+        candidates=(_candidate("u1", 2.0, 2.0),),
+    )
+
+    result = analyzer.analyze(T0, T1, None, agg)
+
+    assert events == ["init:real-key", "enter", "create", "exit"]
+    assert result.summary == "OK"
+
+
+def test_falls_back_to_secondary_model_on_503():
+    tried_models: list[str] = []
+
+    def flaky_caller(**kwargs: Any) -> Any:
+        tried_models.append(kwargs["model"])
+        if kwargs["model"] == "gemini-4-hydrogen":
+            raise RuntimeError("Error code: 503 - service_unavailable high demand")
+        return SimpleNamespace(
+            output_text=json.dumps({"summary": "Fallback OK", "ranked_suspects": []})
+        )
+
+    settings = Settings(
+        _env_file=None,
+        gemini_api_key="real-key",
+        gemini_model="gemini-4-hydrogen",
+        gemini_fallback_models="gemini-3.8-flash",
+    )
+    analyzer = GeminiLeakAnalyzer(settings, interaction_caller=flaky_caller)
+    agg = AggregationResult(
+        total_candidates_evaluated=1,
+        candidates=(_candidate("u1", 2.0, 2.0),),
+    )
+
+    result = analyzer.analyze(T0, T1, None, agg)
+
+    assert tried_models == ["gemini-4-hydrogen", "gemini-3.8-flash"]
+    assert result.model == "gemini-3.8-flash"
+    assert result.summary == "Fallback OK"

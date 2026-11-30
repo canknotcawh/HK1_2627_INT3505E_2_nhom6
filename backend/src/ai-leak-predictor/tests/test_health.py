@@ -8,6 +8,7 @@ def test_default_settings():
     settings = Settings(_env_file=None)
     assert settings.app_port == 6767
     assert settings.gemini_model == "gemini-4-hydrogen"
+    assert settings.gemini_fallback_models == "gemini-3.8-flash"
     assert settings.dedup_seconds == 2
     assert settings.event_cap == 3
     assert settings.session_gap_minutes == 30
@@ -29,3 +30,19 @@ def test_health_endpoint():
         "model": "gemini-4-hydrogen",
         "gemini_configured": False,
     }
+
+
+def test_cors_allows_admin_web_origin():
+    settings = Settings(_env_file=None, gemini_api_key="")
+    client = TestClient(create_app(settings))
+
+    response = client.options(
+        "/api/v1/leak-predictions/analyze",
+        headers={
+            "Origin": "http://localhost:5175",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:5175"

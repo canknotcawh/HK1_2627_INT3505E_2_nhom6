@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 from app.ai import GeminiLeakAnalyzer
@@ -18,6 +19,13 @@ def create_app(
         version="0.1.0",
         description="Predicts potential content leakers from canary and security events.",
     )
+    if resolved.cors_origins_list:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=resolved.cors_origins_list,
+            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_headers=["*"],
+        )
     application.state.settings = resolved
     application.state.repository = repository or LeakEventRepository(resolved)
     application.state.analyzer = analyzer or GeminiLeakAnalyzer(resolved)
