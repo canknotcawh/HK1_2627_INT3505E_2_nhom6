@@ -42,7 +42,7 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-4-hydrogen")
-    gemini_fallback_models: str = Field(default="gemini-3.8-flash")
+    gemini_fallback_models: str = Field(default="gemini-3.8-flash,gemini-3.5-flash-lite")
     gemini_timeout_seconds: float = Field(default=20.0, gt=0)
 
     default_lookback_days: int = Field(default=7, ge=1, le=365)

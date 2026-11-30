@@ -8,7 +8,7 @@ def test_default_settings():
     settings = Settings(_env_file=None)
     assert settings.app_port == 6767
     assert settings.gemini_model == "gemini-4-hydrogen"
-    assert settings.gemini_fallback_models == "gemini-3.8-flash"
+    assert settings.gemini_fallback_models == "gemini-3.8-flash,gemini-3.5-flash-lite"
     assert settings.dedup_seconds == 2
     assert settings.event_cap == 3
     assert settings.session_gap_minutes == 30

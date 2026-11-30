@@ -231,7 +231,7 @@ def test_falls_back_to_secondary_model_on_503():
 
     def flaky_caller(**kwargs: Any) -> Any:
         tried_models.append(kwargs["model"])
-        if kwargs["model"] == "gemini-4-hydrogen":
+        if kwargs["model"] in ("gemini-4-hydrogen", "gemini-3.8-flash"):
             raise RuntimeError("Error code: 503 - service_unavailable high demand")
         return SimpleNamespace(
             output_text=json.dumps({"summary": "Fallback OK", "ranked_suspects": []})
@@ -241,7 +241,7 @@ def test_falls_back_to_secondary_model_on_503():
         _env_file=None,
         gemini_api_key="real-key",
         gemini_model="gemini-4-hydrogen",
-        gemini_fallback_models="gemini-3.8-flash",
+        gemini_fallback_models="gemini-3.8-flash,gemini-3.5-flash-lite",
     )
     analyzer = GeminiLeakAnalyzer(settings, interaction_caller=flaky_caller)
     agg = AggregationResult(
@@ -251,6 +251,6 @@ def test_falls_back_to_secondary_model_on_503():
 
     result = analyzer.analyze(T0, T1, None, agg)
 
-    assert tried_models == ["gemini-4-hydrogen", "gemini-3.8-flash"]
-    assert result.model == "gemini-3.8-flash"
+    assert tried_models == ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    assert result.model == "gemini-3.5-flash-lite"
     assert result.summary == "Fallback OK"

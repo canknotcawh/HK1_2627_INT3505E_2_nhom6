@@ -128,7 +128,7 @@ export default function AiLeakPredictorPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-        <strong>Giao diện tạm (v0):</strong> Gọi trực tiếp microservice{" "}
+        <strong>Giao diện tạm:</strong> Gọi trực tiếp microservice{" "}
         <code>ai-leak-predictor</code> ở cổng <code>6767</code> để chấm điểm{" "}
         <code>risk_score</code> và xếp hạng bằng Gemini (<code>gemini-4-hydrogen</code>).
       </div>
@@ -201,7 +201,7 @@ export default function AiLeakPredictorPanel({
             className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white transition hover:bg-[#cc001f] disabled:opacity-50"
           >
             {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            {loading ? "Đang phân tích…" : "Chạy phân tích AI"}
+            {loading ? "Đang phân tích…" : "Phân tích"}
           </button>
         </div>
       </form>
