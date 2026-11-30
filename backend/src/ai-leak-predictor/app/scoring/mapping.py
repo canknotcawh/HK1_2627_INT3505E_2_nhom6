@@ -66,7 +66,6 @@ def _map_shortcut_details(details: str | None) -> str | None:
 
 
 def is_auxiliary_focus_lost(event_type: str | None) -> bool:
-    # Return True for PREVIEW_FOCUS_LOST events tracked as auxiliary context only
     return bool(event_type and event_type.strip().upper() == "PREVIEW_FOCUS_LOST")
 
 
