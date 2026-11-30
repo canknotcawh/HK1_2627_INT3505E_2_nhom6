@@ -1,8 +1,5 @@
 package com.soa.gr6.lms.controller.identity;
 
-import com.soa.gr6.lms.config.openapi.ApiExamples;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.validation.Valid;
 import com.soa.gr6.lms.dto.EmailVerificationConfirmRequest;
 import com.soa.gr6.lms.dto.EmailVerificationResendRequest;
@@ -27,9 +24,6 @@ public class EmailVerificationController {
     }
 
     @PostMapping("/confirm")
-    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
-            examples = @ExampleObject(name = "xac-thuc-bang-code",
-                    value = ApiExamples.EMAIL_CONFIRM_BODY)))
     public MessageResponse confirm(@Valid @RequestBody EmailVerificationConfirmRequest request) {
         emailVerificationService.confirm(request.email(), request.code(), request.token());
         return new MessageResponse("Email verified. You can sign in now.");

@@ -376,8 +376,7 @@ book2 = call("post", f"{AD}/books", 201, "Đủ thông tin hợp lệ", A, body=
 bid2 = book2["id"]
 call("delete", CAT + "/{id}", 409, "Thể loại còn sách", A, id=cat["id"])
 for method, template, extra in (("post", f"{AD}/books", {}), ("put", f"{AD}/books/{{bookId}}", {"bookId": bid2})):
-    # PUT hiện trả 500 (lỗi đã biết, xem KNOWN_DEFECTS trong enrich_openapi.py).
-    call(method, template, 409 if method == "post" else 500, "ISBN-13 đã thuộc sách khác", A,
+    call(method, template, 409, "ISBN-13 đã thuộc sách khác", A,
          body=book_body("Trùng ISBN", isbn13=isbn), **extra)
     call(method, template, 422, "ISBN-13 không phải 13 chữ số", A, body=book_body("Sai ISBN", isbn13="abc"), **extra)
     call(method, template, 422, "Năm xuất bản ngoài khoảng", A, body=book_body("Sai năm", publishedYear=1), **extra)

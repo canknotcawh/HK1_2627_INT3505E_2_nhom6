@@ -1,13 +1,10 @@
 package com.soa.gr6.lms.controller.user;
 
-import com.soa.gr6.lms.config.openapi.StandardApiErrors;
-import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.dto.ReviewEligibilityResponse;
 import com.soa.gr6.lms.dto.ReviewRequest;
 import com.soa.gr6.lms.dto.ReviewResponse;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.BookReviewService;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-@SecurityRequirement(name = "bearerAuth")
 @RestController
 public class BookReviewController {
 
@@ -37,7 +33,6 @@ public class BookReviewController {
         this.bookReviewService = bookReviewService;
     }
 
-    @StandardApiErrors
     @PostMapping("/api/v1/books/{bookId}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewResponse createReview(
@@ -47,7 +42,6 @@ public class BookReviewController {
         return bookReviewService.createReview(principal.id(), bookId, request);
     }
 
-    @StandardApiErrorsNoConflict
     @GetMapping("/api/v1/books/{bookId}/reviews/eligibility")
     public ReviewEligibilityResponse checkEligibility(
             @AuthenticationPrincipal AuthenticatedUser principal,
@@ -55,7 +49,6 @@ public class BookReviewController {
         return bookReviewService.checkEligibility(principal.id(), bookId);
     }
 
-    @StandardApiErrorsNoConflict
     @GetMapping("/api/v1/books/{bookId}/reviews/me")
     public ResponseEntity<ReviewResponse> getMyReviewForBook(
             @AuthenticationPrincipal AuthenticatedUser principal,
@@ -65,7 +58,6 @@ public class BookReviewController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @StandardApiErrorsNoConflict
     @GetMapping("/api/v1/users/me/reviews")
     public Page<ReviewResponse> listMyReviews(
             @AuthenticationPrincipal AuthenticatedUser principal,
@@ -73,7 +65,6 @@ public class BookReviewController {
         return bookReviewService.listUserReviews(principal.id(), pageable);
     }
 
-    @StandardApiErrors
     @PutMapping("/api/v1/reviews/{reviewId}")
     public ReviewResponse updateReview(
             @AuthenticationPrincipal AuthenticatedUser principal,
@@ -82,7 +73,6 @@ public class BookReviewController {
         return bookReviewService.updateReview(principal.id(), reviewId, request);
     }
 
-    @StandardApiErrorsNoConflict
     @DeleteMapping("/api/v1/reviews/{reviewId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteReview(

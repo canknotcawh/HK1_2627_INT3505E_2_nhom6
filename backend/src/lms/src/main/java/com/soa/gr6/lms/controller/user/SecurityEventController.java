@@ -1,11 +1,9 @@
 package com.soa.gr6.lms.controller.user;
 
-import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.dto.SecurityEventRequest;
 import com.soa.gr6.lms.dto.SecurityEventResponse;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.SecurityEventService;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/security-events")
 public class SecurityEventController {
@@ -27,7 +24,6 @@ public class SecurityEventController {
         this.securityEventService = securityEventService;
     }
 
-    @StandardApiErrorsNoConflict
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SecurityEventResponse reportEvent(

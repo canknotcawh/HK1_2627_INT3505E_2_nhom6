@@ -199,7 +199,7 @@ OPERATIONS = {
         ["ISBN13_ALREADY_EXISTS", "ISBN13_INVALID", "PUBLISHED_YEAR_INVALID"],
         "Số bản còn ban đầu bằng `totalCopies`. Thể loại chưa có sẽ được tạo."),
     ("put", f"{ADM}/books/{{bookId}}"): (9, "Cập nhật thông tin sách",
-        ["BOOK_NOT_FOUND", "ISBN13_INVALID", "PUBLISHED_YEAR_INVALID"],
+        ["BOOK_NOT_FOUND", "ISBN13_ALREADY_EXISTS", "ISBN13_INVALID", "PUBLISHED_YEAR_INVALID"],
         "Không đổi số bản (dùng `/copies`). Bỏ trống `categories` thì giữ nguyên thể loại."),
     ("patch", f"{ADM}/books/{{bookId}}/copies"): (9, "Điều chỉnh số bản và số bản còn",
         ["BOOK_NOT_FOUND", "INVALID_COPY_COUNTS"], None),
@@ -273,10 +273,8 @@ OPERATIONS = {
 }
 
 # Hành vi sai đã quan sát được: tài liệu ghi đúng thực tế cho tới khi backend được sửa.
-KNOWN_DEFECTS = {
-    ("put", f"{ADM}/books/{{bookId}}"): {
-        "500": "Lỗi đã biết: đổi sang ISBN-13 của sách khác trả `500` thay vì `409 ISBN13_ALREADY_EXISTS`."},
-}
+# Hiện không còn: PUT sách đổi sang ISBN-13 của sách khác đã trả `409 ISBN13_ALREADY_EXISTS`.
+KNOWN_DEFECTS = {}
 # Ca thành công không tự động gọi được (cần Google ID token thật).
 ILLUSTRATIVE_SUCCESS = {
     ("post", f"{AUTH}/google"): {

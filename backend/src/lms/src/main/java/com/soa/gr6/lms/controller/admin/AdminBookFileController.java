@@ -1,11 +1,9 @@
 package com.soa.gr6.lms.controller.admin;
 
-import com.soa.gr6.lms.config.openapi.StandardApiErrorsNoConflict;
 import com.soa.gr6.lms.domain.enums.BookFileKind;
 import com.soa.gr6.lms.dto.BookFileResponse;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.BookFileService;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -31,7 +29,6 @@ import java.util.UUID;
  * Quản lý file PDF gốc của sách (ADMIN). File không bao giờ public: admin tải nội dung
  * qua endpoint này để kiểm tra bản đã upload.
  */
-@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/admin/books/{bookId}/files")
 public class AdminBookFileController {
@@ -42,7 +39,6 @@ public class AdminBookFileController {
         this.bookFileService = bookFileService;
     }
 
-    @StandardApiErrorsNoConflict
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public BookFileResponse upload(@PathVariable UUID bookId,
@@ -52,20 +48,17 @@ public class AdminBookFileController {
         return bookFileService.upload(bookId, kind, file, admin == null ? null : admin.id());
     }
 
-    @StandardApiErrorsNoConflict
     @GetMapping
     public List<BookFileResponse> list(@PathVariable UUID bookId) {
         return bookFileService.list(bookId);
     }
 
-    @StandardApiErrorsNoConflict
     @DeleteMapping("/{fileId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void archive(@PathVariable UUID bookId, @PathVariable UUID fileId) {
         bookFileService.archive(bookId, fileId);
     }
 
-    @StandardApiErrorsNoConflict
     @GetMapping("/{fileId}/content")
     public ResponseEntity<InputStreamResource> content(@PathVariable UUID bookId, @PathVariable UUID fileId) {
         BookFileService.StoredBookFile file = bookFileService.download(bookId, fileId);
