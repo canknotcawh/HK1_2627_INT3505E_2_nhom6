@@ -1,0 +1,165 @@
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+import pytest
+
+from app.db import InvalidBookIdError, LeakEventRepository
+from app.scoring import aggregate_user_risks
+
+T0 = datetime(2026, 11, 29, 10, 0, 0, tzinfo=UTC)
+
+
+class _FakeCursor:
+    def __init__(self, responses: list[list[tuple[Any, ...]]]) -> None:
+        self._responses = list(responses)
+        self.executed: list[tuple[str, dict[str, Any]]] = []
+
+    def execute(self, query: str, params: dict[str, Any]) -> None:
+        self.executed.append((query, dict(params)))
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return self._responses.pop(0)
+
+    def __enter__(self) -> "_FakeCursor":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        return None
+
+
+class _FakeConnection:
+    def __init__(self, cursor: _FakeCursor) -> None:
+        self._cursor = cursor
+
+    def cursor(self) -> _FakeCursor:
+        return self._cursor
+
+    def __enter__(self) -> "_FakeConnection":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        return None
+
+
+def test_fetch_window_maps_uuids_and_feeds_sessionizer():
+    user_uuid = UUID("11111111-1111-1111-1111-111111111111")
+    token_uuid = UUID("22222222-2222-2222-2222-222222222222")
+    book_uuid = UUID("33333333-3333-3333-3333-333333333333")
+    sec_uuid = UUID("44444444-4444-4444-4444-444444444444")
+
+    cursor = _FakeCursor(
+        responses=[
+            # 1. canary_token overlapping window
+            [
+                (
+                    token_uuid,
+                    user_uuid,
+                    book_uuid,
+                    "Designing Data-Intensive Applications",
+                    T0 - timedelta(minutes=10),
+                    T0 + timedelta(minutes=20),
+                    "suspect@lms.local",
+                    "Nguyen Van A",
+                    "USER",
+                    "ACTIVE",
+                )
+            ],
+            # 2. canary_reading_event (SUSPICIOUS)
+            [
+                (
+                    token_uuid,
+                    user_uuid,
+                    book_uuid,
+                    "Designing Data-Intensive Applications",
+                    T0 + timedelta(minutes=2),
+                    "SUSPICIOUS",
+                    "print-shortcut",
+                    "192.168.1.10",
+                    "suspect@lms.local",
+                    "Nguyen Van A",
+                    "USER",
+                    "ACTIVE",
+                )
+            ],
+            # 3. security_event_log (global DevTools event without book_id)
+            [
+                (
+                    sec_uuid,
+                    user_uuid,
+                    T0 + timedelta(minutes=5),
+                    "DEVTOOLS_DETECTED",
+                    "Debugger timing check exceeded 100ms threshold",
+                    None,
+                    None,
+                    "192.168.1.10",
+                    "suspect@lms.local",
+                    "Nguyen Van A",
+                    "USER",
+                    "ACTIVE",
+                )
+            ],
+        ]
+    )
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    data = repo.fetch_window(T0, T0 + timedelta(hours=1), book_id=str(book_uuid))
+
+    assert len(cursor.executed) == 3
+    token_sql, token_params = cursor.executed[0]
+    canary_sql, _ = cursor.executed[1]
+    security_sql, _ = cursor.executed[2]
+
+    assert "FROM canary_token t" in token_sql
+    assert "t.expires_at >= %(window_from)s" in token_sql
+    assert "t.book_id = %(book_id)s" in token_sql
+    assert token_params["book_id"] == book_uuid
+    assert "e.event = 'SUSPICIOUS'" in canary_sql
+    assert "JOIN app_user u" in security_sql
+    assert "(s.book_id IS NULL OR s.book_id = %(book_id)s)" in security_sql
+
+    assert str(user_uuid) in data.users
+    assert data.users[str(user_uuid)].email == "suspect@lms.local"
+    assert data.tokens[0].token_id == str(token_uuid)
+    assert data.canary_events[0].book_id == str(book_uuid)
+    assert data.security_events[0].book_id is None
+
+    agg = aggregate_user_risks(
+        data.users,
+        data.tokens,
+        data.canary_events,
+        data.security_events,
+        book_id=str(book_uuid),
+    )
+    assert agg.total_candidates_evaluated == 1
+    assert agg.candidates[0].total_score == 2.0
+    assert agg.candidates[0].breakdown == {"devtools": 1.0, "print": 1.0}
+
+
+def test_fetch_window_without_book_id_omits_book_clauses():
+    cursor = _FakeCursor(responses=[[], [], []])
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    data = repo.fetch_window(T0, T0 + timedelta(days=7))
+
+    assert data.users == {}
+    assert data.tokens == ()
+    for sql, params in cursor.executed:
+        assert "book_id" not in params
+        assert "%(book_id)s" not in sql
+
+
+def test_fetch_window_rejects_invalid_book_id():
+    cursor = _FakeCursor(responses=[])
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    with pytest.raises(InvalidBookIdError):
+        repo.fetch_window(T0, T0 + timedelta(days=1), book_id="not-a-uuid")
+
+
+def test_fetch_window_rejects_reversed_time_range():
+    cursor = _FakeCursor(responses=[])
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    with pytest.raises(ValueError):
+        repo.fetch_window(T0 + timedelta(hours=1), T0)
