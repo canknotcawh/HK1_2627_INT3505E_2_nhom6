@@ -26,7 +26,6 @@ app:
   book-preview:
     directory: ${APP_BOOK_PREVIEW_DIRECTORY:}
     storage-directory: ${APP_BOOK_PREVIEW_STORAGE_DIRECTORY:./private/preview-forensics}
-    watermark-mode: ${APP_BOOK_PREVIEW_WATERMARK_MODE:}
     spread-spectrum-secret: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_SECRET:}
     spread-spectrum-key-id: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_KEY_ID:v5-1}
     spread-spectrum-retained-keys: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_RETAINED_KEYS:}

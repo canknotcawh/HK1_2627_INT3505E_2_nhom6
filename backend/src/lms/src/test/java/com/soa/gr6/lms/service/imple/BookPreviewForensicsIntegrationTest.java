@@ -70,8 +70,13 @@ class BookPreviewForensicsIntegrationTest {
         var storage = new BookPreviewForensicsStore(jdbc, directory.resolve("storage").toString());
         var books = mock(BookRepository.class);
         var sessions = mock(BookPreviewSessionRepository.class);
-        var service = new BookPreviewServiceImpl(books, sessions, mock(UserRepository.class), storage,
-                directory.toString(), "QR_ONLY", "", "integration", "");
+        var v6 = mock(DevV6PreviewService.class);
+        when(v6.issuePage(any(), any(), any())).thenAnswer(call -> {
+            com.soa.gr6.lms.dto.AnalysisJobResponse.Selection selection = call.getArgument(0);
+            return BookPreviewImages.distribute(storage.image(call.getArgument(1)), call.getArgument(2), selection.pageNumber());
+        });
+        var service = new BookPreviewServiceImpl(books, sessions, mock(UserRepository.class), storage, v6,
+                directory.toString(), "", "integration", "");
         var bookId = UUID.randomUUID();
         var source = directory.resolve(bookId + ".pdf");
         when(books.findById(bookId)).thenReturn(Optional.of(new Book(bookId, "Integration preview")));
@@ -110,7 +115,8 @@ class BookPreviewForensicsIntegrationTest {
         var markedPage = ImageIO.read(new ByteArrayInputStream(distributed));
         var qrOnlyPage = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
         BookPreviewQrMarks.draw(qrOnlyPage, session.getFingerprint(), 1);
-        var api = MockMvcBuilders.standaloneSetup(new AdminBookPreviewController(service)).build();
+        var api = MockMvcBuilders.standaloneSetup(
+                new AdminBookPreviewController(service, mock(DevV6PreviewService.class))).build();
         var qrBox = BookPreviewQrMarks.originalBox(original.getWidth(), original.getHeight(), new Cell(2, 2));
         var qrCrop = qrOnlyPage.getSubimage(qrBox.x(), qrBox.y(), qrBox.width(), qrBox.height());
         api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)

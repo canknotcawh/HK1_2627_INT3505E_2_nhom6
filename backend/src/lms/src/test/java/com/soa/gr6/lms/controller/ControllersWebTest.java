@@ -92,7 +92,8 @@ class ControllersWebTest {
         mvc = MockMvcBuilders.standaloneSetup(
                         new PublicBookController(bookService),
                         new PublicBookPreviewController(previewService),
-                        new AdminBookPreviewController(previewService),
+                        new AdminBookPreviewController(previewService,
+                                mock(com.soa.gr6.lms.service.imple.DevV6PreviewService.class)),
                         new AdminBookController(bookService),
                         new AdminLoanController(loanService),
                         new AdminUserController(adminUserService),

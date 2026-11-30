@@ -9,15 +9,16 @@ from PIL import Image, ImageOps
 
 
 class PageCatalog:
-    def __init__(self, paths):
+    def __init__(self, paths, *, verify_crops=False):
         self.sift = cv2.SIFT_create(nfeatures=5000)
+        self.verify_crops = verify_crops
         self.pages = {}
         for page, path in paths.items():
             image = cv2.imdecode(np.fromfile(Path(path), dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
             if image is None:
                 raise ValueError(f"Cannot load canonical page {page}")
             keypoints, descriptors = self.sift.detectAndCompute(image, None)
-            self.pages[page] = (image.shape, keypoints, descriptors)
+            self.pages[page] = (image, keypoints, descriptors)
 
     def align(self, path):
         with Image.open(path) as image:
@@ -29,7 +30,8 @@ class PageCatalog:
         if descriptors is None:
             return None
         matches = []
-        for page, (shape, target, target_desc) in self.pages.items():
+        for page, (reference, target, target_desc) in self.pages.items():
+            shape = reference.shape
             if target_desc is None or len(target_desc) < 2:
                 continue
             pairs = cv2.BFMatcher().knnMatch(descriptors, target_desc, k=2)
@@ -38,6 +40,12 @@ class PageCatalog:
                 continue
             a = np.float32([keypoints[m.queryIdx].pt for m in good])
             b = np.float32([target[m.trainIdx].pt for m in good])
+            if self.verify_crops:
+                crop = verify_crop(reduced, reference, a, b)
+                if crop is not None:
+                    count, matrix, error, ratio, coverage = crop
+                    matches.append((count, page, shape, matrix, error, ratio, coverage))
+                    continue
             homography, inliers = cv2.findHomography(a, b, cv2.USAC_MAGSAC, 3)
             if homography is None:
                 continue
@@ -61,6 +69,35 @@ class PageCatalog:
         mask = cv2.erode(np.uint8(support == 255) * 255, np.ones((3, 3), np.uint8))
         return dict(page=page, inliers=count, medianError=error, inlierRatio=ratio, coverage=coverage,
                     runnerUpInliers=matches[1][0] if len(matches) > 1 else 0), np.dstack((image, mask))
+
+
+def verify_crop(source, reference, points, targets):
+    affine, inliers = cv2.estimateAffinePartial2D(points, targets, ransacReprojThreshold=2)
+    if affine is None:
+        return None
+    keep = inliers.ravel().astype(bool)
+    count, ratio = int(keep.sum()), float(keep.mean())
+    scale = float(np.linalg.norm(affine[0, :2]))
+    if count < 35 or ratio < .45 or not .25 <= scale <= 4:
+        return None
+    error = float(np.median(np.linalg.norm(
+        cv2.transform(points[keep][None], affine)[0] - targets[keep], axis=-1)))
+    if error > 1:
+        return None
+    size = reference.shape[::-1]
+    gray = cv2.cvtColor(source, cv2.COLOR_BGR2GRAY)
+    warped = cv2.warpAffine(gray, affine, size)
+    mask = cv2.warpAffine(np.full(gray.shape, 255, np.uint8), affine, size)
+    visible = cv2.erode(np.uint8(mask == 255), np.ones((5, 5), np.uint8)).astype(bool)
+    coverage = float(visible.mean())
+    if coverage < .04:
+        return None
+    expected = cv2.Laplacian(reference, cv2.CV_32F)[visible]
+    observed = cv2.Laplacian(warped, cv2.CV_32F)[visible]
+    denominator = np.linalg.norm(expected) * np.linalg.norm(observed)
+    if not denominator or np.dot(expected, observed) / denominator < .60:
+        return None
+    return count, np.vstack((affine, [0, 0, 1])), error, ratio, coverage
 
 
 def main():

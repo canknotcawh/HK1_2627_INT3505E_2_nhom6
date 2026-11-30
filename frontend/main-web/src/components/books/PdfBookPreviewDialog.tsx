@@ -12,19 +12,13 @@ type Props = {
   onClose: () => void;
 };
 
-const demoTitle = "giáo trình kiểm thử phần mềm";
-const demoLayout = { blockSize: 128, footerHeight: 34 };
-
-function PdfPage({ bookId, page, token, onExpired, showGrid, dwtLayout }: {
+function PdfPage({ bookId, page, token, onExpired }: {
   bookId: string;
   page: number;
   token: string;
   onExpired: () => void;
-  showGrid: boolean;
-  dwtLayout: PdfPreviewSession["dwtLayout"];
 }) {
   const [image, setImage] = useState<string>();
-  const [loaded, setLoaded] = useState<{ url: string; width: number; height: number }>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -52,34 +46,7 @@ function PdfPage({ bookId, page, token, onExpired, showGrid, dwtLayout }: {
   }, [attempt, bookId, onExpired, page, token]);
 
   if (image) {
-    const layout = dwtLayout ?? demoLayout;
-    const dimensions = loaded?.url === image ? loaded : undefined;
-    const contentHeight = dimensions ? dimensions.height - layout.footerHeight : 0;
-    return (
-      <div className="book-preview-dialog__image-frame">
-        <img className="book-preview-dialog__page-image" src={image} alt={`Trang ${page} của bản đọc thử`}
-          onLoad={showGrid ? ({ currentTarget }) => setLoaded({
-            url: image, width: currentTarget.naturalWidth, height: currentTarget.naturalHeight,
-          }) : undefined} />
-        {showGrid && dimensions && contentHeight > 0 && (
-          <div
-            key={image}
-            className="book-preview-dialog__dwt-grid"
-            style={{
-              height: `${100 * contentHeight / dimensions.height}%`,
-              backgroundSize: `${100 * layout.blockSize / dimensions.width}% ${100 * layout.blockSize / contentHeight}%`,
-            }}
-            aria-hidden="true"
-          >
-            <div className="book-preview-dialog__dwt-full-blocks" style={{
-              width: `${100 * (dimensions.width - dimensions.width % layout.blockSize) / dimensions.width}%`,
-              height: `${100 * (contentHeight - contentHeight % layout.blockSize) / contentHeight}%`,
-            }} />
-            <span>{dwtLayout ? "Khối DWT" : "Lưới DWT minh họa"} · {layout.blockSize}×{layout.blockSize} px</span>
-          </div>
-        )}
-      </div>
-    );
+    return <img className="book-preview-dialog__page-image" src={image} alt={`Trang ${page} của bản đọc thử`} />;
   }
   if (error) {
     return (
@@ -105,7 +72,6 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose }
   const expiresAt = typeof session === "object" ? session.expiresAt : undefined;
   const expired = deadlineReached || secondsLeft === 0;
   const hasNextPage = typeof session === "object" && !expired && visiblePageCount < session.pageCount;
-  const showGrid = title.normalize("NFC").trim().toLocaleLowerCase("vi") === demoTitle;
   const markExpired = useCallback(() => setDeadlineReached(true), []);
 
   useEffect(() => {
@@ -174,8 +140,7 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose }
           ? <p className="book-preview-dialog__message" role="status">Phiên đọc thử đã hết hạn.</p>
           : Array.from({ length: visiblePageCount }, (_, index) => (
             <div className="book-preview-dialog__pdf-page" key={index + 1}>
-              <PdfPage bookId={bookId} page={index + 1} token={session.token} onExpired={markExpired}
-                showGrid={showGrid} dwtLayout={session.dwtLayout} />
+              <PdfPage bookId={bookId} page={index + 1} token={session.token} onExpired={markExpired} />
             </div>
           )))}
         {hasNextPage && <div ref={nextPageRef} className="h-px" aria-hidden="true" />}

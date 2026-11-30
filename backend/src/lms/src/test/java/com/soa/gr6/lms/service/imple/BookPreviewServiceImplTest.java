@@ -67,8 +67,13 @@ class BookPreviewServiceImplTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        service = new BookPreviewServiceImpl(books, sessions, users, storage, directory.toString(),
-                "SPREAD_SPECTRUM_V5", "test key for preview service at least 32 bytes", "test", "");
+        var v6 = mock(DevV6PreviewService.class);
+        when(v6.issuePage(any(), any(), any())).thenAnswer(call -> {
+            com.soa.gr6.lms.dto.AnalysisJobResponse.Selection selection = call.getArgument(0);
+            return BookPreviewImages.distribute(storage.image(call.getArgument(1)), call.getArgument(2), selection.pageNumber());
+        });
+        service = new BookPreviewServiceImpl(books, sessions, users, storage, v6, directory.toString(),
+                "", "test", "");
         when(storage.snapshotMaster(pdfPath())).thenReturn("0".repeat(64));
         when(storage.masterPath("0".repeat(64))).thenReturn(pdfPath());
         when(storage.canonical(any(), anyInt())).thenAnswer(call -> {
@@ -103,8 +108,8 @@ class BookPreviewServiceImplTest {
         assertThat(guestLog.getFingerprint()).matches("[0-9a-f]{12}").isNotEqualTo(readerLog.getFingerprint());
         assertThat(readerLog.getTokenHash()).isNotEqualTo(reader.token());
         assertThat(reader.pageCount()).isEqualTo(2);
-        assertThat(reader.dwtLayout().blockSize()).isEqualTo(128);
-        assertThat(reader.dwtLayout().footerHeight()).isEqualTo(34);
+        assertThat(reader.dwtLayout()).isNull();
+        assertThat(readerLog.getEmbeddingConfig()).isEqualTo(DevV6PreviewService.CONFIG);
         assertThat(reader.expiresAt()).isEqualTo(readerLog.getCreatedAt().plusSeconds(180));
 
         when(sessions.findByTokenHashAndBookId(eq(readerLog.getTokenHash()), eq(bookId)))

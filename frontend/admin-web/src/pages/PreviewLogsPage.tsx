@@ -49,6 +49,28 @@ type Analysis = {
   coverage?: { pageNumber: number; suspect: Box; original: Box } | null;
 };
 
+type LeakResult = {
+  status: string;
+  top1?: string;
+  scores?: Record<string, number>;
+  z?: Record<string, number>;
+  topZMargin?: number;
+  elapsedMs: number;
+  bookTitle?: string;
+  pageNumber?: number;
+};
+
+const leakStatus: Record<string, string> = {
+  qr_match: "Đã tìm thấy phiên qua QR",
+  qr_conflict: "Phát hiện mã QR xung đột",
+  above_test_thresholds: "Fingerprint V6 vượt ngưỡng",
+  insufficient_evidence: "Chưa đủ bằng chứng để xác thực phiên",
+  no_match: "Không căn chỉnh được ảnh với trang đã nhận diện",
+  ambiguous_page: "Có nhiều trang hoặc bản sách phù hợp. Hãy dùng ảnh có vùng nội dung rộng hơn.",
+  page_not_found: "Không xác định được trang từ nội dung ảnh.",
+  no_candidates: "Đã tìm thấy trang, nhưng trang này chưa có ứng viên V6.",
+};
+
 type CodeOutline = Box;
 type CodeMarker = Region;
 
@@ -335,8 +357,8 @@ export default function PreviewLogsPage() {
   const [listError, setListError] = useState("");
   const [fingerprint, setFingerprint] = useState(linkedFingerprint);
   const [imageName, setImageName] = useState("");
-  const [referenceCode, setReferenceCode] = useState("");
-  const [referencePage, setReferencePage] = useState("");
+  const [leakResult, setLeakResult] = useState<LeakResult>();
+  const [checkingV6, setCheckingV6] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState("");
@@ -386,6 +408,7 @@ export default function PreviewLogsPage() {
     if (lookingUp) return;
     setMatch(undefined);
     setEvidence(undefined);
+    setLeakResult(undefined);
     setLookupError("");
     const code = fingerprint.trim();
     if (!/^[0-9a-f]{12}$/i.test(code)) {
@@ -408,14 +431,8 @@ export default function PreviewLogsPage() {
     setImageName(file.name);
     setMatch(undefined);
     setEvidence(undefined);
+    setLeakResult(undefined);
     setLookupError("");
-    const reference = referenceCode.trim();
-    if ((reference || referencePage)
-      && (!/^[0-9a-f]{12}$/i.test(reference) || !/^\d+$/.test(referencePage) || Number(referencePage) < 1)) {
-      setLookupError("Nhập mã phiên gồm 12 ký tự hex và số trang đối chứng hợp lệ.");
-      return;
-    }
-
     setLookingUp(true);
     try {
       const upload = await prepareEvidence(file).catch(() => null);
@@ -425,7 +442,6 @@ export default function PreviewLogsPage() {
       }
       const { data } = await apiClient.post<Analysis>(logPath + "/analyze-image", upload, {
         headers: { "Content-Type": upload.type },
-        params: reference ? { referenceFingerprint: reference, referencePage } : undefined,
       }).catch(error => {
         if (isAxiosError<{ code?: string }>(error) && error.response &&
             (error.response.status === 404 || error.response.status === 405) && !error.response.data?.code) {
@@ -433,14 +449,25 @@ export default function PreviewLogsPage() {
         }
         throw error;
       });
-      if (data) setEvidence({ result: data, uploadedImage: upload, uploadId: data.analysisId });
-      else setMatch(await lookupLegacyImage(upload));
+      if (data?.session || data?.status === "CONFLICT") {
+        setEvidence({ result: data, uploadedImage: upload, uploadId: data.analysisId });
+      } else if (data) {
+        setCheckingV6(true);
+        const { data: checked } = await apiClient.post<LeakResult>(logPath + "/check-leak", upload, {
+          headers: { "Content-Type": upload.type },
+          timeout: 1_050_000,
+        });
+        setLeakResult(checked);
+      } else {
+        setMatch(await lookupLegacyImage(upload));
+      }
     } catch (error) {
       setLookupError(actionErrorMessage(error, "Tra cứu thất bại. Vui lòng thử lại."));
     } finally {
+      setCheckingV6(false);
       setLookingUp(false);
     }
-  }, [lookingUp, referenceCode, referencePage]);
+  }, [lookingUp]);
 
   useEffect(() => {
     function pasteImage(event: ClipboardEvent) {
@@ -476,8 +503,8 @@ export default function PreviewLogsPage() {
     <div className="mx-auto grid max-w-7xl gap-5">
       <section className="overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="preview-lookup-heading">
         <div className="border-b border-border p-4 sm:p-5">
-          <h1 id="preview-lookup-heading" className="text-xl font-semibold tracking-tight">Nhật ký đọc thử</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Tra cứu bằng mã phiên hoặc ảnh có dấu nhận diện. Hỗ trợ PNG, JPG, WebP và các định dạng ảnh mà trình duyệt đọc được.</p>
+          <h1 id="preview-lookup-heading" className="text-xl font-semibold tracking-tight">Kiểm tra leak</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Hệ thống đọc QR trước. Nếu QR chưa xác định được phiên, hệ thống tự tìm trang và kiểm tra fingerprint V6.</p>
         </div>
         <div className="grid gap-5 p-4 sm:p-5 xl:grid-cols-2">
           <form className="grid min-w-0 gap-2" onSubmit={event => void lookupCode(event)}>
@@ -513,19 +540,26 @@ export default function PreviewLogsPage() {
                 </span>
               </div>
             </div>
-            <details className="text-sm text-muted-foreground">
-              <summary className="cursor-pointer">Chỉ định ảnh đối chứng (tùy chọn)</summary>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input aria-label="Mã phiên đối chứng" value={referenceCode} onChange={event => setReferenceCode(event.target.value)}
-                  className={`${inputClass} font-mono`} placeholder="Mã phiên" maxLength={12} />
-                <input aria-label="Số trang đối chứng" type="number" value={referencePage} onChange={event => setReferencePage(event.target.value)}
-                  className="h-10 w-24 rounded-lg border border-input bg-background px-3" placeholder="Trang" min={1} max={2147483647} />
-              </div>
-            </details>
           </div>
         </div>
-        {lookingUp && <p className="px-5 pb-4 text-sm text-muted-foreground" role="status">Đang tra cứu…</p>}
+        {lookingUp && <p className="px-5 pb-4 text-sm text-muted-foreground" role="status">
+          {checkingV6 ? "Đang kiểm tra phiên V6. Chấm fingerprint có thể mất vài phút." : "Đang tra cứu…"}
+        </p>}
         {lookupError && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{lookupError}</p>}
+        {leakResult && <section className="grid gap-2 border-t border-border px-5 py-4" aria-label="Kết quả kiểm tra leak">
+          <p className="font-medium">{leakStatus[leakResult.status] ?? leakResult.status}</p>
+          {leakResult.pageNumber != null && <p className="text-sm text-muted-foreground">
+            {leakResult.bookTitle && `${leakResult.bookTitle} · `}Trang {leakResult.pageNumber}
+          </p>}
+          {leakResult.top1 && <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div><dt>{leakResult.status === "insufficient_evidence" ? "Top-1 tham khảo" : "Mã phiên"}</dt>
+              <dd className="font-mono">{leakResult.top1}</dd></div>
+            {leakResult.z && <div><dt>Z-score</dt><dd>{leakResult.z[leakResult.top1]?.toFixed(2) ?? "—"}</dd></div>}
+            {leakResult.scores && <div><dt>Cosine</dt><dd>{leakResult.scores[leakResult.top1]?.toFixed(6) ?? "—"}</dd></div>}
+            {leakResult.topZMargin != null && <div><dt>Z-margin</dt><dd>{leakResult.topZMargin.toFixed(2)}</dd></div>}
+            <div><dt>Thời gian</dt><dd>{(leakResult.elapsedMs / 1000).toFixed(2)} giây</dd></div>
+          </dl>}
+        </section>}
         {match && <section aria-labelledby="trace-result-heading" className="@container grid gap-4 border-t border-border px-4 py-5 wrap-anywhere sm:px-5">
           <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
           <TraceDetails log={match} />

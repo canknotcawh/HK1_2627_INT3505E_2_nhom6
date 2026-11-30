@@ -11,6 +11,7 @@ import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.DwtStatus;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Alignment;
 import com.soa.gr6.lms.dto.BookPreviewSessionResponse;
+import com.soa.gr6.lms.dto.AnalysisJobResponse.Selection;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.BookNotFoundException;
 import com.soa.gr6.lms.exception.ErrorCode;
@@ -76,17 +77,15 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     private final Path directory;
     private final BookPreviewForensicsStore storage;
     private final Map<String, BookPreviewSpreadSpectrum> spreadSpectrum;
-    private final Mode mode;
-    private final String configVersion;
+    private final DevV6PreviewService v6;
     private final Semaphore analysisSlots = new Semaphore(2);
     private final LinkedHashMap<PageKey, CachedPage> pages = new LinkedHashMap<>(16, 0.75f, true);
     private int cachedBytes;
 
     @Autowired
     public BookPreviewServiceImpl(BookRepository books, BookPreviewSessionRepository sessions, UserRepository users,
-                                  BookPreviewForensicsStore storage,
+                                  BookPreviewForensicsStore storage, DevV6PreviewService v6,
                                   @Value("${app.book-preview.directory:}") String directory,
-                                  @Value("${app.book-preview.watermark-mode:}") String watermarkMode,
                                   @Value("${app.book-preview.spread-spectrum-secret:}") String spreadSecret,
                                   @Value("${app.book-preview.spread-spectrum-key-id:v5-1}") String spreadKeyId,
                                   @Value("${app.book-preview.spread-spectrum-retained-keys:}") String retainedSpreadKeys) {
@@ -95,7 +94,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         this.users = users;
         this.directory = directory.isBlank() ? null : Path.of(directory).toAbsolutePath().normalize();
         this.storage = storage;
-        this.mode = watermarkMode.isBlank() ? Mode.QR_ONLY : Mode.valueOf(watermarkMode);
+        this.v6 = v6;
         var encoders = new HashMap<String, BookPreviewSpreadSpectrum>();
         for (String entry : retainedSpreadKeys.split(",")) {
             if (entry.isBlank()) continue;
@@ -103,12 +102,8 @@ public class BookPreviewServiceImpl implements BookPreviewService {
             if (fields.length != 2) throw new IllegalArgumentException("Invalid retained V5 key configuration");
             addSpreadEncoder(encoders, fields[1], fields[0]);
         }
-        var active = spreadSecret.isBlank() ? null : addSpreadEncoder(encoders, spreadSecret, spreadKeyId);
+        if (!spreadSecret.isBlank()) addSpreadEncoder(encoders, spreadSecret, spreadKeyId);
         this.spreadSpectrum = Map.copyOf(encoders);
-        if (mode == Mode.SPREAD_SPECTRUM_V5 && active == null) {
-            throw new IllegalArgumentException("V5 requires an active spread-spectrum secret");
-        }
-        this.configVersion = mode == Mode.SPREAD_SPECTRUM_V5 ? active.configVersion() : QR_CONFIG;
     }
 
     private static BookPreviewSpreadSpectrum addSpreadEncoder(Map<String, BookPreviewSpreadSpectrum> encoders,
@@ -158,12 +153,8 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         Instant now = Instant.now();
         Instant expiresAt = now.plusSeconds(SESSION_SECONDS);
         sessions.save(new BookPreviewSession(fingerprint, hash(token), book, userId, pageCount, now, expiresAt,
-                masterVersion, configVersion));
-        var layout = mode == Mode.QR_ONLY ? null
-                : new BookPreviewSessionResponse.DwtLayout(
-                        BookPreviewSpreadSpectrum.SIZE,
-                        BookPreviewImages.FOOTER_HEIGHT);
-        return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt, layout);
+                masterVersion, DevV6PreviewService.CONFIG));
+        return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt, null);
     }
 
     @Override
@@ -183,11 +174,8 @@ public class BookPreviewServiceImpl implements BookPreviewService {
                 return png;
             }
             String sessionConfig = session.getEmbeddingConfig();
-            var encoder = sessionConfig == null ? null : spreadSpectrum.get(sessionConfig);
-            Mode issueMode = encoder == null ? Mode.QR_ONLY : Mode.SPREAD_SPECTRUM_V5;
-            if (encoder == null && !QR_CONFIG.equals(sessionConfig)) {
-                throw new IOException("The preview session's watermark configuration is unavailable");
-            }
+            boolean v6Session = DevV6PreviewService.CONFIG.equals(sessionConfig);
+            if (!v6Session && !QR_CONFIG.equals(sessionConfig)) throw new ApiException(ErrorCode.FORBIDDEN);
             var canonical = canonicalPage(session, pageNumber);
             var cacheKey = new PageKey(session.getFingerprint(), pageNumber, canonical.id(), sessionConfig);
             byte[] cached = cachedPage(cacheKey);
@@ -195,13 +183,13 @@ public class BookPreviewServiceImpl implements BookPreviewService {
                 requireUnexpired(session);
                 return cached;
             }
-            var image = storage.image(canonical);
-            byte[] png = encoder == null
-                    ? BookPreviewImages.distribute(image, session.getFingerprint(), pageNumber)
-                    : BookPreviewImages.distributeSpreadSpectrum(image, encoder, new BookPreviewSpreadSpectrum.Context(
-                            bookId, session.getMasterVersion(), session.getFingerprint(), pageNumber, canonical.id()));
+            byte[] png = v6Session
+                    ? v6.issuePage(new Selection(
+                            bookId, session.getMasterVersion(), pageNumber), canonical, session.getFingerprint())
+                    : BookPreviewImages.distribute(storage.image(canonical), session.getFingerprint(), pageNumber);
             requireUnexpired(session);
-            storage.recordDistribution(session.getFingerprint(), pageNumber, canonical, issueMode.algorithm, sessionConfig);
+            String algorithm = v6Session ? BookPreviewQrMarks.VERSION + "+DCT_SPREAD_SPECTRUM:V6" : BookPreviewQrMarks.VERSION;
+            storage.recordDistribution(session.getFingerprint(), pageNumber, canonical, algorithm, sessionConfig);
             requireUnexpired(session);
             cachePage(cacheKey, new CachedPage(png, session.getExpiresAt()));
             return png;
@@ -529,17 +517,6 @@ public class BookPreviewServiceImpl implements BookPreviewService {
             return HEX.formatHex(MessageDigest.getInstance("SHA-256").digest(token));
         } catch (NoSuchAlgorithmException error) {
             throw new IllegalStateException("SHA-256 is required by the Java runtime", error);
-        }
-    }
-
-    private enum Mode {
-        QR_ONLY(BookPreviewQrMarks.VERSION),
-        SPREAD_SPECTRUM_V5(BookPreviewQrMarks.VERSION + "+DWT_SPREAD_SPECTRUM:" + BookPreviewSpreadSpectrum.VERSION);
-
-        private final String algorithm;
-
-        Mode(String algorithm) {
-            this.algorithm = algorithm;
         }
     }
 

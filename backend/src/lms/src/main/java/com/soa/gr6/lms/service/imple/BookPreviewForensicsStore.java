@@ -169,6 +169,18 @@ class BookPreviewForensicsStore {
                         row.getString(3), row.getInt(4)), args);
     }
 
+    List<PageOption> v6Pages(String config) {
+        return jdbc.query("""
+                SELECT DISTINCT b.id, b.title, s.master_version, d.page_number
+                  FROM book_preview_distribution d
+                  JOIN book_preview_session s ON s.fingerprint = d.session_id
+                  JOIN book b ON b.id = s.book_id
+                 WHERE d.embedding_config_version = ? AND s.created_at >= ? AND s.master_version IS NOT NULL
+                 ORDER BY b.title, b.id, s.master_version, d.page_number
+                """, (row, index) -> new PageOption(row.getObject(1, UUID.class), row.getString(2),
+                        row.getString(3), row.getInt(4)), config, Timestamp.from(BookPreviewServiceImpl.retentionCutoff()));
+    }
+
     boolean qrMatchesSelection(String session, Selection selection) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM book_preview_session

@@ -4,6 +4,7 @@ import com.soa.gr6.lms.dto.AnalysisJobResponse;
 import com.soa.gr6.lms.dto.AnalysisJobResponse.PageOption;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.imple.AnalysisJobService;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@Profile("v5-benchmark")
 @RequestMapping(AdminAnalysisJobController.PATH)
 public class AdminAnalysisJobController {
     static final String PATH = "/api/v1/admin/dev/analysis-jobs";

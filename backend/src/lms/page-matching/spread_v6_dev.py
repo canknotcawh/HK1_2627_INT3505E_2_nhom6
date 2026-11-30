@@ -11,7 +11,7 @@ import numpy as np
 
 from benchmark_camera_alignment import PageCatalog
 from benchmark_camera_template import luma, read, write
-from benchmark_spread_v6 import calibrate, encode, quality, watermark
+from benchmark_spread_v6 import calibrate, encode, watermark
 from spread_v6_test import chroma_preserving, fingerprint, read_json, test_key, worker_alignment
 
 
@@ -24,9 +24,8 @@ def issue(folder, page, session, output, key):
         texture = np.load(folder / "texture.npy", allow_pickle=False)
     else:
         context = f"{hashlib.sha256(base[..., :3].tobytes()).hexdigest()}:{page}"
-        donor = luma(read(folder / "v5-donor.png"))
         calibration = watermark(reference.shape, context, "dct", "quality", "calibration", key)
-        amplitude, texture = calibrate(reference, calibration, quality(reference, donor), 0)
+        amplitude, texture = calibrate(reference, calibration, (56.3, 0.9977), 0)
         np.save(folder / "texture.npy", texture)
         config = dict(context=context, amplitude=amplitude)
         temporary = config_path.with_suffix(".tmp")
@@ -41,10 +40,10 @@ def trace(root, page, document, source, output, worker, sessions, key):
     folder = root / page
     config = read_json(folder / "config.json")
     config.update(documentId=document, sessions=sessions)
-    alignment = worker_alignment(source, {page: config}, worker, selected_page=page)
+    alignment = worker_alignment(source, {page: config}, worker if worker != "-" else None, selected_page=page)
     base = read(folder / "reference.png")
     if alignment is None:
-        recovered = PageCatalog({page: folder / "reference.png"}).align(source)
+        recovered = PageCatalog({page: folder / "reference.png"}, verify_crops=True).align(source)
         if recovered:
             info, image = recovered
             alignment = (dict(method="offline-sift", **info), image)
@@ -76,14 +75,22 @@ def main():
     tracing.add_argument("source", type=Path)
     tracing.add_argument("output", type=Path)
     tracing.add_argument("worker")
-    tracing.add_argument("sessions", nargs="+")
+    tracing.add_argument("sessions", nargs="*")
+    tracing.add_argument("--sessions-file", type=Path)
+    locating = commands.add_parser("locate")
+    locating.add_argument("catalog", type=Path)
+    locating.add_argument("source", type=Path)
+    locating.add_argument("output", type=Path)
     args = parser.parse_args()
     cv2.setNumThreads(1)
-    key = test_key()
-    if args.action == "issue":
-        issue(args.folder, args.page, args.session, args.output, key)
+    if args.action == "locate":
+        result = PageCatalog(read_json(args.catalog), verify_crops=True).align(args.source)
+        args.output.write_text(json.dumps(result[0] if result else {}), encoding="utf-8")
+    elif args.action == "issue":
+        issue(args.folder, args.page, args.session, args.output, test_key())
     else:
-        trace(args.root, args.page, args.document, args.source, args.output, args.worker, args.sessions, key)
+        sessions = args.sessions_file.read_text(encoding="utf-8").splitlines() if args.sessions_file else args.sessions
+        trace(args.root, args.page, args.document, args.source, args.output, args.worker, sessions, test_key())
 
 
 if __name__ == "__main__":
