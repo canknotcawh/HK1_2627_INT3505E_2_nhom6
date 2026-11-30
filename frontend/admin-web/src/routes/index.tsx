@@ -11,6 +11,7 @@ import BookCatalog from "../pages/BookCatalog";
 import Categories from "../pages/Categories";
 import PreviewLogsPage from "../pages/PreviewLogsPage";
 import DevPage from "../pages/DevPage";
+import DevV6Page from "../pages/DevV6Page";
 import ReviewManagement from "../pages/ReviewManagement";
 import CanaryManager from "../pages/CanaryManager";
 
@@ -33,6 +34,7 @@ export const adminRoutes: AdminRouteDef[] = [
     { path: "return-requests", fullPath: "/admin/return-requests", element: <UserRequest />, handle: { title: "Yêu cầu trả sách", label: "Yêu cầu trả sách" } },
     { path: "logs", fullPath: "/admin/logs", element: <PreviewLogsPage />, handle: { title: "Nhật ký", label: "Nhật ký" } },
     { path: "dev", fullPath: "/admin/dev", element: <DevPage />, handle: { title: "Dev", label: "Dev" } },
+    ...(import.meta.env.DEV ? [{ path: "dev-v6", fullPath: "/admin/dev-v6", element: <DevV6Page />, handle: { title: "Dev V6", label: "Dev V6" } }] : []),
 ];
 
 const router = createBrowserRouter([

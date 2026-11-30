@@ -83,7 +83,7 @@ class BookPreviewForensicsStore {
         return findCanonical(session.getBookId(), page, version).orElseThrow();
     }
 
-    private Optional<Canonical> findCanonical(UUID bookId, int page, String version) {
+    Optional<Canonical> findCanonical(UUID bookId, int page, String version) {
         return jdbc.query("""
                 SELECT image_id, storage_path FROM book_preview_canonical
                  WHERE document_id = ? AND page_number = ? AND version = ?
