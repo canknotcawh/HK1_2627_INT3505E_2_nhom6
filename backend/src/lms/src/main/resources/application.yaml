@@ -77,3 +77,9 @@ logging:
     org.hibernate.orm.jdbc.bind: OFF
     org.hibernate.orm.jdbc.extract: OFF
     org.springframework.orm.jpa: WARN
+
+# Swagger UI hiển thị bản spec đã bổ sung ví dụ thành công/lỗi (sinh bởi .tools/enrich_openapi.py).
+# Spec thô của springdoc vẫn ở /v3/api-docs.
+springdoc:
+  swagger-ui:
+    url: /openapi/openapi.json

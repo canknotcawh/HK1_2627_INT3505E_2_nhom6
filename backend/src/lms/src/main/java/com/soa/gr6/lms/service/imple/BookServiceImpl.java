@@ -129,8 +129,9 @@ public class BookServiceImpl implements BookService {
     @Transactional
     public BookResponse updateBook(UUID bookId, BookRequest request) {
         Book book = findBook(bookId);
+        // Must run before the managed entity changes: the lookup auto-flushes and would hit the unique constraint.
+        requireIsbnAvailable(request.isbn13(), book.getId());
         applyMetadata(book, request);
-        requireIsbnAvailable(book.getIsbn13(), book.getId());
         return bookMapper.toResponse(book);
     }
 
@@ -212,7 +213,7 @@ public class BookServiceImpl implements BookService {
     }
 
     private void requireIsbnAvailable(String isbn13, UUID ownBookId) {
-        if (isbn13 == null) {
+        if (isbn13 == null || isbn13.isBlank()) {
             return;
         }
         bookRepository.findByIsbn13(isbn13)
