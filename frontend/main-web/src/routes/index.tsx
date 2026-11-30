@@ -12,6 +12,7 @@ import BookDetail from "@/pages/BookDetail";
 import Profile from "@/pages/Profile";
 import PasswordReset from "@/pages/PasswordReset";
 import EmailVerification from "@/pages/EmailVerification";
+import ComplaintPage from "@/pages/ComplaintPage";
 import { useAuth } from "@/contexts/AuthContext";
 
 function HomeRouter() {
@@ -46,6 +47,7 @@ const router = createBrowserRouter([
             { path: "/explore", element: <Explore /> },
             { path: "/history", element: <History /> },
             { path: "/profile", element: <Profile /> },
+            { path: "/complaints", element: <ComplaintPage /> },
             // Backwards compatibility for old /user routes
             { path: "/user", element: <Navigate to="/dashboard" replace /> },
             { path: "/user/history", element: <Navigate to="/history" replace /> },

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "../ui/ThemeToggle";
-import { Search, Library, UserCircle, LogOut, Clock, LayoutDashboard, Compass } from "lucide-react";
+import { Search, Library, UserCircle, LogOut, Clock, LayoutDashboard, Compass, ShieldAlert } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAuth } from "../../contexts/AuthContext";
 import { searchBooks, type BookDto } from "../../lib/books";
@@ -198,6 +198,10 @@ export default function NavBar() {
                             <Button variant="ghost" size="sm" onClick={() => navigate("/history")} className="flex items-center gap-1.5 text-gray-700">
                                 <Clock className="w-4 h-4" />
                                 <span className="hidden md:inline">Lịch sử</span>
+                            </Button>
+                            <Button variant="ghost" size="sm" onClick={() => navigate("/complaints")} className="flex items-center gap-1.5 text-amber-600 hover:text-amber-700 hover:bg-amber-50">
+                                <ShieldAlert className="w-4 h-4" />
+                                <span className="hidden md:inline">Khiếu nại</span>
                             </Button>
                             <div className="flex items-center gap-1 ml-1 pl-2 border-l border-gray-200">
                                 <button
