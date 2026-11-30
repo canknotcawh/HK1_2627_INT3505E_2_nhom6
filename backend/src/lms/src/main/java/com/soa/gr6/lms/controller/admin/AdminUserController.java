@@ -19,7 +19,9 @@ import com.soa.gr6.lms.domain.enums.UserStatus;
 import com.soa.gr6.lms.dto.AdminUserResponse;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.AdminUserService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/admin/users")
 public class AdminUserController {

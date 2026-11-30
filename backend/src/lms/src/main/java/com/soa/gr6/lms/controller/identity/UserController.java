@@ -34,7 +34,9 @@ import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.LoanService;
 import com.soa.gr6.lms.service.identity.UserService;
 import com.soa.gr6.lms.service.identity.PasswordManagementService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {

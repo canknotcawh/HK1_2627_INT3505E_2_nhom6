@@ -5,6 +5,7 @@ import com.soa.gr6.lms.domain.enums.BookFileKind;
 import com.soa.gr6.lms.dto.BookFileResponse;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.BookFileService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,7 @@ import java.util.UUID;
  * Quản lý file PDF gốc của sách (ADMIN). File không bao giờ public: admin tải nội dung
  * qua endpoint này để kiểm tra bản đã upload.
  */
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/admin/books/{bookId}/files")
 public class AdminBookFileController {

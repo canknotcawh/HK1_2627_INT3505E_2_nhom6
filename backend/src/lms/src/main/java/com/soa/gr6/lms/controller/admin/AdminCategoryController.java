@@ -6,6 +6,7 @@ import com.soa.gr6.lms.dto.CategoryMergeRequest;
 import com.soa.gr6.lms.dto.CategoryRequest;
 import com.soa.gr6.lms.dto.CategoryResponse;
 import com.soa.gr6.lms.service.CategoryService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/admin/categories")
 public class AdminCategoryController {

@@ -5,6 +5,7 @@ import com.soa.gr6.lms.domain.enums.SecurityEventSeverity;
 import com.soa.gr6.lms.domain.enums.SecurityEventType;
 import com.soa.gr6.lms.dto.SecurityEventResponse;
 import com.soa.gr6.lms.service.SecurityEventService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/admin/security-events")
 public class AdminSecurityEventController {
