@@ -52,3 +52,7 @@ export function reportSecurityEvent(payload: ReportSecurityEventPayload): void {
     .catch(() => undefined);
 }
 
+export function isScreenshotShortcut(event: Pick<KeyboardEvent, "metaKey" | "shiftKey" | "key">): boolean {
+  return event.metaKey && event.shiftKey && ["s", "S", "3", "4", "5"].includes(event.key);
+}
+

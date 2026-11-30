@@ -231,7 +231,7 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
                 expiresAt,
                 suffix,
                 watermark,
-                book.getTitle() + ".pdf");
+                book.getTitle() + ".pdf", token.getId());
     }
 
     @Override
@@ -434,6 +434,10 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     @Transactional(readOnly = true)
     public CanaryLookupResult lookup(String value) {
         String raw = value == null ? "" : value.trim();
+        if (raw.matches("(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
+            return tokenRepository.findById(UUID.fromString(raw)).map(token -> singleMatch("ID", token))
+                    .orElseGet(() -> new CanaryLookupResult(false, "ID", List.of(), List.of()));
+        }
         String matchType = null;
         String tokenValue = null;
 

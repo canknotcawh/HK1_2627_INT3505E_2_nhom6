@@ -4,6 +4,9 @@ import apiClient from "./api-client";
 export type PdfPreviewSession = {
   token: string;
   pageCount: number;
+  fingerprint: string;
+  canaryCode?: string | null;
+  watermarkText?: string | null;
   expiresAt: string;
   dwtLayout?: { blockSize: number; footerHeight: number } | null;
 };
@@ -38,4 +41,18 @@ export async function fetchPdfPreviewPage(
     signal,
   });
   return data;
+}
+
+export type PreviewSuspiciousReason = "right-click" | "save-shortcut" | "print-shortcut"
+  | "screenshot-key" | "copy-shortcut" | "select-all-shortcut" | "copy";
+
+export function reportPreviewEvent(bookId: string, token: string, event: "CLOSE" | "RELOAD" | "SUSPICIOUS",
+  reason?: PreviewSuspiciousReason) {
+  const url = apiClient.getUri({ url: previewPath(bookId) + "/events", params: { event, reason } });
+  void fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: token,
+    keepalive: true,
+  }).catch(() => undefined);
 }

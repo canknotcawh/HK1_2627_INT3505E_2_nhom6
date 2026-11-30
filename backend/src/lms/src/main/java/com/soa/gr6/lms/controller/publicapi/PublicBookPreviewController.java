@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -38,6 +40,15 @@ public class PublicBookPreviewController {
             @PathVariable UUID bookId, @AuthenticationPrincipal AuthenticatedUser user) {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
                 .body(previews.start(bookId, user == null ? null : user.id()));
+    }
+
+    @PostMapping(path = "/events", consumes = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<Void> event(@PathVariable UUID bookId,
+                                      @RequestParam String event,
+                                      @RequestParam(required = false) String reason,
+                                      @RequestBody String token) {
+        previews.recordEvent(bookId, token, event, reason);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/pages/{pageNumber}")

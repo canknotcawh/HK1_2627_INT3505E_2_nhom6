@@ -12,6 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -41,14 +42,25 @@ class BookPreviewForensicsStore {
         this.root = Path.of(directory).toAbsolutePath().normalize();
     }
 
+    boolean recordEvent(String fingerprint, String event, String reason) {
+        return jdbc.update("""
+                INSERT INTO book_preview_event (session_id, event_type, reason) VALUES (?, ?, ?)
+                ON CONFLICT (session_id, event_type, reason) DO NOTHING
+                """, fingerprint, event, reason) == 1;
+    }
+
     String snapshotMaster(Path source) throws IOException {
+        try (var stream = Files.newInputStream(source)) {
+            return snapshotMaster(stream);
+        }
+    }
+
+    String snapshotMaster(InputStream source) throws IOException {
         Path directory = Files.createDirectories(root.resolve("master"));
         Path temp = Files.createTempFile(directory, "incoming-", ".pdf");
         try {
             var digest = sha256();
-            try (var stream = new DigestInputStream(Files.newInputStream(source), digest)) {
-                Files.copy(stream, temp, StandardCopyOption.REPLACE_EXISTING);
-            }
+            Files.copy(new DigestInputStream(source, digest), temp, StandardCopyOption.REPLACE_EXISTING);
             String version = HexFormat.of().formatHex(digest.digest());
             publish(temp, masterPath(version));
             return version;

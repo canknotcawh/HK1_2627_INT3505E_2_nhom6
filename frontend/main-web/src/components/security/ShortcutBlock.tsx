@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { reportSecurityEvent } from "../../lib/security-events";
+import { isScreenshotShortcut, reportSecurityEvent } from "../../lib/security-events";
 
 export default function ShortcutBlock() {
   useEffect(() => {
@@ -19,6 +19,16 @@ export default function ShortcutBlock() {
           eventType: "SHORTCUT_BLOCKED",
           severity: "MEDIUM",
           details: "Blocked shortcut: F12",
+        });
+        return;
+      }
+
+      if (isScreenshotShortcut(e)) {
+        e.preventDefault();
+        reportSecurityEvent({
+          eventType: "SCREENSHOT_ATTEMPT",
+          severity: "HIGH",
+          details: `Screenshot shortcut detected: Win/Cmd+Shift+${e.key.toUpperCase()}`,
         });
         return;
       }
@@ -53,16 +63,6 @@ export default function ShortcutBlock() {
           eventType: "SCREENSHOT_ATTEMPT",
           severity: "HIGH",
           details: `Screenshot key detected: ${combo}`,
-        });
-        return;
-      }
-
-      if (e.metaKey && e.shiftKey && ["s", "S", "3", "4", "5"].includes(e.key)) {
-        e.preventDefault();
-        reportSecurityEvent({
-          eventType: "SCREENSHOT_ATTEMPT",
-          severity: "HIGH",
-          details: `Screenshot shortcut detected: Win/Cmd+Shift+${e.key.toUpperCase()}`,
         });
         return;
       }

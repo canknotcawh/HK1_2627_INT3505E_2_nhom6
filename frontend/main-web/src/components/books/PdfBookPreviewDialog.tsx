@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
-import { LoaderCircle, X } from "lucide-react";
-import { fetchPdfPreviewPage } from "../../lib/book-preview";
-import type { PdfPreviewSession } from "../../lib/book-preview";
+import { LoaderCircle, RefreshCw, X } from "lucide-react";
+import { fetchPdfPreviewPage, reportPreviewEvent } from "../../lib/book-preview";
+import type { PdfPreviewSession, PreviewSuspiciousReason } from "../../lib/book-preview";
+import { isScreenshotShortcut } from "../../lib/security-events";
 import { Button } from "../ui/button";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
   title: string;
   session: PdfPreviewSession | "loading" | "error";
   onClose: () => void;
+  onRefresh: (signal: AbortSignal) => Promise<void>;
 };
 
 function PdfPage({ bookId, page, token, onExpired }: {
@@ -62,17 +64,60 @@ function PdfPage({ bookId, page, token, onExpired }: {
   return <div className="book-preview-dialog__message" role="status">Đang tải trang {page}…</div>;
 }
 
-export default function PdfBookPreviewDialog({ bookId, title, session, onClose }: Props) {
+export default function PdfBookPreviewDialog({ bookId, title, session, onClose, onRefresh }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const nextPageRef = useRef<HTMLDivElement>(null);
   const [visiblePageCount, setVisiblePageCount] = useState(1);
-  const [deadlineReached, setDeadlineReached] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState<number>();
+  const [expiredToken, setExpiredToken] = useState<string>();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
+  const refreshRequest = useRef<AbortController>(null);
+  const scrollPosition = useRef(0);
+  const currentToken = typeof session === "object" ? session.token : undefined;
+  const [clockReading, setClockReading] = useState<{ expiresAt: string; seconds: number }>();
   const expiresAt = typeof session === "object" ? session.expiresAt : undefined;
-  const expired = deadlineReached || secondsLeft === 0;
+  const secondsLeft = clockReading?.expiresAt === expiresAt ? clockReading?.seconds : undefined;
+  const expired = (currentToken !== undefined && expiredToken === currentToken) || secondsLeft === 0;
   const hasNextPage = typeof session === "object" && !expired && visiblePageCount < session.pageCount;
-  const markExpired = useCallback(() => setDeadlineReached(true), []);
+  const markExpired = useCallback(() => setExpiredToken(currentToken), [currentToken]);
+
+  function close() {
+    if (currentToken) reportPreviewEvent(bookId, currentToken, "CLOSE");
+    onClose();
+  }
+
+  function flag(reason: PreviewSuspiciousReason) {
+    if (currentToken && !expired) reportPreviewEvent(bookId, currentToken, "SUSPICIOUS", reason);
+  }
+
+  async function refresh() {
+    if (refreshRequest.current) return;
+    const request = new AbortController();
+    refreshRequest.current = request;
+    setRefreshing(true);
+    setRefreshError(false);
+    try {
+      await onRefresh(request.signal);
+      if (!request.signal.aborted && currentToken) reportPreviewEvent(bookId, currentToken, "RELOAD");
+    } catch {
+      if (!request.signal.aborted) setRefreshError(true);
+    } finally {
+      refreshRequest.current = null;
+      if (!request.signal.aborted) setRefreshing(false);
+    }
+  }
+
+  useEffect(() => () => refreshRequest.current?.abort(), []);
+
+  useEffect(() => {
+    if (!currentToken) return;
+    const reportClose = (event: PageTransitionEvent) => {
+      if (!event.persisted) reportPreviewEvent(bookId, currentToken, "CLOSE");
+    };
+    window.addEventListener("pagehide", reportClose);
+    return () => window.removeEventListener("pagehide", reportClose);
+  }, [bookId, currentToken]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -85,7 +130,7 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose }
     const deadline = Date.parse(expiresAt);
     const tick = () => {
       const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setSecondsLeft(seconds);
+      setClockReading({ expiresAt, seconds });
       if (seconds === 0) window.clearInterval(timer);
     };
     const timer = window.setInterval(tick, 250);
@@ -107,6 +152,12 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose }
     return () => observer.disconnect();
   }, [hasNextPage, visiblePageCount]);
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || !currentToken || expired) return;
+    viewport.scrollTop = scrollPosition.current;
+  }, [currentToken, expired]);
+
   const remaining = expired ? 0 : secondsLeft;
   const clock = remaining === undefined ? undefined
     : `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`;
@@ -116,18 +167,47 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose }
       ref={dialogRef}
       className="book-preview-dialog"
       aria-labelledby="pdf-book-preview-title"
-      onCancel={event => { event.preventDefault(); onClose(); }}
-      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+      onCancel={event => { event.preventDefault(); close(); }}
+      onClick={event => { if (event.target === event.currentTarget) close(); }}
+      onContextMenu={event => {
+        event.preventDefault();
+        flag("right-click");
+      }}
+      onKeyDown={event => {
+        if (event.key === "PrintScreen" || isScreenshotShortcut(event)) {
+          flag("screenshot-key");
+          return;
+        }
+        if (!event.ctrlKey && !event.metaKey) return;
+        const key = event.key.toLowerCase();
+        if (key === "s" || key === "p" || key === "c" || key === "a") {
+          event.preventDefault();
+          const reasons = { s: "save-shortcut", p: "print-shortcut", c: "copy-shortcut", a: "select-all-shortcut" } as const;
+          flag(reasons[key]);
+        }
+      }}
+      onCopy={event => {
+        event.preventDefault();
+        flag("copy");
+      }}
+      onDragStart={event => event.preventDefault()}
     >
       <header className="book-preview-dialog__header">
-        <h2 id="pdf-book-preview-title" className="truncate text-sm font-semibold sm:text-base">Đọc thử · {title}</h2>
+        <h2 id="pdf-book-preview-title" className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">Đọc thử · {title}</h2>
         {clock && <span className="book-preview-dialog__timer" role="timer" aria-label={`Thời gian đọc thử còn lại ${clock}`}>{clock}</span>}
-        <button type="button" onClick={onClose} aria-label="Đóng preview"
+        <Button type="button" size="icon-sm" variant="outline" className="shrink-0 rounded-full"
+          aria-label={refreshing ? "Đang cấp phát phiên mới" : "Cấp phát mới"} title="Cấp phát mới"
+          disabled={refreshing || session === "loading"} onClick={() => void refresh()}>
+          <RefreshCw className={refreshing ? "motion-safe:animate-spin" : undefined} aria-hidden="true" />
+        </Button>
+        <button type="button" onClick={close} aria-label="Đóng preview"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-gray-500/15 focus-visible:outline-2">
           <X className="size-5" aria-hidden="true" />
         </button>
       </header>
-      <div className="book-preview-dialog__pdf-scroll" ref={viewportRef} tabIndex={0}>
+      {refreshError && <p className="px-4 py-2 text-sm text-destructive" role="alert">Không thể làm mới phiên đọc. Hãy thử lại.</p>}
+      <div className="book-preview-dialog__pdf-scroll" ref={viewportRef} tabIndex={0}
+        onScroll={event => { if (!expired) scrollPosition.current = event.currentTarget.scrollTop; }}>
         {session === "loading" && (
           <div className="book-preview-dialog__message" role="status">
             <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> Đang mở bản đọc thử…
@@ -138,13 +218,16 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose }
         )}
         {typeof session === "object" && (expired
           ? <p className="book-preview-dialog__message" role="status">Phiên đọc thử đã hết hạn.</p>
-          : Array.from({ length: visiblePageCount }, (_, index) => (
+          : Array.from({ length: Math.min(visiblePageCount, session.pageCount) }, (_, index) => (
             <div className="book-preview-dialog__pdf-page" key={index + 1}>
-              <PdfPage bookId={bookId} page={index + 1} token={session.token} onExpired={markExpired} />
+              <PdfPage key={session.token} bookId={bookId} page={index + 1} token={session.token} onExpired={markExpired} />
             </div>
           )))}
         {hasNextPage && <div ref={nextPageRef} className="h-px" aria-hidden="true" />}
       </div>
+      <footer className="border-t px-4 py-2 text-xs text-muted-foreground">
+        Mọi thao tác mở, đóng, tải lại và hành vi tải/sao chép đều được ghi lại.
+      </footer>
     </dialog>
   );
 }
