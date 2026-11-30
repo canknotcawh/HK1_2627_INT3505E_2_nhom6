@@ -1,6 +1,6 @@
 # Hướng Dẫn Chạy Dự Án LMS
 
-Tài liệu hướng dẫn cài đặt và khởi chạy dự án, bao gồm 2 phần: **Backend** (Spring Boot) và **Frontend** (React / npm).
+Tài liệu hướng dẫn cài đặt và khởi chạy dự án, bao gồm 3 phần: **Backend** (Spring Boot), **Frontend** (React / npm) và **AI Leak Predictor** (FastAPI / Python).
 
 ---
 
@@ -244,3 +244,28 @@ tự **skip** nếu không có biến môi trường, và cần role có quyền
 LMS_TEST_DB_URL='jdbc:postgresql://127.0.0.1:5433/lms_test' \
 LMS_TEST_DB_USER=lms LMS_TEST_DB_PASSWORD=lms ./mvnw clean test
 ```
+
+---
+
+## 5. Chạy AI Leak Predictor (`ai-leak-predictor`, cổng `6767`)
+
+Chi tiết đầy đủ xem tại [backend/src/ai-leak-predictor/README.md](backend/src/ai-leak-predictor/README.md).
+
+**Lần đầu cài đặt (chỉ làm 1 lần):**
+
+```powershell
+cd backend/src/ai-leak-predictor
+pip install -r requirements.txt
+copy .env.example .env   # mở .env và điền GEMINI_API_KEY (Linux/macOS dùng cp)
+```
+
+**Các lần sau (đã cài xong — đảm bảo PostgreSQL ở mục 1 đang chạy):**
+
+```powershell
+cd backend/src/ai-leak-predictor
+python -m uvicorn app.main:app --host 0.0.0.0 --port 6767 --reload
+```
+
+- Swagger UI: `http://localhost:6767/docs`
+- Health check: `GET http://localhost:6767/health`
+- Chạy test: `python -m pytest -v`
