@@ -58,6 +58,9 @@ type LeakResult = {
   elapsedMs: number;
   bookTitle?: string;
   pageNumber?: number;
+  bookId?: string;
+  pdfVersion?: string;
+  coverage?: { suspect: Box; original: Box };
 };
 
 const leakStatus: Record<string, string> = {
@@ -163,10 +166,11 @@ function ComparisonImage({ image, label }: { image: Blob; label: string }) {
   return <img ref={imageRef} alt={label} className="block max-h-[70vh] w-full rounded-lg border border-border bg-muted/30 object-contain object-top" />;
 }
 
-function MarkedImage({ image, label, markers }: {
+function MarkedImage({ image, label, markers, orientation = "none" }: {
   image: Blob;
   label: string;
   markers: CodeOutline[];
+  orientation?: "none" | "from-image";
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
@@ -174,7 +178,7 @@ function MarkedImage({ image, label, markers }: {
   useEffect(() => {
     let cancelled = false;
     async function draw() {
-      const bitmap = await createImageBitmap(image, { imageOrientation: "none" });
+      const bitmap = await createImageBitmap(image, { imageOrientation: orientation });
       try {
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
@@ -205,10 +209,10 @@ function MarkedImage({ image, label, markers }: {
     }
     void draw().catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [image, markers]);
+  }, [image, markers, orientation]);
 
   if (failed) return <ComparisonImage image={image} label={label} />;
-  return <canvas ref={canvasRef} role="img" aria-label={`${label} có đánh dấu vị trí mã`}
+  return <canvas ref={canvasRef} role="img" aria-label={`${label} có đánh dấu vùng đối chiếu`}
     className="block h-auto max-h-[70vh] w-full rounded-lg border border-border bg-muted/30 object-contain object-top" />;
 }
 
@@ -322,7 +326,54 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, h
   );
 }
 
-function LeakTraceResult({ result }: { result: LeakResult }) {
+function LeakPageComparison({ result, uploadedImage }: { result: LeakResult; uploadedImage: Blob }) {
+  const [reference, setReference] = useState<Blob | null>();
+  const [showBox, setShowBox] = useState(true);
+  const { bookId, pdfVersion, pageNumber, coverage } = result;
+  const hasReference = !!bookId && !!pdfVersion && pageNumber != null;
+
+  useEffect(() => {
+    if (!hasReference) return;
+    const request = new AbortController();
+    apiClient.get<Blob>(logPath + "/leak-reference", {
+      params: { bookId, pdfVersion, pageNumber }, responseType: "blob", signal: request.signal,
+    }).then(({ data }) => { if (!request.signal.aborted) setReference(data); })
+      .catch(() => { if (!request.signal.aborted) setReference(null); });
+    return () => request.abort();
+  }, [hasReference, bookId, pdfVersion, pageNumber]);
+
+  return (
+    <div className="grid gap-3 border-t border-border pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">Ảnh đối chứng</h3>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={showBox && !!coverage} disabled={!coverage}
+            onChange={event => setShowBox(event.target.checked)} />
+          Hiển thị vùng đối chiếu
+        </label>
+      </div>
+      <div className="grid items-start gap-4 @min-[32rem]:grid-cols-2">
+        <figure className="grid min-w-0 gap-2">
+          <figcaption className="text-sm font-medium">Ảnh nghi vấn</figcaption>
+          {showBox && coverage ? <MarkedImage image={uploadedImage} label="Ảnh nghi vấn"
+            markers={[coverage.suspect]} orientation="from-image" />
+            : <ComparisonImage image={uploadedImage} label="Ảnh nghi vấn" />}
+        </figure>
+        <figure className="grid min-w-0 gap-2">
+          <figcaption className="text-sm font-medium">Ảnh gốc</figcaption>
+          {reference ? showBox && coverage
+            ? <MarkedImage image={reference} label="Ảnh gốc" markers={[coverage.original]} />
+            : <ComparisonImage image={reference} label="Ảnh gốc" />
+            : <p className="text-sm text-muted-foreground" role="status">
+              {!hasReference ? "Chưa xác định được ảnh gốc." : reference === null ? "Không tải được ảnh gốc." : "Đang tải ảnh gốc…"}
+            </p>}
+        </figure>
+      </div>
+    </div>
+  );
+}
+
+function LeakTraceResult({ result, uploadedImage }: { result: LeakResult; uploadedImage: Blob }) {
   const [log, setLog] = useState<PreviewLog | null>(null);
   const top = result.top1;
   const cosine = top ? result.scores?.[top] : undefined;
@@ -351,6 +402,7 @@ function LeakTraceResult({ result }: { result: LeakResult }) {
         {result.topZMargin != null && <div><dt className="text-muted-foreground">Z-margin</dt><dd>{result.topZMargin.toFixed(2)}</dd></div>}
         <div><dt className="text-muted-foreground">Thời gian</dt><dd>{(result.elapsedMs / 1000).toFixed(2)} giây</dd></div>
       </dl>
+      <LeakPageComparison result={result} uploadedImage={uploadedImage} />
     </section>
   );
 }
@@ -400,7 +452,7 @@ export default function PreviewLogsPage() {
   const [listError, setListError] = useState("");
   const [fingerprint, setFingerprint] = useState(linkedFingerprint);
   const [imageName, setImageName] = useState("");
-  const [leakResult, setLeakResult] = useState<LeakResult>();
+  const [leakResult, setLeakResult] = useState<{ result: LeakResult; uploadedImage: Blob }>();
   const [checkingV6, setCheckingV6] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lookingUp, setLookingUp] = useState(false);
@@ -500,7 +552,7 @@ export default function PreviewLogsPage() {
           headers: { "Content-Type": upload.type },
           timeout: 1_050_000,
         });
-        setLeakResult(checked);
+        setLeakResult({ result: checked, uploadedImage: upload });
       } else {
         setMatch(await lookupLegacyImage(upload));
       }
@@ -589,7 +641,7 @@ export default function PreviewLogsPage() {
           {checkingV6 ? "Đang kiểm tra phiên V6. Chấm fingerprint có thể mất vài phút." : "Đang tra cứu…"}
         </p>}
         {lookupError && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{lookupError}</p>}
-        {leakResult && <LeakTraceResult result={leakResult} />}
+        {leakResult && <LeakTraceResult result={leakResult.result} uploadedImage={leakResult.uploadedImage} />}
         {match && <section aria-labelledby="trace-result-heading" className="@container grid gap-4 border-t border-border px-4 py-5 wrap-anywhere sm:px-5">
           <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
           <TraceDetails log={match} />

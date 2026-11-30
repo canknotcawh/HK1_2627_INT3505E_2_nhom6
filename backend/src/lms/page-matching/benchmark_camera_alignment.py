@@ -68,7 +68,8 @@ class PageCatalog:
         support = cv2.warpPerspective(np.full((h, w), 255, np.uint8), matrix, size)
         mask = cv2.erode(np.uint8(support == 255) * 255, np.ones((3, 3), np.uint8))
         return dict(page=page, inliers=count, medianError=error, inlierRatio=ratio, coverage=coverage,
-                    runnerUpInliers=matches[1][0] if len(matches) > 1 else 0), np.dstack((image, mask))
+                    runnerUpInliers=matches[1][0] if len(matches) > 1 else 0,
+                    sourceToCanonical=matrix.tolist()), np.dstack((image, mask))
 
 
 def verify_crop(source, reference, points, targets):

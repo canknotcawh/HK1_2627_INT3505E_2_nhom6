@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import cv2
 import numpy as np
+from PIL import Image, ImageOps
 
 from benchmark_camera_alignment import PageCatalog
 from benchmark_camera_template import luma, read, write
@@ -55,6 +56,18 @@ def trace(root, page, document, source, output, worker, sessions, key):
             result = fingerprint(SimpleNamespace(registry=root), page, config, base, image, key, None)
         else:
             result = dict(status="insufficient_evidence", reason="visibility")
+        matrix = info.pop("sourceToCanonical", None)
+        if matrix is not None and mask.any():
+            with Image.open(source) as uploaded:
+                size = ImageOps.exif_transpose(uploaded).size
+            visible = mask.astype(np.uint8)
+            projected = cv2.warpPerspective(visible, np.asarray(matrix, dtype=np.float64), size,
+                                             flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+            if projected.any():
+                def bounds(plane):
+                    x, y, width, height = cv2.boundingRect(plane)
+                    return dict(x=x, y=y, width=width, height=height)
+                result["coverage"] = dict(suspect=bounds(projected), original=bounds(visible))
         result["alignment"] = info
     result["elapsedMs"] = (time.perf_counter() - start) * 1000
     output.write_text(json.dumps(result, allow_nan=False), encoding="utf-8")

@@ -2,6 +2,7 @@ package com.soa.gr6.lms.controller.admin;
 
 import com.soa.gr6.lms.dto.BookPreviewLogResponse;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse;
+import com.soa.gr6.lms.dto.PreviewPageSelection.Selection;
 import com.soa.gr6.lms.service.BookPreviewService;
 import com.soa.gr6.lms.service.imple.DevV6PreviewService;
 import org.springframework.data.web.PagedModel;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/admin/book-preview-logs")
@@ -34,6 +36,13 @@ public class AdminBookPreviewController {
     public ResponseEntity<JsonNode> checkLeak(InputStream image, @RequestHeader("Content-Type") MediaType type)
             throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(v6.checkLeak(type, image));
+    }
+
+    @GetMapping(value = "/leak-reference", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> leakReference(@RequestParam("bookId") UUID bookId,
+            @RequestParam("pdfVersion") String pdfVersion, @RequestParam("pageNumber") int pageNumber) throws IOException {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                .body(v6.leakReference(new Selection(bookId, pdfVersion, pageNumber)));
     }
 
     @GetMapping

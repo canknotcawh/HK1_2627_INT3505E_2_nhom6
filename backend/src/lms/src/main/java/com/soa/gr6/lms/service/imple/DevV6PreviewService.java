@@ -91,7 +91,11 @@ public class DevV6PreviewService {
             }
             if (matches.size() > 1) return leakStatus("qr_conflict", start);
             if (!matches.isEmpty()) {
-                return leakStatus("qr_match", start).put("top1", matches.iterator().next().sessionId());
+                var preview = matches.iterator().next();
+                var selection = preview.selection();
+                return leakStatus("qr_match", start).put("top1", preview.sessionId())
+                        .put("bookId", selection.bookId().toString()).put("pdfVersion", selection.pdfVersion())
+                        .put("pageNumber", selection.pageNumber());
             }
         }
         var match = matching.identify(type, bytes);
@@ -116,7 +120,16 @@ public class DevV6PreviewService {
         var selection = new Selection(page.bookId(), page.pdfVersion(), page.pageNumber());
         return ((tools.jackson.databind.node.ObjectNode) trace(selection, type, bytes, workerFoundPage ? workerUrl : ""))
                 .put("pageNumber", page.pageNumber()).put("bookTitle", page.title())
+                .put("bookId", page.bookId().toString()).put("pdfVersion", page.pdfVersion())
                 .put("elapsedMs", (System.nanoTime() - start) / 1_000_000.0);
+    }
+
+    public byte[] leakReference(Selection selection) throws IOException {
+        var reference = folder(selection, canonical(selection)).resolve("reference.png");
+        if (!Files.isRegularFile(reference)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "DEV_V6_REFERENCE_NOT_FOUND");
+        }
+        return Files.readAllBytes(reference);
     }
 
     private PageOption locateV6Page(List<PageOption> pages, MediaType type, byte[] bytes) throws IOException {

@@ -118,7 +118,8 @@ def worker_alignment(file, registry, url, selected_page=None):
     alpha = (raster[..., 3] == 255) if raster.shape[2] == 4 else np.ones(raster.shape[:2], bool)
     visibility = support == 255 if support.ndim == 2 else support[..., -1] == 255
     return dict(page=page, method="worker", medianError=alignment["medianError"],
-                inlierRatio=alignment["inlierRatio"]), np.dstack((raster[..., :3], (alpha & visibility).astype(np.uint8)*255))
+                inlierRatio=alignment["inlierRatio"],
+                sourceToCanonical=alignment.get("sourceToCanonical")), np.dstack((raster[..., :3], (alpha & visibility).astype(np.uint8)*255))
 
 
 def fingerprint(args, page, meta, base, aligned, key, truth):
