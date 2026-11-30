@@ -284,12 +284,16 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
   );
 }
 
-function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, hideCode, codeLabel }: {
+const positiveColor = "text-green-700 dark:text-green-400";
+const negativeColor = "text-red-700 dark:text-red-400";
+
+function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, confidenceColor, hideCode, codeLabel }: {
   log: PreviewLog | null;
   recoveredCode?: string;
   pageNumber?: number;
   bookTitle?: string;
   confidence?: string;
+  confidenceColor?: string;
   hideCode?: boolean;
   codeLabel?: string;
 }) {
@@ -303,7 +307,7 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, h
         </div>}
         <div className="grid gap-1">
           <dt className="text-muted-foreground">Độ tin cậy</dt>
-          <dd className="font-medium">{confidence ?? (log ? "Đã xác minh" : "Chưa xác minh")}</dd>
+          <dd className={`font-medium ${confidenceColor ?? (log ? positiveColor : "")}`}>{confidence ?? (log ? "Đã xác minh" : "Chưa xác minh")}</dd>
         </div>
         <div className="grid gap-1">
           <dt className="text-muted-foreground">Trang khớp</dt>
@@ -326,11 +330,15 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, h
   );
 }
 
-function LeakPageComparison({ result, uploadedImage }: { result: LeakResult; uploadedImage: Blob }) {
+function LeakPageComparison({ result, uploadedImage, hideReference }: {
+  result: LeakResult;
+  uploadedImage: Blob;
+  hideReference: boolean;
+}) {
   const [reference, setReference] = useState<Blob | null>();
   const [showBox, setShowBox] = useState(true);
   const { bookId, pdfVersion, pageNumber, coverage } = result;
-  const hasReference = !!bookId && !!pdfVersion && pageNumber != null;
+  const hasReference = !hideReference && !!bookId && !!pdfVersion && pageNumber != null;
 
   useEffect(() => {
     if (!hasReference) return;
@@ -345,21 +353,21 @@ function LeakPageComparison({ result, uploadedImage }: { result: LeakResult; upl
   return (
     <div className="grid gap-3 border-t border-border pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">Ảnh đối chứng</h3>
+        <h3 className="text-sm font-semibold">{hideReference ? "Ảnh tải lên" : "Ảnh đối chứng"}</h3>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={showBox && !!coverage} disabled={!coverage}
             onChange={event => setShowBox(event.target.checked)} />
           Hiển thị vùng đối chiếu
         </label>
       </div>
-      <div className="grid items-start gap-4 @min-[32rem]:grid-cols-2">
+      <div className={`grid items-start gap-4 ${hideReference ? "" : "@min-[32rem]:grid-cols-2"}`}>
         <figure className="grid min-w-0 gap-2">
           <figcaption className="text-sm font-medium">Ảnh nghi vấn</figcaption>
           {showBox && coverage ? <MarkedImage image={uploadedImage} label="Ảnh nghi vấn"
             markers={[coverage.suspect]} orientation="from-image" />
             : <ComparisonImage image={uploadedImage} label="Ảnh nghi vấn" />}
         </figure>
-        <figure className="grid min-w-0 gap-2">
+        {!hideReference && <figure className="grid min-w-0 gap-2">
           <figcaption className="text-sm font-medium">Ảnh gốc</figcaption>
           {reference ? showBox && coverage
             ? <MarkedImage image={reference} label="Ảnh gốc" markers={[coverage.original]} />
@@ -367,7 +375,7 @@ function LeakPageComparison({ result, uploadedImage }: { result: LeakResult; upl
             : <p className="text-sm text-muted-foreground" role="status">
               {!hasReference ? "Chưa xác định được ảnh gốc." : reference === null ? "Không tải được ảnh gốc." : "Đang tải ảnh gốc…"}
             </p>}
-        </figure>
+        </figure>}
       </div>
     </div>
   );
@@ -379,6 +387,7 @@ function LeakTraceResult({ result, uploadedImage }: { result: LeakResult; upload
   const cosine = top ? result.scores?.[top] : undefined;
   const negative = cosine != null && cosine < 0;
   const confirmed = !negative && (result.status === "above_test_thresholds" || result.status === "qr_match");
+  const cosineColor = negative ? negativeColor : confirmed && cosine != null && cosine > 0 ? positiveColor : "";
   const status = negative ? "Không đủ để kết luận" : leakStatus[result.status] ?? result.status;
 
   useEffect(() => {
@@ -395,14 +404,15 @@ function LeakTraceResult({ result, uploadedImage }: { result: LeakResult; upload
       <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
       <TraceDetails log={confirmed && log?.fingerprint === top ? log : null} recoveredCode={negative ? undefined : top}
         hideCode={negative} codeLabel={top && !confirmed ? "Top-1 tham khảo" : undefined}
-        confidence={status} pageNumber={result.pageNumber} bookTitle={result.bookTitle} />
+        confidence={status} confidenceColor={result.status === "qr_match" && confirmed ? positiveColor : cosineColor}
+        pageNumber={result.pageNumber} bookTitle={result.bookTitle} />
       <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
-        {result.scores && <div><dt className="text-muted-foreground">Cosine</dt><dd>{cosine?.toFixed(6) ?? "—"}</dd></div>}
+        {result.scores && <div><dt className="text-muted-foreground">Cosine</dt><dd className={cosineColor}>{cosine?.toFixed(6) ?? "—"}</dd></div>}
         {result.z && <div><dt className="text-muted-foreground">Z-score</dt><dd>{(top ? result.z[top] : undefined)?.toFixed(2) ?? "—"}</dd></div>}
         {result.topZMargin != null && <div><dt className="text-muted-foreground">Z-margin</dt><dd>{result.topZMargin.toFixed(2)}</dd></div>}
         <div><dt className="text-muted-foreground">Thời gian</dt><dd>{(result.elapsedMs / 1000).toFixed(2)} giây</dd></div>
       </dl>
-      <LeakPageComparison result={result} uploadedImage={uploadedImage} />
+      <LeakPageComparison result={result} uploadedImage={uploadedImage} hideReference={negative} />
     </section>
   );
 }
