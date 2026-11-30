@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.io.InputStream;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -42,25 +41,12 @@ class BookPreviewForensicsStore {
         this.root = Path.of(directory).toAbsolutePath().normalize();
     }
 
-    boolean recordEvent(String fingerprint, String event) {
-        return jdbc.update("""
-                INSERT INTO book_preview_event (session_id, event_type) VALUES (?, ?)
-                ON CONFLICT (session_id, event_type) DO NOTHING
-                """, fingerprint, event) == 1;
-    }
-
     String snapshotMaster(Path source) throws IOException {
-        try (var stream = Files.newInputStream(source)) {
-            return snapshotMaster(stream);
-        }
-    }
-
-    String snapshotMaster(InputStream source) throws IOException {
         Path directory = Files.createDirectories(root.resolve("master"));
         Path temp = Files.createTempFile(directory, "incoming-", ".pdf");
         try {
             var digest = sha256();
-            try (var stream = new DigestInputStream(source, digest)) {
+            try (var stream = new DigestInputStream(Files.newInputStream(source), digest)) {
                 Files.copy(stream, temp, StandardCopyOption.REPLACE_EXISTING);
             }
             String version = HexFormat.of().formatHex(digest.digest());

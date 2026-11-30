@@ -12,7 +12,6 @@ type PreviewLog = {
   bookId: string;
   bookTitle: string;
   userId: string | null;
-  canaryTokenId?: string | null;
   readerName: string | null;
   createdAt: string;
   expiresAt: string;
@@ -322,10 +321,6 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, c
             <dt className="text-muted-foreground">Sách</dt><dd>{bookTitle ?? log?.bookTitle}</dd>
             {log && <>
               <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
-              {log.canaryTokenId && <>
-                <dt className="text-muted-foreground">Canary</dt>
-                <dd><Link className="text-primary underline" to={`/admin/canary?tokenId=${log.canaryTokenId}`}>Xem bản ghi Canary</Link></dd>
-              </>}
               <dt className="text-muted-foreground">Thời gian mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
             </>}
           </dl>

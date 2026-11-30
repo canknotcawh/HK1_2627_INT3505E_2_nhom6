@@ -192,10 +192,6 @@
     margin-block-start: 8px;
 }
 
-.book-preview-dialog.book-preview-dialog--pdf {
-    width: min(52.8rem, 94vw);
-}
-
 .book-preview-dialog__pdf-page > .book-preview-dialog__message {
     min-height: 92dvh;
 }

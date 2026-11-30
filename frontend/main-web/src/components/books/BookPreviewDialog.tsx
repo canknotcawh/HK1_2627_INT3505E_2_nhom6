@@ -4,12 +4,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import { loadGoogleBooksApi, previewCandidates, tryLoadViewer } from "../../lib/google-books-preview";
 import { reportSecurityEvent } from "../../lib/security-events";
 
-const PREVIEW_DURATION_SECONDS = 15 * 60;
-// Legacy entries were issued with a three-minute deadline.
-const PREVIEW_EXPIRY_PREFIX = "book-preview-expiry:v2:";
+const PREVIEW_DURATION_SECONDS = 180;
+const PREVIEW_EXPIRY_PREFIX = "book-preview-expiry:";
 
-function getPreviewSecondsLeft(storageKey: string): number {
-  const expiresAt = Number(window.sessionStorage.getItem(storageKey));
+function getPreviewSecondsLeft(ggId: string): number {
+  const expiresAt = Number(window.sessionStorage.getItem(`${PREVIEW_EXPIRY_PREFIX}${ggId}`));
   return expiresAt > 0
     ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
     : PREVIEW_DURATION_SECONDS;
@@ -36,10 +35,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
   const tamperReportedRef = useRef(false);
 
   const [state, setState] = useState<PreviewState>(ggId || isbn13 ? "loading" : "unavailable");
-  const previewId = ggId ? `google:${ggId}` : isbn13 ? `isbn:${isbn13}` : null;
-  const storageKey = previewId ? `${PREVIEW_EXPIRY_PREFIX}${previewId}` : null;
-  const [secondsLeft, setSecondsLeft] = useState(() => storageKey
-    ? getPreviewSecondsLeft(storageKey) : PREVIEW_DURATION_SECONDS);
+  const [secondsLeft, setSecondsLeft] = useState(() => ggId ? getPreviewSecondsLeft(ggId) : PREVIEW_DURATION_SECONDS);
   const [isObscured, setIsObscured] = useState(false);
   const [obscureReason, setObscureReason] = useState("Tài liệu tạm ẩn vì cửa sổ mất tiêu điểm.");
   const [isTampered, setIsTampered] = useState(false);
@@ -223,8 +219,9 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
   }, [ggId, isbn13]);
 
   useEffect(() => {
-    if (state !== "ready" || !storageKey) return;
+    if (state !== "ready" || !ggId) return;
 
+    const storageKey = `${PREVIEW_EXPIRY_PREFIX}${ggId}`;
     let expiresAt = Number(window.sessionStorage.getItem(storageKey));
     if (expiresAt <= 0) {
       expiresAt = Date.now() + PREVIEW_DURATION_SECONDS * 1000;
@@ -239,7 +236,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
     const intervalId = window.setInterval(tick, 250);
     tick();
     return () => window.clearInterval(intervalId);
-  }, [storageKey, state]);
+  }, [ggId, state]);
 
   const clock = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const userIdentifier = user?.email || (user?.fullName ? `${user.fullName} (${user.id.slice(0, 8)})` : "Khách (Guest)");

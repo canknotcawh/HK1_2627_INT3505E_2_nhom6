@@ -7,18 +7,6 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.soa.gr6.lms.domain.Book;
-import com.soa.gr6.lms.domain.BookFile;
-import com.soa.gr6.lms.domain.CanaryToken;
-import com.soa.gr6.lms.domain.enums.BookFileKind;
-import com.soa.gr6.lms.domain.enums.BookFileStatus;
-import com.soa.gr6.lms.domain.enums.CanaryPurpose;
-import com.soa.gr6.lms.domain.enums.UserStatus;
-import com.soa.gr6.lms.dto.CanaryLinkResponse;
-import com.soa.gr6.lms.repository.BookFileRepository;
-import com.soa.gr6.lms.repository.CanaryReadingEventRepository;
-import com.soa.gr6.lms.repository.CanaryTokenRepository;
-import com.soa.gr6.lms.service.CanaryTokenService;
-import com.soa.gr6.lms.storage.StorageService;
 import com.soa.gr6.lms.domain.BookPreviewSession;
 import com.soa.gr6.lms.domain.User;
 import com.soa.gr6.lms.exception.ApiException;
@@ -102,48 +90,6 @@ class BookPreviewServiceImplTest {
     }
 
     @Test
-    void prefersManagedPdfForAnActiveReaderAndPersistsItsCanaryLink() throws IOException {
-        writePreview();
-        var files = mock(BookFileRepository.class);
-        var tokens = mock(CanaryTokenRepository.class);
-        var canary = mock(CanaryTokenService.class);
-        var fileStorage = mock(StorageService.class);
-        service.configureManagedPreviews(canary, tokens, files, fileStorage, mock(CanaryReadingEventRepository.class));
-
-        var userId = UUID.randomUUID();
-        var tokenId = UUID.randomUUID();
-        var user = mock(User.class);
-        var file = mock(BookFile.class);
-        var token = mock(CanaryToken.class);
-        when(users.findById(userId)).thenReturn(Optional.of(user));
-        when(user.getStatus()).thenReturn(UserStatus.ACTIVE);
-        when(files.findByBookIdAndKindAndStatus(bookId, BookFileKind.PREVIEW, BookFileStatus.ACTIVE))
-                .thenReturn(Optional.of(file));
-        var canaryExpiry = Instant.now().plusSeconds(600);
-        when(canary.issue(userId, bookId, CanaryPurpose.PREVIEW, null))
-                .thenReturn(new CanaryLinkResponse("/reader/files/test", canaryExpiry, "suffix", "mark", "file.pdf", tokenId));
-        when(tokens.findById(tokenId)).thenReturn(Optional.of(token));
-        when(token.getFile()).thenReturn(file);
-        when(token.getTokenPrefix()).thenReturn("cnr_testcode");
-        when(file.getStorageKey()).thenReturn("managed-preview");
-        when(fileStorage.open("managed-preview")).thenReturn(new ByteArrayInputStream(new byte[0]));
-        when(storage.snapshotMaster(any(java.io.InputStream.class))).thenReturn("0".repeat(64));
-
-        var result = service.start(bookId, userId);
-
-        var saved = ArgumentCaptor.forClass(BookPreviewSession.class);
-        verify(sessions).save(saved.capture());
-        assertThat(saved.getValue().getCanaryTokenId()).isEqualTo(tokenId);
-        assertThat(saved.getValue().getFingerprint()).isEqualTo(result.fingerprint());
-        assertThat(result.canaryCode()).isEqualTo("cnr_testcode");
-        assertThat(result.expiresAt()).isEqualTo(canaryExpiry);
-        when(sessions.findByTokenHashAndBookId(saved.getValue().getTokenHash(), bookId))
-                .thenReturn(Optional.of(saved.getValue()));
-        when(token.status(any())).thenReturn(com.soa.gr6.lms.domain.enums.CanaryTokenStatus.REVOKED);
-        assertThatThrownBy(() -> service.page(bookId, 1, result.token())).isInstanceOf(ApiException.class);
-    }
-
-    @Test
     void rendersEveryPageWithItsSessionFingerprintAndFindsTheSameLogByImageOrCode() throws IOException {
         writePreview();
         UUID userId = UUID.randomUUID();
@@ -161,22 +107,15 @@ class BookPreviewServiceImplTest {
         assertThat(guestLog.getFingerprint()).matches("[0-9a-f]{12}").isNotEqualTo(readerLog.getFingerprint());
         assertThat(readerLog.getTokenHash()).isNotEqualTo(reader.token());
         assertThat(reader.pageCount()).isEqualTo(2);
-        assertThat(reader.fingerprint()).isEqualTo(readerLog.getFingerprint());
-        verify(storage).recordEvent(reader.fingerprint(), "OPEN");
         assertThat(reader.dwtLayout()).isNull();
         assertThat(readerLog.getEmbeddingConfig()).isEqualTo(DevV6PreviewService.CONFIG);
-        assertThat(reader.expiresAt()).isEqualTo(readerLog.getCreatedAt().plusSeconds(900));
+        assertThat(reader.expiresAt()).isEqualTo(readerLog.getCreatedAt().plusSeconds(180));
 
         when(sessions.findByTokenHashAndBookId(eq(readerLog.getTokenHash()), eq(bookId)))
                 .thenReturn(Optional.of(readerLog));
         when(sessions.findByFingerprintAndCreatedAtGreaterThanEqual(eq(readerLog.getFingerprint()), any()))
                 .thenReturn(Optional.of(readerLog));
         when(users.findById(userId)).thenReturn(Optional.of(new User("reader", "reader@example.test", "Nguyễn An")));
-
-        service.recordEvent(bookId, reader.token(), "RELOAD");
-        service.recordEvent(bookId, reader.token(), "CLOSE");
-        verify(storage).recordEvent(reader.fingerprint(), "RELOAD");
-        verify(storage).recordEvent(reader.fingerprint(), "CLOSE");
 
         var byCode = service.lookup(readerLog.getFingerprint().toUpperCase(Locale.ROOT));
         assertThat(byCode.bookId()).isEqualTo(bookId);

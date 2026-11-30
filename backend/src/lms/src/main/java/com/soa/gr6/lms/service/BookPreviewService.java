@@ -13,8 +13,6 @@ public interface BookPreviewService {
 
     BookPreviewSessionResponse start(UUID bookId, UUID userId);
 
-    void recordEvent(UUID bookId, String token, String event);
-
     byte[] page(UUID bookId, int pageNumber, String token);
 
     Page<BookPreviewLogResponse> logs(int page);

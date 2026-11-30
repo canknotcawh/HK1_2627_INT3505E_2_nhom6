@@ -48,13 +48,6 @@ public class BookPreviewSession implements Persistable<String> {
     @Column(name = "embedding_config", length = 160)
     private String embeddingConfig;
 
-    @Column(name = "canary_token_id")
-    private UUID canaryTokenId;
-
-    public void linkCanary(UUID tokenId) {
-        this.canaryTokenId = tokenId;
-    }
-
     @Transient
     private boolean newSession = true;
 

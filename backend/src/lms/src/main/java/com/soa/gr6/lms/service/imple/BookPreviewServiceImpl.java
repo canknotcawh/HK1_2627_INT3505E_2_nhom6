@@ -2,10 +2,6 @@ package com.soa.gr6.lms.service.imple;
 
 import com.soa.gr6.lms.domain.Book;
 import com.soa.gr6.lms.domain.BookPreviewSession;
-import com.soa.gr6.lms.domain.BookFile;
-import com.soa.gr6.lms.domain.CanaryReadingEvent;
-import com.soa.gr6.lms.domain.enums.CanaryReadingEventType;
-import com.soa.gr6.lms.repository.CanaryReadingEventRepository;
 import com.soa.gr6.lms.domain.User;
 import com.soa.gr6.lms.domain.enums.BookStatus;
 import com.soa.gr6.lms.dto.BookPreviewLogResponse;
@@ -23,15 +19,6 @@ import com.soa.gr6.lms.repository.BookPreviewSessionRepository;
 import com.soa.gr6.lms.repository.BookRepository;
 import com.soa.gr6.lms.repository.UserRepository;
 import com.soa.gr6.lms.service.BookPreviewService;
-import com.soa.gr6.lms.service.CanaryTokenService;
-import com.soa.gr6.lms.repository.CanaryTokenRepository;
-import com.soa.gr6.lms.repository.BookFileRepository;
-import com.soa.gr6.lms.storage.StorageService;
-import com.soa.gr6.lms.domain.enums.BookFileKind;
-import com.soa.gr6.lms.domain.enums.BookFileStatus;
-import com.soa.gr6.lms.domain.enums.CanaryPurpose;
-import com.soa.gr6.lms.domain.enums.CanaryTokenStatus;
-import com.soa.gr6.lms.domain.enums.UserStatus;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.slf4j.Logger;
@@ -56,8 +43,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -76,9 +61,7 @@ import java.util.regex.Pattern;
 public class BookPreviewServiceImpl implements BookPreviewService {
     private static final Logger log = LoggerFactory.getLogger(BookPreviewServiceImpl.class);
     private static final String QR_CONFIG = "qr-1-percent-v2";
-    private static final int SESSION_SECONDS = 900;
-    private static final DateTimeFormatter WATERMARK_TIME =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+    private static final int SESSION_SECONDS = 180;
     private static final int LOG_RETENTION_DAYS = 30;
     private static final int LOG_PAGE_SIZE = 20;
     private static final int PAGE_CACHE_BYTES = 8 * 1024 * 1024;
@@ -96,22 +79,6 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     private final Semaphore analysisSlots = new Semaphore(2);
     private final LinkedHashMap<PageKey, CachedPage> pages = new LinkedHashMap<>(16, 0.75f, true);
     private int cachedBytes;
-
-    private CanaryTokenService canary;
-    private CanaryTokenRepository canaryTokens;
-    private BookFileRepository bookFiles;
-    private StorageService files;
-    private CanaryReadingEventRepository canaryEvents;
-
-    @Autowired
-    void configureManagedPreviews(CanaryTokenService canary, CanaryTokenRepository canaryTokens,
-                                  BookFileRepository bookFiles, StorageService files, CanaryReadingEventRepository canaryEvents) {
-        this.canary = canary;
-        this.canaryTokens = canaryTokens;
-        this.bookFiles = bookFiles;
-        this.files = files;
-        this.canaryEvents = canaryEvents;
-    }
 
     @Autowired
     public BookPreviewServiceImpl(BookRepository books, BookPreviewSessionRepository sessions, UserRepository users,
@@ -135,24 +102,10 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     @Transactional
     public BookPreviewSessionResponse start(UUID bookId, UUID userId) {
         Book book = requireActiveBook(bookId);
-        var reader = userId == null ? Optional.<User>empty() : users.findById(userId);
-        var managedFile = userId == null || bookFiles == null ? Optional.<BookFile>empty()
-                : bookFiles.findByBookIdAndKindAndStatus(bookId, BookFileKind.PREVIEW, BookFileStatus.ACTIVE)
-                        .filter(file -> reader.filter(user -> user.getStatus() == UserStatus.ACTIVE).isPresent());
-        var link = managedFile.isEmpty() ? null : canary.issue(userId, bookId, CanaryPurpose.PREVIEW, null);
         int pageCount;
         String masterVersion;
-        String canaryCode = null;
         try {
-            if (link == null) {
-                masterVersion = storage.snapshotMaster(requirePdfPath(bookId));
-            } else {
-                var issued = canaryTokens.findById(link.tokenId()).orElseThrow();
-                canaryCode = issued.getTokenPrefix();
-                try (var source = files.open(issued.getFile().getStorageKey())) {
-                    masterVersion = storage.snapshotMaster(source);
-                }
-            }
+            masterVersion = storage.snapshotMaster(requirePdfPath(bookId));
             try (PDDocument pdf = Loader.loadPDF(storage.masterPath(masterVersion).toFile())) {
                 pageCount = pdf.getNumberOfPages();
             }
@@ -172,55 +125,19 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         byte[] token = randomBytes(32);
         Instant now = Instant.now();
         Instant expiresAt = now.plusSeconds(SESSION_SECONDS);
-        if (link != null && link.expiresAt().isBefore(expiresAt)) expiresAt = link.expiresAt();
-        var session = new BookPreviewSession(fingerprint, hash(token), book, userId, pageCount, now, expiresAt,
-                masterVersion, DevV6PreviewService.CONFIG);
-        if (link != null) session.linkCanary(link.tokenId());
-        sessions.save(session);
-        sessions.flush();
-        recordEvent(session, CanaryReadingEventType.OPEN);
-        String watermarkText = link == null
-                ? "%s • %s • %s".formatted(reader.map(User::getEmail).orElse("Khách"),
-                        fingerprint, WATERMARK_TIME.format(now))
-                : link.watermarkText();
-        return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt, null, fingerprint, canaryCode,
-                watermarkText);
+        sessions.save(new BookPreviewSession(fingerprint, hash(token), book, userId, pageCount, now, expiresAt,
+                masterVersion, DevV6PreviewService.CONFIG));
+        return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt, null);
     }
 
     @Override
-    @Transactional
-    public void recordEvent(UUID bookId, String token, String event) {
-        if (!"CLOSE".equals(event) && !"RELOAD".equals(event)) throw new ApiException(ErrorCode.FORBIDDEN);
-        recordEvent(requireSession(bookId, token), CanaryReadingEventType.valueOf(event));
-    }
-
-    private void recordEvent(BookPreviewSession session, CanaryReadingEventType event) {
-        if (storage.recordEvent(session.getFingerprint(), event.name()) && session.getCanaryTokenId() != null) {
-            canaryEvents.save(new CanaryReadingEvent(session.getCanaryTokenId(), event,
-                    "Preview " + session.getFingerprint(), null, null, Instant.now()));
-        }
-    }
-
-    private BookPreviewSession requireSession(UUID bookId, String token) {
+    public byte[] page(UUID bookId, int pageNumber, String token) {
         if (token == null || !TOKEN.matcher(token).matches()) {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
-        return sessions.findByTokenHashAndBookId(hash(HEX.parseHex(token)), bookId)
+        BookPreviewSession session = sessions.findByTokenHashAndBookId(hash(HEX.parseHex(token)), bookId)
                 .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN));
-    }
-
-    @Override
-    @Transactional
-    public byte[] page(UUID bookId, int pageNumber, String token) {
-        var session = requireSession(bookId, token);
         requireUnexpired(session);
-        if (session.getCanaryTokenId() != null) {
-            canaryTokens.findById(session.getCanaryTokenId())
-                    .filter(linked -> linked.status(Instant.now()) == CanaryTokenStatus.ACTIVE
-                            && linked.getUser().getStatus() == UserStatus.ACTIVE
-                            && linked.getFile().getStatus() == BookFileStatus.ACTIVE)
-                    .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN));
-        }
         requirePageNumber(session, pageNumber);
         requireActiveBook(bookId);
         try {
@@ -559,7 +476,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     private static BookPreviewLogResponse toLog(BookPreviewSession session, String readerName, List<Integer> pageNumbers,
                                                Double confidencePercent) {
         return new BookPreviewLogResponse(session.getFingerprint(), session.getBookId(), session.getBookTitle(),
-                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers, confidencePercent, session.getCanaryTokenId());
+                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers, confidencePercent);
     }
 
     private static byte[] randomBytes(int length) {

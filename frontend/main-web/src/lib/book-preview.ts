@@ -4,9 +4,6 @@ import apiClient from "./api-client";
 export type PdfPreviewSession = {
   token: string;
   pageCount: number;
-  fingerprint: string;
-  canaryCode?: string | null;
-  watermarkText?: string | null;
   expiresAt: string;
   dwtLayout?: { blockSize: number; footerHeight: number } | null;
 };
@@ -41,14 +38,4 @@ export async function fetchPdfPreviewPage(
     signal,
   });
   return data;
-}
-
-export function reportPreviewEvent(bookId: string, token: string, event: "CLOSE" | "RELOAD") {
-  const url = apiClient.getUri({ url: previewPath(bookId) + "/events", params: { event } });
-  void fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain" },
-    body: token,
-    keepalive: true,
-  }).catch(() => undefined);
 }
