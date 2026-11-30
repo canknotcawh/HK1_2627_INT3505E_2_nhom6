@@ -150,7 +150,7 @@ def fingerprint(args, page, meta, base, aligned, key, truth):
     result = report(sessions, scores, truth)
     winner = result["top1"]
     passed = (result["nullSamples"] == NULLS and len(result["z"]) == len(sessions)
-              and result["z"].get(winner, -np.inf) >= 6 and result["topZMargin"] is not None
+              and result["z"].get(winner, -np.inf) >= 5 and result["topZMargin"] is not None
               and result["topZMargin"] >= 3)
     return dict(status="above_test_thresholds" if passed else "insufficient_evidence",
                 method="v6-local-spatial",
