@@ -26,20 +26,6 @@ app:
   book-preview:
     directory: ${APP_BOOK_PREVIEW_DIRECTORY:}
     storage-directory: ${APP_BOOK_PREVIEW_STORAGE_DIRECTORY:./private/preview-forensics}
-    spread-spectrum-secret: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_SECRET:}
-    spread-spectrum-key-id: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_KEY_ID:v5-1}
-    spread-spectrum-retained-keys: ${APP_BOOK_PREVIEW_SPREAD_SPECTRUM_RETAINED_KEYS:}
-    trace:
-      job-directory: ${APP_BOOK_PREVIEW_TRACE_JOB_DIRECTORY:${app.book-preview.storage-directory}/analysis-jobs}
-      null-samples: ${APP_BOOK_PREVIEW_TRACE_NULL_SAMPLES:1000}
-      timeout-seconds: ${APP_BOOK_PREVIEW_TRACE_TIMEOUT_SECONDS:180}
-      null-model-approvals: ${APP_BOOK_PREVIEW_TRACE_NULL_MODEL_APPROVALS:}
-      single-candidate-approvals: ${APP_BOOK_PREVIEW_TRACE_SINGLE_CANDIDATE_APPROVALS:}
-      min-block-sites: ${APP_BOOK_PREVIEW_TRACE_MIN_BLOCK_SITES:48}
-      min-blocks: ${APP_BOOK_PREVIEW_TRACE_MIN_BLOCKS:4}
-      min-sites: ${APP_BOOK_PREVIEW_TRACE_MIN_SITES:512}
-      max-alignment-error: ${APP_BOOK_PREVIEW_TRACE_MAX_ALIGNMENT_ERROR:2.5}
-      max-block-error: ${APP_BOOK_PREVIEW_TRACE_MAX_BLOCK_ERROR:32}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5175,http://localhost:3000}
   bootstrap-admin-emails: ${APP_BOOTSTRAP_ADMIN_EMAILS:}

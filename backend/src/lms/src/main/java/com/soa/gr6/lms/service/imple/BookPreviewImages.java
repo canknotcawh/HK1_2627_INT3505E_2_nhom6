@@ -54,27 +54,38 @@ final class BookPreviewImages {
         return toPng(marked);
     }
 
-    static byte[] distributeSpreadSpectrum(BufferedImage image, BookPreviewSpreadSpectrum encoder,
-                                           BookPreviewSpreadSpectrum.Context context) throws IOException {
-        if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
-            throw new IOException("PDF page is too small for its fingerprint");
+    static BufferedImage v6Reference(BufferedImage source) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int[] original = source.getRGB(0, 0, width, height, null, 0, width);
+        int[] reference = original.clone();
+        int headroom = 8;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int index = y * width + x;
+                int gray = original[index] & 255;
+                if ((gray < headroom || gray > 255 - headroom)
+                        && flatNeutral(original, width, height, x, y, gray)) {
+                    reference[index] = Math.clamp(gray, headroom, 255 - headroom) * 0x010101;
+                }
+            }
         }
-        var embedded = encoder.embed(image, context);
-        encoder.verify(embedded.image(), embedded.blocks(), context);
-        var page = addSessionFooter(embedded.image(), context.session());
-        var body = page.getSubimage(0, 0, image.getWidth(), image.getHeight());
-        BookPreviewQrMarks.draw(body, context.session(), context.page());
-        byte[] png = toPng(page);
-        var decoded = ImageIO.read(new ByteArrayInputStream(png));
-        if (decoded == null) throw new IOException("Cannot verify the issued V5 PNG");
-        var decodedBody = decoded.getSubimage(0, 0, image.getWidth(), image.getHeight());
-        encoder.verify(decodedBody, embedded.blocks(), context);
-        if (!matchesQr(BookPreviewQrMarks.read(decoded), context.session(), context.page())
-                && !matchesQr(BookPreviewQrMarks.scan(decodedBody, embedded.image(), 0, 0).marks(),
-                        context.session(), context.page())) {
-            throw new IOException("QR verification failed on the rendered V5 page");
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        image.setRGB(0, 0, width, height, reference, 0, width);
+        return image;
+    }
+
+    private static boolean flatNeutral(int[] pixels, int width, int height, int x, int y, int gray) {
+        for (int row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++) {
+            for (int col = Math.max(0, x - 1); col <= Math.min(width - 1, x + 1); col++) {
+                int rgb = pixels[row * width + col];
+                int blue = rgb & 255;
+                if (blue != (rgb >>> 8 & 255) || blue != (rgb >>> 16 & 255) || Math.abs(gray - blue) > 16) {
+                    return false;
+                }
+            }
         }
-        return png;
+        return true;
     }
 
     private static boolean matchesQr(List<BookPreviewQrMarks.Mark> marks, String fingerprint, int page) {

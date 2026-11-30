@@ -11,7 +11,7 @@ import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.DwtStatus;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Region;
 import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse.Alignment;
 import com.soa.gr6.lms.dto.BookPreviewSessionResponse;
-import com.soa.gr6.lms.dto.AnalysisJobResponse.Selection;
+import com.soa.gr6.lms.dto.PreviewPageSelection.Selection;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.BookNotFoundException;
 import com.soa.gr6.lms.exception.ErrorCode;
@@ -50,7 +50,6 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeSet;
@@ -76,7 +75,6 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     private final UserRepository users;
     private final Path directory;
     private final BookPreviewForensicsStore storage;
-    private final Map<String, BookPreviewSpreadSpectrum> spreadSpectrum;
     private final DevV6PreviewService v6;
     private final Semaphore analysisSlots = new Semaphore(2);
     private final LinkedHashMap<PageKey, CachedPage> pages = new LinkedHashMap<>(16, 0.75f, true);
@@ -85,38 +83,13 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     @Autowired
     public BookPreviewServiceImpl(BookRepository books, BookPreviewSessionRepository sessions, UserRepository users,
                                   BookPreviewForensicsStore storage, DevV6PreviewService v6,
-                                  @Value("${app.book-preview.directory:}") String directory,
-                                  @Value("${app.book-preview.spread-spectrum-secret:}") String spreadSecret,
-                                  @Value("${app.book-preview.spread-spectrum-key-id:v5-1}") String spreadKeyId,
-                                  @Value("${app.book-preview.spread-spectrum-retained-keys:}") String retainedSpreadKeys) {
+                                  @Value("${app.book-preview.directory:}") String directory) {
         this.books = books;
         this.sessions = sessions;
         this.users = users;
         this.directory = directory.isBlank() ? null : Path.of(directory).toAbsolutePath().normalize();
         this.storage = storage;
         this.v6 = v6;
-        var encoders = new HashMap<String, BookPreviewSpreadSpectrum>();
-        for (String entry : retainedSpreadKeys.split(",")) {
-            if (entry.isBlank()) continue;
-            String[] fields = entry.strip().split("=", 2);
-            if (fields.length != 2) throw new IllegalArgumentException("Invalid retained V5 key configuration");
-            addSpreadEncoder(encoders, fields[1], fields[0]);
-        }
-        if (!spreadSecret.isBlank()) addSpreadEncoder(encoders, spreadSecret, spreadKeyId);
-        this.spreadSpectrum = Map.copyOf(encoders);
-    }
-
-    private static BookPreviewSpreadSpectrum addSpreadEncoder(Map<String, BookPreviewSpreadSpectrum> encoders,
-                                                               String secret, String keyId) {
-        var encoder = new BookPreviewSpreadSpectrum(secret, keyId);
-        if (encoders.putIfAbsent(encoder.configVersion(), encoder) != null) {
-            throw new IllegalArgumentException("Duplicate V5 key ID");
-        }
-        return encoder;
-    }
-
-    BookPreviewSpreadSpectrum spreadEncoder(String config) {
-        return spreadSpectrum.get(config);
     }
 
     @Override

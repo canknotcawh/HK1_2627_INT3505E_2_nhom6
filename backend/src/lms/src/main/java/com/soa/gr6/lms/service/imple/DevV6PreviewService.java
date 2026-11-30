@@ -1,7 +1,7 @@
 package com.soa.gr6.lms.service.imple;
 
-import com.soa.gr6.lms.dto.AnalysisJobResponse.PageOption;
-import com.soa.gr6.lms.dto.AnalysisJobResponse.Selection;
+import com.soa.gr6.lms.dto.PreviewPageSelection.PageOption;
+import com.soa.gr6.lms.dto.PreviewPageSelection.Selection;
 import com.soa.gr6.lms.service.PageMatchingService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -188,7 +188,7 @@ public class DevV6PreviewService {
         if (Files.isRegularFile(png) && Files.isRegularFile(metadata)) return Files.readAllBytes(png);
         if (!Files.isRegularFile(folder.resolve("reference.png"))) {
             atomicWrite(folder, "reference.png",
-                    BookPreviewImages.toPng(BookPreviewSpreadSpectrum.reference(storage.image(canonical))));
+                    BookPreviewImages.toPng(BookPreviewImages.v6Reference(storage.image(canonical))));
         }
         Path body = Files.createTempFile(folder, "body-", ".png");
         try {

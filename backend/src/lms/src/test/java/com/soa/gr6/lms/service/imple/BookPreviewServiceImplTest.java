@@ -69,11 +69,10 @@ class BookPreviewServiceImplTest {
     void setUp() throws IOException {
         var v6 = mock(DevV6PreviewService.class);
         when(v6.issuePage(any(), any(), any())).thenAnswer(call -> {
-            com.soa.gr6.lms.dto.AnalysisJobResponse.Selection selection = call.getArgument(0);
+            com.soa.gr6.lms.dto.PreviewPageSelection.Selection selection = call.getArgument(0);
             return BookPreviewImages.distribute(storage.image(call.getArgument(1)), call.getArgument(2), selection.pageNumber());
         });
-        service = new BookPreviewServiceImpl(books, sessions, users, storage, v6, directory.toString(),
-                "", "test", "");
+        service = new BookPreviewServiceImpl(books, sessions, users, storage, v6, directory.toString());
         when(storage.snapshotMaster(pdfPath())).thenReturn("0".repeat(64));
         when(storage.masterPath("0".repeat(64))).thenReturn(pdfPath());
         when(storage.canonical(any(), anyInt())).thenAnswer(call -> {

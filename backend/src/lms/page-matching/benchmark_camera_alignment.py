@@ -1,4 +1,4 @@
-"""Content-only alignment fallback for the offline Camera-aware V5 benchmark."""
+"""Content alignment fallback for V6 previews."""
 import argparse
 import json
 from pathlib import Path

@@ -280,35 +280,78 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
   );
 }
 
-function TraceDetails({ log, recoveredCode }: { log: PreviewLog | null; recoveredCode?: string }) {
-  const pages = log?.pageNumbers ?? [];
+function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, hideCode, codeLabel }: {
+  log: PreviewLog | null;
+  recoveredCode?: string;
+  pageNumber?: number;
+  bookTitle?: string;
+  confidence?: string;
+  hideCode?: boolean;
+  codeLabel?: string;
+}) {
+  const pages = pageNumber == null ? log?.pageNumbers ?? [] : [pageNumber];
   return (
     <>
       <dl className="grid grid-cols-2 gap-4 text-sm @min-[24rem]:grid-cols-3">
-        <div className="grid gap-1">
-          <dt className="text-muted-foreground">Mã phiên</dt>
+        {!hideCode && <div className="grid gap-1">
+          <dt className="text-muted-foreground">{codeLabel ?? "Mã phiên"}</dt>
           <dd className="font-mono font-medium">{log?.fingerprint ?? recoveredCode ?? "—"}</dd>
-        </div>
+        </div>}
         <div className="grid gap-1">
           <dt className="text-muted-foreground">Độ tin cậy</dt>
-          <dd className="font-medium">{log ? "Đã xác minh" : "Chưa xác minh"}</dd>
+          <dd className="font-medium">{confidence ?? (log ? "Đã xác minh" : "Chưa xác minh")}</dd>
         </div>
         <div className="grid gap-1">
           <dt className="text-muted-foreground">Trang khớp</dt>
           <dd className="font-medium">{pages.length ? pages.join(", ") : "—"}</dd>
         </div>
       </dl>
-      {log && (
+      {(log || bookTitle) && (
         <div className="grid gap-2">
           <h3 className="text-sm font-semibold">Thông tin phiên đọc</h3>
           <dl className="grid gap-x-4 gap-y-1 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
-            <dt className="text-muted-foreground">Sách</dt><dd>{log.bookTitle}</dd>
-            <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
-            <dt className="text-muted-foreground">Thời gian mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
+            <dt className="text-muted-foreground">Sách</dt><dd>{bookTitle ?? log?.bookTitle}</dd>
+            {log && <>
+              <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
+              <dt className="text-muted-foreground">Thời gian mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
+            </>}
           </dl>
         </div>
       )}
     </>
+  );
+}
+
+function LeakTraceResult({ result }: { result: LeakResult }) {
+  const [log, setLog] = useState<PreviewLog | null>(null);
+  const top = result.top1;
+  const cosine = top ? result.scores?.[top] : undefined;
+  const negative = cosine != null && cosine < 0;
+  const confirmed = !negative && (result.status === "above_test_thresholds" || result.status === "qr_match");
+  const status = negative ? "Không đủ để kết luận" : leakStatus[result.status] ?? result.status;
+
+  useEffect(() => {
+    if (!confirmed || !top) return;
+    const request = new AbortController();
+    apiClient.get<PreviewLog>(logPath + "/lookup", { params: { fingerprint: top }, signal: request.signal })
+      .then(({ data }) => { if (!request.signal.aborted) setLog(data); })
+      .catch(() => { /* The detector result remains available without a reading log. */ });
+    return () => request.abort();
+  }, [confirmed, top]);
+
+  return (
+    <section aria-labelledby="trace-result-heading" className="@container grid gap-4 border-t border-border px-4 py-5 wrap-anywhere sm:px-5">
+      <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
+      <TraceDetails log={confirmed && log?.fingerprint === top ? log : null} recoveredCode={negative ? undefined : top}
+        hideCode={negative} codeLabel={top && !confirmed ? "Top-1 tham khảo" : undefined}
+        confidence={status} pageNumber={result.pageNumber} bookTitle={result.bookTitle} />
+      <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
+        {result.scores && <div><dt className="text-muted-foreground">Cosine</dt><dd>{cosine?.toFixed(6) ?? "—"}</dd></div>}
+        {result.z && <div><dt className="text-muted-foreground">Z-score</dt><dd>{(top ? result.z[top] : undefined)?.toFixed(2) ?? "—"}</dd></div>}
+        {result.topZMargin != null && <div><dt className="text-muted-foreground">Z-margin</dt><dd>{result.topZMargin.toFixed(2)}</dd></div>}
+        <div><dt className="text-muted-foreground">Thời gian</dt><dd>{(result.elapsedMs / 1000).toFixed(2)} giây</dd></div>
+      </dl>
+    </section>
   );
 }
 
@@ -546,20 +589,7 @@ export default function PreviewLogsPage() {
           {checkingV6 ? "Đang kiểm tra phiên V6. Chấm fingerprint có thể mất vài phút." : "Đang tra cứu…"}
         </p>}
         {lookupError && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{lookupError}</p>}
-        {leakResult && <section className="grid gap-2 border-t border-border px-5 py-4" aria-label="Kết quả kiểm tra leak">
-          <p className="font-medium">{leakStatus[leakResult.status] ?? leakResult.status}</p>
-          {leakResult.pageNumber != null && <p className="text-sm text-muted-foreground">
-            {leakResult.bookTitle && `${leakResult.bookTitle} · `}Trang {leakResult.pageNumber}
-          </p>}
-          {leakResult.top1 && <dl className="grid gap-2 text-sm sm:grid-cols-2">
-            <div><dt>{leakResult.status === "insufficient_evidence" ? "Top-1 tham khảo" : "Mã phiên"}</dt>
-              <dd className="font-mono">{leakResult.top1}</dd></div>
-            {leakResult.z && <div><dt>Z-score</dt><dd>{leakResult.z[leakResult.top1]?.toFixed(2) ?? "—"}</dd></div>}
-            {leakResult.scores && <div><dt>Cosine</dt><dd>{leakResult.scores[leakResult.top1]?.toFixed(6) ?? "—"}</dd></div>}
-            {leakResult.topZMargin != null && <div><dt>Z-margin</dt><dd>{leakResult.topZMargin.toFixed(2)}</dd></div>}
-            <div><dt>Thời gian</dt><dd>{(leakResult.elapsedMs / 1000).toFixed(2)} giây</dd></div>
-          </dl>}
-        </section>}
+        {leakResult && <LeakTraceResult result={leakResult} />}
         {match && <section aria-labelledby="trace-result-heading" className="@container grid gap-4 border-t border-border px-4 py-5 wrap-anywhere sm:px-5">
           <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
           <TraceDetails log={match} />

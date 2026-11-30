@@ -11,7 +11,7 @@ import numpy as np
 
 from benchmark_camera_alignment import PageCatalog
 from benchmark_camera_template import luma, read, write
-from benchmark_spread_v6 import calibrate, encode, watermark
+from benchmark_spread_v6 import QUALITY_TARGET, calibrate, encode, watermark
 from spread_v6_test import chroma_preserving, fingerprint, read_json, test_key, worker_alignment
 
 
@@ -25,7 +25,7 @@ def issue(folder, page, session, output, key):
     else:
         context = f"{hashlib.sha256(base[..., :3].tobytes()).hexdigest()}:{page}"
         calibration = watermark(reference.shape, context, "dct", "quality", "calibration", key)
-        amplitude, texture = calibrate(reference, calibration, (56.3, 0.9977), 0)
+        amplitude, texture = calibrate(reference, calibration, QUALITY_TARGET, 0)
         np.save(folder / "texture.npy", texture)
         config = dict(context=context, amplitude=amplitude)
         temporary = config_path.with_suffix(".tmp")
@@ -52,7 +52,7 @@ def trace(root, page, document, source, output, worker, sessions, key):
         info, image = alignment
         mask = image[..., 3] == 255
         if mask[3:-3:4, 3:-3:4].sum() >= 64:
-            result = fingerprint(SimpleNamespace(registry=root, v5_baseline=False), page, config, base, image, key, None)
+            result = fingerprint(SimpleNamespace(registry=root), page, config, base, image, key, None)
         else:
             result = dict(status="insufficient_evidence", reason="visibility")
         result["alignment"] = info

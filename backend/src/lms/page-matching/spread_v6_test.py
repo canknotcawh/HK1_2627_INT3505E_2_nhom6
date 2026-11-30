@@ -1,7 +1,7 @@
 """Standalone test issuance and direct capture detection for Block-DCT V6.
 
 No application routes or production issuance modes are registered. The catalog
-maps page numbers to reference, v5Templates and sessions (12-hex session IDs).
+maps page numbers to reference and sessions (12-hex session IDs).
 Use the compiled V6PreviewQr adapter on the application runtime classpath.
 """
 import argparse
@@ -23,7 +23,7 @@ import numpy as np
 
 from benchmark_camera_alignment import PageCatalog
 from benchmark_camera_template import NULLS, Detector, blocks, luma, read, report, score, write
-from benchmark_spread_v6 import calibrate, encode, models, quality, watermark
+from benchmark_spread_v6 import QUALITY_TARGET, calibrate, encode, models, quality, watermark
 
 
 def read_json(path):
@@ -59,28 +59,21 @@ def issue(args):
         folder.mkdir()
         write(folder / "reference.png", base)
         config = {}
-        target = quality(reference, luma(read(Path(meta["v5Templates"]) / f"{sessions[0]}.png")))
         calibration = watermark(reference.shape, context, "dct", "quality", "calibration", key)
-        amplitude, texture = calibrate(reference, calibration, target, 0)
+        amplitude, texture = calibrate(reference, calibration, QUALITY_TARGET, 0)
         np.save(folder / "texture.npy", texture)
         for session in sessions:
-            previous = read(Path(meta["v5Templates"]) / f"{session}.png")
             mark = watermark(reference.shape, context, "dct", session, key=key)
             body = chroma_preserving(base, reference, encode(reference, mark, amplitude, texture, 0))
             with tempfile.TemporaryDirectory(dir=folder) as temporary:
                 intermediate = Path(temporary) / "body.png"
-                levels = {}
-                for version, image in (("v5", previous), ("v6", body)):
-                    write(intermediate, image)
-                    file = folder / f"{version}-{session}.png"
-                    qr(args.classpath, "mark", intermediate, file, session, page)
-                    levels[version] = quality(reference, luma(read(file)))
-                psnr_delta = levels["v6"][0] - levels["v5"][0]
-                ssim_delta = levels["v6"][1] - levels["v5"][1]
-                config[session] = dict(quality=levels, deltaPsnr=psnr_delta, deltaSsim=ssim_delta,
-                                       qualityMatched=abs(psnr_delta) <= .2 and abs(ssim_delta) <= .001)
+                write(intermediate, body)
+                file = folder / f"v6-{session}.png"
+                qr(args.classpath, "mark", intermediate, file, session, page)
+                psnr, ssim = quality(reference, luma(read(file)))
+                config[session] = dict(psnr=psnr, ssim=ssim)
         registry[page] = dict(context=context, documentId=meta.get("documentId"), sessions=sessions,
-                              amplitude=amplitude, quality=config, v5Templates=str(Path(meta["v5Templates"]).resolve()))
+                              amplitude=amplitude, quality=config)
         print(f"Issued page {page} for {len(sessions)} test sessions", flush=True)
     (args.output / "registry.json").write_text(json.dumps(registry, indent=2), encoding="utf-8")
 
@@ -147,13 +140,10 @@ def fingerprint(args, page, meta, base, aligned, key, truth):
     sessions = meta["sessions"]
     scores = []
     for index, session in enumerate(sessions + [f"null-{i}" for i in range(NULLS)]):
-        if args.v5_baseline:
-            template = luma(read(Path(meta["v5Templates"]) / f"{session}.png"))
-        else:
-            domain = "NULL_V6" if index >= len(sessions) else "candidate"
-            mark = watermark(reference.shape, meta["context"], "dct", session, domain, key)
-            image = chroma_preserving(base, reference, encode(reference, mark, meta["amplitude"], texture, 0))
-            template = luma(image)
+        domain = "NULL_V6" if index >= len(sessions) else "candidate"
+        mark = watermark(reference.shape, meta["context"], "dct", session, domain, key)
+        image = chroma_preserving(base, reference, encode(reference, mark, meta["amplitude"], texture, 0))
+        template = luma(image)
         expected = blocks(transform(template) - baseline)
         scores.append(score([detector.terms(expected)]))
     result = report(sessions, scores, truth)
@@ -162,7 +152,7 @@ def fingerprint(args, page, meta, base, aligned, key, truth):
               and result["z"].get(winner, -np.inf) >= 6 and result["topZMargin"] is not None
               and result["topZMargin"] >= 3)
     return dict(status="above_test_thresholds" if passed else "insufficient_evidence",
-                method="v5-local-spatial" if args.v5_baseline else "v6-local-spatial",
+                method="v6-local-spatial",
                 durationMs=(perf_counter()-start)*1000, **result)
 
 
@@ -219,8 +209,6 @@ def main():
     tracing.add_argument("classpath")
     tracing.add_argument("--worker-url")
     tracing.add_argument("--fingerprint-only", action="store_true")
-    tracing.add_argument("--v5-baseline", action="store_true",
-                         help="Use cached V5 candidate and null templates with the same spatial detector")
     tracing.set_defaults(handler=run_trace)
     args = parser.parse_args()
     cv2.setNumThreads(1)

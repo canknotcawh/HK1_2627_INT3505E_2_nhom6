@@ -16,9 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.soa.gr6.lms.service.PageMatchingService;
-import com.soa.gr6.lms.dto.PreviewTraceResponse;
 import com.soa.gr6.lms.service.imple.PreviewQrDecoder;
-import com.soa.gr6.lms.service.imple.SpreadSpectrumDecoder;
 
 @RestController
 @RequestMapping("/api/v1/admin/page-matching")
@@ -27,12 +25,10 @@ public class AdminPageMatchingController {
     private static final int MAX_ALIGNED_BYTES = 25 * 1024 * 1024;
     private final PageMatchingService matching;
     private final PreviewQrDecoder qr;
-    private final SpreadSpectrumDecoder decoder;
 
-    public AdminPageMatchingController(PageMatchingService matching, PreviewQrDecoder qr, SpreadSpectrumDecoder decoder) {
+    public AdminPageMatchingController(PageMatchingService matching, PreviewQrDecoder qr) {
         this.matching = matching;
         this.qr = qr;
-        this.decoder = decoder;
     }
 
     @PostMapping(value = "/identify", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
@@ -66,12 +62,6 @@ public class AdminPageMatchingController {
         requirePage(documentId, pageNumber);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
                 .body(matching.preprocess(method, documentId, pageNumber, readImage(stream, MAX_ALIGNED_BYTES)));
-    }
-
-    @PostMapping(value = "/analyze", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
-    public ResponseEntity<PreviewTraceResponse> analyze(@RequestHeader("Content-Type") MediaType type,
-                                                        InputStream stream) throws IOException {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(decoder.analyze(type, stream));
     }
 
     @PostMapping(value = "/decode-qr", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})

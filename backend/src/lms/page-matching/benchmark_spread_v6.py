@@ -1,24 +1,18 @@
-"""Offline V6 encoder prototypes and labeled V5 capture replay.
-
-Use the camera-quality manifest and matching V5 template caches. Full-size masks
-and exact V5 templates are retained. V6 replay is a model-based experiment.
-"""
-import argparse
+"""Block DCT and camera modeling helpers for V6."""
 import hashlib
 import hmac
 import json
-from pathlib import Path
 from time import perf_counter
 
 import cv2
 import numpy as np
 
 from benchmark_camera_local import camera, fit_geometry, fit_regions, maps
-from benchmark_camera_template import NULLS, Detector, apply_camera, blocks, dwt, fit_camera, luma, read, report, score, supports
+from benchmark_camera_template import apply_camera, fit_camera
 
 SIZE = 32
 BANDS = ((1, 2), (2, 1), (3, 2), (2, 3), (3, 3), (1, 4), (4, 1), (4, 3))
-ENCODERS = ("v5", "swt", "swt-repeat", "dct", "dct-repeat", "dct-repeat-pilot")
+QUALITY_TARGET = (56.3, 0.9977)
 # Reproducible experiment key, isolated from all issuance keys.
 REPLAY_KEY = b"v6-offline-replay-benchmark-only"
 
@@ -174,129 +168,3 @@ def models(reference, observed, mask):
     blur, light = fit_regions(reference, observed, mask, model, coords)
     local_camera = lambda image: camera(image, model, coords, blur, light)
     return dict(global_=(global_camera, global_ms), local=(local_camera, (perf_counter()-start)*1000))
-
-
-def band_transfer(reference, observed, encoded, mask):
-    residual = dwt(blocks(observed - reference))
-    expected = dwt(blocks(encoded - reference))
-    row = {}
-    for name, x, y, support in zip(("L1-X", "L1-Y", "L1-XY", "L2-X", "L2-Y", "L2-XY"),
-                                   residual, expected, supports(blocks(mask))):
-        actual = x[support]
-        template = y[support]
-        power = float(np.dot(template, template))
-        act = float(np.dot(actual, actual))
-        cross = float(np.dot(actual, template))
-        row[name] = dict(cosine=cross/max(np.sqrt(power*act), 1e-12),
-                         signedGain=cross/max(power, 1e-12), residualToTemplateEnergy=act/max(power, 1e-12))
-    return row
-
-
-def load_case(entry):
-    folder = Path(entry["cache"]) / str(entry["page"])
-    suspect = read(folder / "cases" / entry["case"] / "raw-suspect.png")
-    sessions = (folder / "sessions.txt").read_text().splitlines()
-    path = folder / "templates"
-    return (luma(read(folder / "reference.png")), luma(suspect), suspect[..., 3] == 255, sessions, path)
-
-
-def compare(entry, out, variants):
-    reference, observed, mask, sessions, folder = load_case(entry)
-    truth, page = entry["truth"], str(entry["page"])
-    v5 = luma(read(folder / f"{truth}.png"))
-    case_models = models(reference, observed, mask)
-    local = case_models["local"][0]
-    # Capture background includes alignment/moire/sensor mismatch. Subtract the modeled V5
-    # component so every encoder, including V5, is replayed against the same residual.
-    clean = observed - (local(v5) - local(reference))
-    # Replay uses a fixed, deliberately mismatched post-camera subpixel offset.
-    channel = lambda image: translation(local(image), .31, -.22)
-    channel_reference = channel(reference)
-    target = quality(reference, v5)
-    for variant in variants:
-        with_pilot = variant.endswith("-pilot")
-        pilot_signal = .5 * pilot(reference.shape, page) if with_pilot else 0.
-        start = perf_counter()
-        if variant == "v5":
-            amplitude, texture = 0., None
-            true_image = v5
-        else:
-            mark = watermark(reference.shape, page, variant, "quality", "calibration")
-            amplitude, texture = calibrate(reference, mark, target, pilot_signal)
-            true_image = encode(reference, watermark(reference.shape, page, variant, truth),
-                                amplitude, texture, pilot_signal)
-        prep_ms = (perf_counter() - start) * 1000
-        measured_quality = quality(reference, true_image)
-        valid_quality = abs(measured_quality[0] - target[0]) <= .2 and abs(measured_quality[1] - target[1]) <= .001
-        actual = np.clip(clean + channel(true_image) - channel_reference, 0, 255)
-        unmarked = encode(reference, np.zeros_like(reference), amplitude, 1, pilot_signal) if with_pilot else reference
-        negative = np.clip(clean + channel(unmarked) - channel_reference, 0, 255)
-        modes = {}
-        for name, (transform, fit_ms) in case_models.items():
-            start = perf_counter()
-            options = [("content", transform, None)]
-            if with_pilot:
-                # Positive and negative use identical estimation logic and no candidate scores.
-                pos, pilot_pos = adjust_detector(transform, actual - transform(reference),
-                                                 mask, reference, pilot_signal, amplitude)
-                neg, pilot_neg = adjust_detector(transform, negative - transform(reference),
-                                                 mask, reference, pilot_signal, amplitude)
-                options.append(("pilot", (pos, neg), (pilot_pos, pilot_neg)))
-            for mode, correction, pilot_info in options:
-                pos, neg = correction if mode == "pilot" else (correction, correction)
-                base_pos, base_neg = pos(unmarked), neg(unmarked)
-                prepared = [Detector(blocks(np.where(mask, field - base, 0)), blocks(mask))
-                            for field, base in ((actual, base_pos), (negative, base_neg))]
-                modes[(name.rstrip("_"), mode)] = [
-                    pos, neg, base_pos, base_neg, prepared, [], [], fit_ms + (perf_counter()-start)*1000,
-                    pilot_info]
-        for index, key in enumerate(sessions + [f"null-{i}" for i in range(NULLS)]):
-            start = perf_counter()
-            if variant == "v5":
-                encoded = luma(read(folder / f"{key}.png"))
-            else:
-                domain = "NULL_V6" if index >= len(sessions) else "candidate"
-                mark = watermark(reference.shape, page, variant, key, domain)
-                encoded = encode(reference, mark, amplitude, texture, pilot_signal)
-            encode_ms = (perf_counter()-start)*1000
-            for item in modes.values():
-                start = perf_counter()
-                pos, neg, base_pos, base_neg, detectors, positive, negatives, *_ = item
-                expected = blocks(pos(encoded)-base_pos)
-                positive.append(score([detectors[0].terms(expected)]))
-                projected = expected if neg is pos else blocks(neg(encoded)-base_neg)
-                item[7] += encode_ms + (perf_counter()-start)*1000
-                negatives.append(score([detectors[1].terms(projected)]))
-        for (detector, sync), (_, _, _, _, _, pos, neg, ms, pilot_info) in modes.items():
-            positive = report(sessions, pos, truth)
-            negative_report = report(sessions, neg, None)
-            row = dict(**entry, encoder=variant, detector=detector, sync=sync, durationMs=ms, setupMs=prep_ms,
-                       psnr=measured_quality[0], ssim=measured_quality[1], v5Psnr=target[0], v5Ssim=target[1],
-                       qualityMatched=valid_quality, pilotInfo=pilot_info,
-                       positive={k: v for k, v in positive.items() if k != "truth"}, negative=negative_report)
-            print(json.dumps(row, allow_nan=False), file=out, flush=True)
-        print(f"Completed replay {entry['case']} p{page} {variant}", flush=True)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest", type=Path)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--bands-only", action="store_true")
-    parser.add_argument("--encoders", nargs="+", choices=ENCODERS, default=ENCODERS)
-    args = parser.parse_args()
-    cases = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
-    cv2.setNumThreads(1)
-    with args.output.open("x", encoding="utf8") as out:
-        for entry in cases:
-            if args.bands_only:
-                reference, observed, mask, _, folder = load_case(entry)
-                encoded = luma(read(folder / f"{entry['truth']}.png"))
-                print(json.dumps(dict(**entry, bands=band_transfer(reference, observed, encoded, mask)),
-                                 allow_nan=False), file=out, flush=True)
-            else:
-                compare(entry, out, args.encoders)
-
-
-if __name__ == "__main__":
-    main()

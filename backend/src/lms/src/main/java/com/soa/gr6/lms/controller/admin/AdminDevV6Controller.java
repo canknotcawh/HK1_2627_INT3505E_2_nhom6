@@ -1,7 +1,7 @@
 package com.soa.gr6.lms.controller.admin;
 
-import com.soa.gr6.lms.dto.AnalysisJobResponse.PageOption;
-import com.soa.gr6.lms.dto.AnalysisJobResponse.Selection;
+import com.soa.gr6.lms.dto.PreviewPageSelection.PageOption;
+import com.soa.gr6.lms.dto.PreviewPageSelection.Selection;
 import com.soa.gr6.lms.service.imple.DevV6PreviewService;
 import com.soa.gr6.lms.service.imple.DevV6PreviewService.Preview;
 import org.springframework.context.annotation.Profile;
