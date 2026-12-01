@@ -8,8 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import com.soa.gr6.lms.service.identity.EmailVerificationDeliveryException;
 
@@ -61,6 +63,21 @@ public class GlobalExceptionHandler {
         for (FieldError error : e.getBindingResult().getFieldErrors()) {
             fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
+        return validationFailed(fieldErrors);
+    }
+
+    /** Tham số query sai kiểu/enum: giữ cùng hợp đồng ApiError thay vì body mặc định của Spring. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return validationFailed(Map.of(e.getName(), "invalid value"));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException e) {
+        return validationFailed(Map.of(e.getParameterName(), "is required"));
+    }
+
+    private static ResponseEntity<ApiError> validationFailed(Map<String, String> fieldErrors) {
         ErrorCode code = ErrorCode.VALIDATION_FAILED;
         return ResponseEntity.status(code.getStatus()).body(ApiError.of(code, fieldErrors));
     }
