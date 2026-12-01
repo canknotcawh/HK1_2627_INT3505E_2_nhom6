@@ -7854,9 +7854,9 @@
   {
    "method": "post",
    "path": "/api/v1/public/auth/password-reset/confirm",
-   "status": 401,
-   "code": "UNAUTHORIZED",
-   "note": "Token đặt lại sai",
+   "status": 400,
+   "code": "EMAIL_VERIFICATION_INVALID",
+   "note": "Token đặt lại sai hoặc đã dùng",
    "request": {
     "url": "/api/v1/public/auth/password-reset/confirm",
     "auth": "không gửi token",
@@ -7868,10 +7868,33 @@
     }
    },
    "response": {
+    "status": 400,
+    "code": "EMAIL_VERIFICATION_INVALID",
+    "message": "verification code or link is invalid or expired",
+    "timestamp": "2026-12-01T06:38:44.842300962Z"
+   }
+  },
+  {
+   "method": "post",
+   "path": "/api/v1/public/auth/password-reset/confirm",
+   "status": 401,
+   "code": "UNAUTHORIZED",
+   "note": "Gửi kèm Bearer token không hợp lệ",
+   "request": {
+    "url": "/api/v1/public/auth/password-reset/confirm",
+    "auth": "token không hợp lệ",
+    "contentType": "application/json",
+    "range": null,
+    "body": {
+     "token": "<token trong email>",
+     "newPassword": "<mật khẩu mới>"
+    }
+   },
+   "response": {
     "status": 401,
     "code": "UNAUTHORIZED",
     "message": "not authenticated or invalid token",
-    "timestamp": "2026-11-30T10:06:22.945562544Z"
+    "timestamp": "2026-12-01T06:38:44.869481106Z"
    }
   },
   {

@@ -71,7 +71,7 @@ paths:
       - Xác thực công khai
       summary: Đăng ký tài khoản bằng email (gửi OTP xác thực)
       description: 'Trả `200` kèm thông báo; tài khoản phải xác thực email trước khi đăng nhập. Nếu gửi mail lỗi (`503`),
-        tài khoản vẫn đã được tạo: dùng endpoint resend.'
+        đăng ký được rollback nên có thể đăng ký lại bằng cùng email.'
       operationId: register
       security: []
       requestBody:
@@ -623,7 +623,8 @@ paths:
       tags:
       - Xác thực công khai
       summary: Đặt lại mật khẩu bằng token trong email
-      description: Token có hạn 30 phút, dùng một lần; token sai/hết hạn trả `401`. Thành công thì mọi phiên bị đăng xuất.
+      description: Token có hạn 30 phút, dùng một lần; token sai/hết hạn trả `400` với mã `EMAIL_VERIFICATION_INVALID`.
+        Thành công thì mọi phiên bị đăng xuất.
       operationId: confirmPasswordReset
       security: []
       requestBody:
@@ -632,19 +633,19 @@ paths:
             schema:
               $ref: '#/components/schemas/PasswordResetConfirmRequest'
             examples:
-              thanh_cong:
-                summary: ✅ 200 — Token lấy từ email
-                value:
-                  token: <token trong email>
-                  newPassword: <mật khẩu mới>
-              loi_400_VALIDATION_FAILED:
-                summary: ❌ 400 — Thiếu trường bắt buộc
-                value: {}
-              loi_401_UNAUTHORIZED:
-                summary: ❌ 401 — Token đặt lại sai
-                value:
-                  token: <token trong email>
-                  newPassword: <mật khẩu mới>
+                thanh_cong:
+                  summary: ✅ 200 — Token lấy từ email
+                  value:
+                    token: <token trong email>
+                    newPassword: <mật khẩu mới>
+                loi_400_VALIDATION_FAILED:
+                  summary: ❌ 400 — Thiếu trường bắt buộc
+                  value: {}
+                loi_400_EMAIL_VERIFICATION_INVALID:
+                  summary: ❌ 400 — Token đặt lại sai hoặc đã dùng
+                  value:
+                    token: <token trong email>
+                    newPassword: <mật khẩu mới>
         required: true
       responses:
         '200':
@@ -660,12 +661,20 @@ paths:
                   value:
                     message: Password has been reset. Please sign in again.
         '400':
-          description: 'Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.'
+          description: 'Yêu cầu không hợp lệ. Mã: `EMAIL_VERIFICATION_INVALID`, `VALIDATION_FAILED`.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
               examples:
+                EMAIL_VERIFICATION_INVALID:
+                  summary: ❌ EMAIL_VERIFICATION_INVALID — Token đặt lại sai hoặc đã dùng
+                  description: 'Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · token rác → HTTP 400'
+                  value:
+                    status: 400
+                    code: EMAIL_VERIFICATION_INVALID
+                    message: verification code or link is invalid or expired
+                    timestamp: '2026-12-01T06:38:44.842300962Z'
                 VALIDATION_FAILED:
                   summary: ❌ VALIDATION_FAILED — Thiếu trường bắt buộc
                   description: 'Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 400'
@@ -685,13 +694,13 @@ paths:
                 $ref: '#/components/schemas/ApiError'
               examples:
                 UNAUTHORIZED:
-                  summary: ❌ UNAUTHORIZED — Token đặt lại sai
-                  description: 'Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 401'
+                  summary: ❌ UNAUTHORIZED — Gửi kèm Bearer token không hợp lệ
+                  description: 'Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · token không hợp lệ → HTTP 401'
                   value:
                     status: 401
                     code: UNAUTHORIZED
                     message: not authenticated or invalid token
-                    timestamp: '2026-11-30T10:06:22.945562544Z'
+                    timestamp: '2026-12-01T06:38:44.869481106Z'
   /api/v1/public/auth/email-verification/confirm:
     post:
       tags:

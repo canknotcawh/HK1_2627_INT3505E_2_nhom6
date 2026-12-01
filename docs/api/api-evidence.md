@@ -85,7 +85,8 @@ Yêu cầu gửi email đặt lại mật khẩu
 |---|---|---|---|---|---|
 | 200 | — | Token lấy từ email | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"message": "Password has been reset. Please sign in again."}` |
 | 400 | VALIDATION_FAILED | Thiếu trường bắt buộc | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-11-30T10:06:24.999155769Z", "fieldErrors": {"token"…` |
-| 401 | UNAUTHORIZED | Token đặt lại sai | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-11-30T10:06:22.945562544Z"}` |
+| 400 | EMAIL_VERIFICATION_INVALID | Token đặt lại sai hoặc đã dùng | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"status": 400, "code": "EMAIL_VERIFICATION_INVALID", "message": "verification code or link is invalid or expired", "timestamp": "2026-12-01T06:38:44.842300962Z"}` |
+| 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `POST /api/v1/public/auth/password-reset/confirm` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-01T06:38:44.869481106Z"}` |
 
 ### POST `/api/v1/public/auth/email-verification/confirm`
 
