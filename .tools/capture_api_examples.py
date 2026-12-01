@@ -326,7 +326,7 @@ call("post", f"{AU}/refresh", 401, "Refresh token sai", body={"refreshToken": "t
 call("post", f"{AU}/logout", 204, "Đăng xuất", body={"refreshToken": rotated["refreshToken"]})
 call("post", f"{AU}/password-reset/request", 200, "Email đã đăng ký", body={"email": address("second")})
 reset = re.search(r"token=([\w.~-]+)", mail_text(address("second"), "reset-password")).group(1)
-call("post", f"{AU}/password-reset/confirm", 401, "Token đặt lại sai",
+call("post", f"{AU}/password-reset/confirm", 400, "Token đặt lại sai hoặc đã dùng",
      body={"token": "token-sai-hoan-toan", "newPassword": PASSWORD})
 call("post", f"{AU}/password-reset/confirm", 200, "Token lấy từ email",
      body={"token": reset, "newPassword": PASSWORD + "3"})

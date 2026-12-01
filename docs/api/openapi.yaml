@@ -71,7 +71,7 @@ paths:
       - Xác thực công khai
       summary: Đăng ký tài khoản bằng email (gửi OTP xác thực)
       description: 'Trả `200` kèm thông báo; tài khoản phải xác thực email trước khi đăng nhập. Nếu gửi mail lỗi (`503`),
-        đăng ký được rollback nên có thể đăng ký lại bằng cùng email.'
+        đăng ký không được lưu nên có thể đăng ký lại bằng cùng email.'
       operationId: register
       security: []
       requestBody:
@@ -623,8 +623,7 @@ paths:
       tags:
       - Xác thực công khai
       summary: Đặt lại mật khẩu bằng token trong email
-      description: Token có hạn 30 phút, dùng một lần; token sai/hết hạn trả `400` với mã `EMAIL_VERIFICATION_INVALID`.
-        Thành công thì mọi phiên bị đăng xuất.
+      description: Token có hạn 30 phút, dùng một lần; token sai/hết hạn trả `400` với mã `EMAIL_VERIFICATION_INVALID`. Thành công thì mọi phiên bị đăng xuất.
       operationId: confirmPasswordReset
       security: []
       requestBody:
@@ -669,7 +668,7 @@ paths:
               examples:
                 EMAIL_VERIFICATION_INVALID:
                   summary: ❌ EMAIL_VERIFICATION_INVALID — Token đặt lại sai hoặc đã dùng
-                  description: 'Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · token rác → HTTP 400'
+                  description: 'Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 400'
                   value:
                     status: 400
                     code: EMAIL_VERIFICATION_INVALID

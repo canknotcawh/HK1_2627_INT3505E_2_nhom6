@@ -3,7 +3,7 @@
 Thu lúc 2026-11-30T10:06:25Z từ backend chạy với database tạm. File này được sinh tự động bởi `.tools/enrich_openapi.py`, không sửa tay.
 
 - Số API: **75**; có ca thành công đã gọi thật: **74**.
-- Số ca (HTTP status + mã lỗi): **436**; đã gọi thật: **430**; chưa tái hiện được: **6**.
+- Số ca (HTTP status + mã lỗi): **437**; đã gọi thật: **431**; chưa tái hiện được: **6**.
 - Token và mật khẩu đã được che; danh sách rút còn 2 phần tử. Phản hồi đầy đủ nằm trong `examples.json` và Swagger UI.
 
 ## Xác thực công khai

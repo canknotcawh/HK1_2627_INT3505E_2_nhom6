@@ -92,7 +92,7 @@
           "Xác thực công khai"
         ],
         "summary": "Đăng ký tài khoản bằng email (gửi OTP xác thực)",
-        "description": "Trả `200` kèm thông báo; tài khoản phải xác thực email trước khi đăng nhập. Nếu gửi mail lỗi (`503`), đăng ký được rollback nên có thể đăng ký lại bằng cùng email.",
+        "description": "Trả `200` kèm thông báo; tài khoản phải xác thực email trước khi đăng nhập. Nếu gửi mail lỗi (`503`), đăng ký không được lưu nên có thể đăng ký lại bằng cùng email.",
         "operationId": "register",
         "security": [],
         "requestBody": {
@@ -962,7 +962,7 @@
                 "examples": {
                   "EMAIL_VERIFICATION_INVALID": {
                     "summary": "❌ EMAIL_VERIFICATION_INVALID — Token đặt lại sai hoặc đã dùng",
-                    "description": "Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · token rác → HTTP 400",
+                    "description": "Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 400",
                     "value": {
                       "status": 400,
                       "code": "EMAIL_VERIFICATION_INVALID",
