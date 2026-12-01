@@ -23,11 +23,13 @@ type ReadingPurpose = "READ" | "PREVIEW";
 /** Hành vi của người đọc trên bản PDF, ghi nhận cho trang admin canary. */
 export type ReadingEventType = "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS";
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || `${window.location.protocol}//localhost:8080`).replace(/\/$/, "");
-
-/** URL tuyệt đối tới endpoint stream canary (link backend trả về là đường dẫn tương đối). */
+/**
+ * URL tuyệt đối tới endpoint stream canary (link backend trả về là đường dẫn tương đối).
+ * Dùng chung origin đã phân giải của apiClient: mở web từ điện thoại trong LAN thì API ở
+ * http://<ip-máy-chạy-backend>:8080, không phải localhost của chính điện thoại.
+ */
 export function readerFileUrl(url: string) {
-  return url.startsWith("http") ? url : `${apiBaseUrl}${url}`;
+  return url.startsWith("http") ? url : `${apiClient.defaults.baseURL ?? ""}${url}`;
 }
 
 /**
