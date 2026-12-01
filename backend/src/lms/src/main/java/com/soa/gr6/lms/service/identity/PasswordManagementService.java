@@ -74,11 +74,13 @@ public class PasswordManagementService {
 
     @Transactional
     public void confirmReset(String rawToken, String newPassword) {
+        // Cùng hợp đồng với email-verification/confirm: token một lần không hợp lệ là 400
+        // EMAIL_VERIFICATION_INVALID, không phải 401 UNAUTHORIZED (lỗi xác thực request).
         PasswordResetToken token = resetTokenRepository.findByHashForUpdate(hash(rawToken))
-                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+                .orElseThrow(() -> new ApiException(ErrorCode.EMAIL_VERIFICATION_INVALID));
         Instant now = Instant.now();
         if (!token.isUsableAt(now) || !token.getUser().hasPassword() || !token.getUser().isActive()) {
-            throw new ApiException(ErrorCode.UNAUTHORIZED);
+            throw new ApiException(ErrorCode.EMAIL_VERIFICATION_INVALID);
         }
         token.consume(now);
         token.getUser().changePasswordHash(passwordEncoder.encode(newPassword));

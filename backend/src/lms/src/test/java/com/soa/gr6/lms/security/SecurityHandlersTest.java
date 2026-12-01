@@ -50,11 +50,26 @@ class SecurityHandlersTest {
 
     @Test
     void corsAllowsPatchForAdminBookEndpoint() {
-        var source = new SecurityConfig().corsConfigurationSource(java.util.List.of("http://localhost:5173"));
+        var source = new SecurityConfig().corsConfigurationSource(
+                java.util.List.of("http://localhost:5173"),
+                java.util.List.of("http://10.*:[*]", "http://192.168.*:[*]"));
         var req = new MockHttpServletRequest("OPTIONS", "/api/v1/admin/books/1/copies");
         var config = ((org.springframework.web.cors.UrlBasedCorsConfigurationSource) source).getCorsConfiguration(req);
         assertThat(config).isNotNull();
         assertThat(config.getAllowedMethods()).contains("PATCH");
         assertThat(config.getAllowedOrigins()).containsExactly("http://localhost:5173");
+    }
+
+    @Test
+    void corsAllowsReaderOriginFromAnotherDeviceOnTheLan() {
+        var source = new SecurityConfig().corsConfigurationSource(
+                java.util.List.of("http://localhost:5173"),
+                java.util.List.of("http://localhost:[*]", "http://10.*:[*]", "http://192.168.*:[*]"));
+        var req = new MockHttpServletRequest("GET", "/api/v1/reader/files/cnr_x");
+        var config = ((org.springframework.web.cors.UrlBasedCorsConfigurationSource) source).getCorsConfiguration(req);
+        assertThat(config).isNotNull();
+        assertThat(config.checkOrigin("http://10.11.116.193:5173")).isEqualTo("http://10.11.116.193:5173");
+        assertThat(config.checkOrigin("http://192.168.1.20:5175")).isEqualTo("http://192.168.1.20:5175");
+        assertThat(config.checkOrigin("http://evil.example:5173")).isNull();
     }
 }

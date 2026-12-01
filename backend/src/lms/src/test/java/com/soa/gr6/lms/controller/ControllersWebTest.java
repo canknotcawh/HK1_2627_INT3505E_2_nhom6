@@ -466,6 +466,18 @@ class ControllersWebTest {
     }
 
     @Test
+    void invalidQueryParameterReturnsApiError() throws Exception {
+        mvc.perform(get("/api/v1/admin/loans").param("status", "BOGUS"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.status").value("invalid value"));
+        mvc.perform(get("/api/v1/admin/users").param("role", "BOGUS"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.role").value("invalid value"));
+    }
+
+    @Test
     void passwordResetConfirmValidatesNewPasswordLength() throws Exception {
         mvc.perform(post("/api/v1/public/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"some-token\",\"newPassword\":\"short\"}"))

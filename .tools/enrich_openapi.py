@@ -127,7 +127,7 @@ USER_404 = ["USER_NOT_FOUND"]
 OPERATIONS = {
     ("post", f"{AUTH}/register"): (0, "Đăng ký tài khoản bằng email (gửi OTP xác thực)",
         ["EMAIL_ALREADY_REGISTERED", "EMAIL_VERIFICATION_DELIVERY_FAILED"],
-        "Trả `200` kèm thông báo; tài khoản phải xác thực email trước khi đăng nhập. Nếu gửi mail lỗi (`503`), tài khoản vẫn đã được tạo: dùng endpoint resend."),
+        "Trả `200` kèm thông báo; tài khoản phải xác thực email trước khi đăng nhập. Nếu gửi mail lỗi (`503`), đăng ký không được lưu nên có thể đăng ký lại bằng cùng email."),
     ("post", f"{AUTH}/login"): (0, "Đăng nhập bằng email và mật khẩu",
         ["UNAUTHORIZED", "EMAIL_NOT_VERIFIED", "ACCOUNT_DISABLED", "GOOGLE_ACCOUNT_ONLY"], None),
     ("post", f"{AUTH}/google"): (0, "Đăng nhập bằng Google ID token",
@@ -138,8 +138,8 @@ OPERATIONS = {
     ("post", f"{AUTH}/logout"): (0, "Thu hồi refresh token (đăng xuất)", [], None),
     ("post", f"{AUTH}/password-reset/request"): (0, "Yêu cầu gửi email đặt lại mật khẩu", [],
         "Phản hồi giống nhau dù email có tồn tại hay không."),
-    ("post", f"{AUTH}/password-reset/confirm"): (0, "Đặt lại mật khẩu bằng token trong email", ["UNAUTHORIZED"],
-        "Token có hạn 30 phút, dùng một lần; token sai/hết hạn trả `401`. Thành công thì mọi phiên bị đăng xuất."),
+    ("post", f"{AUTH}/password-reset/confirm"): (0, "Đặt lại mật khẩu bằng token trong email", ["EMAIL_VERIFICATION_INVALID"],
+        "Token có hạn 30 phút, dùng một lần; token sai/hết hạn trả `400` với mã `EMAIL_VERIFICATION_INVALID`. Thành công thì mọi phiên bị đăng xuất."),
     ("post", f"{AUTH}/email-verification/confirm"): (0, "Xác thực email bằng mã OTP hoặc token",
         ["EMAIL_VERIFICATION_INVALID"], "Gửi **hoặc** `email` + `code`, **hoặc** chỉ `token`."),
     ("post", f"{AUTH}/email-verification/resend"): (0, "Gửi lại email xác thực", [],
@@ -199,7 +199,7 @@ OPERATIONS = {
         ["ISBN13_ALREADY_EXISTS", "ISBN13_INVALID", "PUBLISHED_YEAR_INVALID"],
         "Số bản còn ban đầu bằng `totalCopies`. Thể loại chưa có sẽ được tạo."),
     ("put", f"{ADM}/books/{{bookId}}"): (9, "Cập nhật thông tin sách",
-        ["BOOK_NOT_FOUND", "ISBN13_INVALID", "PUBLISHED_YEAR_INVALID"],
+        ["BOOK_NOT_FOUND", "ISBN13_ALREADY_EXISTS", "ISBN13_INVALID", "PUBLISHED_YEAR_INVALID"],
         "Không đổi số bản (dùng `/copies`). Bỏ trống `categories` thì giữ nguyên thể loại."),
     ("patch", f"{ADM}/books/{{bookId}}/copies"): (9, "Điều chỉnh số bản và số bản còn",
         ["BOOK_NOT_FOUND", "INVALID_COPY_COUNTS"], None),
@@ -273,10 +273,8 @@ OPERATIONS = {
 }
 
 # Hành vi sai đã quan sát được: tài liệu ghi đúng thực tế cho tới khi backend được sửa.
-KNOWN_DEFECTS = {
-    ("put", f"{ADM}/books/{{bookId}}"): {
-        "500": "Lỗi đã biết: đổi sang ISBN-13 của sách khác trả `500` thay vì `409 ISBN13_ALREADY_EXISTS`."},
-}
+# Hiện không còn: PUT sách đổi sang ISBN-13 của sách khác đã trả `409 ISBN13_ALREADY_EXISTS`.
+KNOWN_DEFECTS = {}
 # Ca thành công không tự động gọi được (cần Google ID token thật).
 ILLUSTRATIVE_SUCCESS = {
     ("post", f"{AUTH}/google"): {
