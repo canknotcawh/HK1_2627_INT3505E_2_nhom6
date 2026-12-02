@@ -1,12 +1,5 @@
 # Báo cáo QA tổng hợp — LMS (kiểm thử lại toàn bộ API)
 
-- **Repo:** `HK1_2627_INT3505E_2_nhom6` — commit `8590be9` (+ thay đổi QA chưa commit)
-- **Ngày chạy:** 01/12/2026
-- **Phạm vi:** 75 operation / 68 path / 18 controller, gọi qua HTTP trên server thật
-  (Tomcat 8080 + PostgreSQL + SMTP giả), có ghi dữ liệu thật vào DB.
-- **Bộ kiểm thử:** [`docs/qa/tools/api_qa.sh`](tools/api_qa.sh) (+ `qa_helpers.py`, `fake_smtp.py`).
-- **Bằng chứng chi tiết:** [API_TEST_RUN_LOG_2026-12-01.md](API_TEST_RUN_LOG_2026-12-01.md).
-
 ## 1. Kết luận
 
 | Chỉ số | Kết quả |
