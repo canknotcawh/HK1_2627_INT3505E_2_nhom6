@@ -75,7 +75,11 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
     };
     requestExternalPreviewLink(bookId)
       .then((issued) => {
-        if (!active) return;
+        if (!active) {
+          // Hộp thoại đã đóng (hoặc effect chạy đôi) trước khi server trả lời: báo đóng để token này không bị tính là còn mở.
+          sendReadingCloseBeacon(issued.url);
+          return;
+        }
         link = issued;
         setCanary(issued);
         setSecondsLeft(secondsUntil(issued.expiresAt));
