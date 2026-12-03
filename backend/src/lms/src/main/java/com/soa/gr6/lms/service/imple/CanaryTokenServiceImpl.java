@@ -248,24 +248,48 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     private static final Duration EXTERNAL_PREVIEW_WINDOW = Duration.ofHours(24);
 
     /**
-     * Mỗi token đọc thử tính từ lúc cấp tới sự kiện CLOSE đầu tiên (hoặc tới bây giờ nếu chưa đóng),
-     * không vượt quá hạn mức của chính token đó.
+     * Các token xin liên tiếp trong khoảng này thuộc cùng một lần mở: trình duyệt có thể xin hai lần (hiệu ứng
+     * chạy đôi khi dựng giao diện, mạng chập chờn) nhưng chỉ một bản thực sự được xem và báo CLOSE.
+     */
+    private static final Duration SAME_OPEN_WINDOW = Duration.ofSeconds(10);
+
+    /**
+     * Thời gian đã dùng = tổng các lần mở. Mỗi lần mở tính từ lúc cấp tới sự kiện CLOSE (hoặc tới bây giờ nếu
+     * chưa đóng), không vượt quá hạn của token; token trùng lần mở không bị tính thêm.
      */
     private long externalPreviewUsedSeconds(UUID userId, UUID bookId, Instant now) {
-        long used = 0;
         var tokens = tokenRepository.findByUserIdAndBookIdAndPurposeAndIssuedAtAfter(
-                userId, bookId, CanaryPurpose.PREVIEW, now.minus(EXTERNAL_PREVIEW_WINDOW));
-        for (CanaryToken token : tokens) {
-            if (token.getFile() != null) {
-                continue;
+                userId, bookId, CanaryPurpose.PREVIEW, now.minus(EXTERNAL_PREVIEW_WINDOW)).stream()
+                .filter(token -> token.getFile() == null)
+                .sorted(java.util.Comparator.comparing(CanaryToken::getIssuedAt))
+                .toList();
+        long used = 0;
+        int index = 0;
+        while (index < tokens.size()) {
+            Instant start = tokens.get(index).getIssuedAt();
+            Instant lastIssued = start;
+            Instant closedAt = null;
+            Instant expiry = tokens.get(index).getExpiresAt();
+            while (index < tokens.size()
+                    && Duration.between(lastIssued, tokens.get(index).getIssuedAt()).compareTo(SAME_OPEN_WINDOW) <= 0) {
+                CanaryToken token = tokens.get(index);
+                lastIssued = token.getIssuedAt();
+                if (token.getExpiresAt().isAfter(expiry)) {
+                    expiry = token.getExpiresAt();
+                }
+                Instant closed = readingEventRepository
+                        .findFirstByTokenIdAndEventOrderByOccurredAtAsc(token.getId(), CanaryReadingEventType.CLOSE)
+                        .map(event -> event.getOccurredAt()).orElse(null);
+                if (closed != null && (closedAt == null || closed.isAfter(closedAt))) {
+                    closedAt = closed;
+                }
+                index++;
             }
-            Instant end = readingEventRepository
-                    .findFirstByTokenIdAndEventOrderByOccurredAtAsc(token.getId(), CanaryReadingEventType.CLOSE)
-                    .map(event -> event.getOccurredAt()).orElse(now);
-            if (end.isAfter(token.getExpiresAt())) {
-                end = token.getExpiresAt();
+            Instant end = closedAt != null ? closedAt : now;
+            if (end.isAfter(expiry)) {
+                end = expiry;
             }
-            used += Math.max(0, Duration.between(token.getIssuedAt(), end).toSeconds());
+            used += Math.max(0, Duration.between(start, end).toSeconds());
         }
         return used;
     }
