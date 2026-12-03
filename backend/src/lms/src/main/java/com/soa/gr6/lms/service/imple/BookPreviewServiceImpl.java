@@ -442,6 +442,14 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         var qrRegions = new ArrayList<>(qr.regions());
         var qrTokens = new TreeSet<String>();
         qr.marks().forEach(mark -> qrTokens.add(mark.fingerprint()));
+        if (qrTokens.isEmpty()) {
+            // Ảnh chụp từ bản đọc có nền không thuần trắng (khung viewer, vùng ngoài trang): thử lại với
+            // ngưỡng sắc độ theo từng nền sáng phổ biến trong ảnh.
+            for (var region : BookPreviewQrMarks.scanWithChromaCompensation(suspect)) {
+                qrTokens.add(region.fingerprint());
+                if (!qrRegions.contains(region)) qrRegions.add(region);
+            }
+        }
 
         Alignment alignment = null;
         BookPreviewSession reference = referenceFingerprint == null ? null : requireLogSession(referenceFingerprint);
