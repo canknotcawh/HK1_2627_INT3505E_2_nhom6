@@ -38,18 +38,18 @@ public class PreviewQrDecoder {
         if (evidence == null) return insufficient();
         checkpoint.run();
         var pages = jdbc.query("""
-                SELECT d.page_number, c.width, c.height
+                SELECT d.page_number, c.width, c.height, d.algorithm_version
                   FROM book_preview_session s JOIN book_preview_distribution d ON d.session_id = s.fingerprint
                   JOIN book_preview_canonical c ON c.image_id = d.canonical_image_id
                  WHERE s.fingerprint = ? AND s.created_at >= ? AND d.algorithm_version LIKE ?
                    AND d.page_number <= s.page_count AND c.page_number = d.page_number
                    AND c.document_id = s.book_id AND c.version = CONCAT(?, ':', s.master_version)
-                """, (row, index) -> new QrPage(row.getInt(1), row.getInt(2), row.getInt(3)), evidence.fingerprint(),
+                """, (row, index) -> new QrPage(row.getInt(1), row.getInt(2), row.getInt(3), row.getString(4)), evidence.fingerprint(),
                 Timestamp.from(BookPreviewServiceImpl.retentionCutoff()), BookPreviewQrMarks.VERSION + "%",
                 BookPreviewForensicsStore.RENDER_VERSION);
         var verified = evidence.regions().stream().filter(region -> pages.stream().anyMatch(page ->
                 page.number() == region.pageNumber()
-                        && BookPreviewQrMarks.originalBox(page.width(), page.height(), region.cell()) != null)).toList();
+                        && BookPreviewQrMarks.originalBox(page.width(), page.height(), region.cell(), page.algorithm()) != null)).toList();
         if (verified.size() != evidence.regions().size()) return insufficient();
         double confidence = verified.stream().mapToDouble(region ->
                 BookPreviewQrMarks.locatedConfidence(region.correctedCodewords())).average().orElseThrow();
@@ -75,7 +75,7 @@ public class PreviewQrDecoder {
     }
 
     private record QrLocation(int page, Cell cell) {}
-    private record QrPage(int number, int width, int height) {}
+    private record QrPage(int number, int width, int height, String algorithm) {}
     record QrEvidence(String fingerprint, List<Region> regions) {}
 
     public record Result(String status, String fingerprint, Double confidencePercent, int validBlocks,

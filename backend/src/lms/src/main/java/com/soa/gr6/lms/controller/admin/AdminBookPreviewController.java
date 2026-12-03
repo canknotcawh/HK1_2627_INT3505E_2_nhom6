@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -46,8 +48,19 @@ public class AdminBookPreviewController {
     }
 
     @GetMapping
-    public ResponseEntity<PagedModel<BookPreviewLogResponse>> list(@RequestParam(name = "page", defaultValue = "0") int page) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PagedModel<>(previews.logs(page)));
+    public ResponseEntity<PagedModel<BookPreviewLogResponse>> list(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "from", required = false) Instant from,
+            @RequestParam(name = "to", required = false) Instant to,
+            @RequestParam(name = "hasCanary", required = false) Boolean hasCanary) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new PagedModel<>(previews.logs(page, q, from, to, hasCanary)));
+    }
+
+    @GetMapping("/by-canary")
+    public ResponseEntity<List<BookPreviewLogResponse>> byCanary(@RequestParam("tokenId") UUID tokenId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(previews.logsByCanary(tokenId));
     }
 
     @GetMapping("/lookup")

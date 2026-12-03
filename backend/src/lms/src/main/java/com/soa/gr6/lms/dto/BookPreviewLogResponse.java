@@ -6,7 +6,14 @@ import java.util.UUID;
 
 public record BookPreviewLogResponse(String fingerprint, UUID bookId, String bookTitle, UUID userId,
                                      String readerName, Instant createdAt, Instant expiresAt, List<Integer> pageNumbers,
-                                     Double confidencePercent, UUID canaryTokenId) {
+                                     Double confidencePercent, UUID canaryTokenId, String canaryCode) {
+    public BookPreviewLogResponse(String fingerprint, UUID bookId, String bookTitle, UUID userId,
+                                  String readerName, Instant createdAt, Instant expiresAt,
+                                  List<Integer> pageNumbers, Double confidencePercent, UUID canaryTokenId) {
+        this(fingerprint, bookId, bookTitle, userId, readerName, createdAt, expiresAt, pageNumbers, confidencePercent,
+                canaryTokenId, null);
+    }
+
     public BookPreviewLogResponse(String fingerprint, UUID bookId, String bookTitle, UUID userId,
                                   String readerName, Instant createdAt, Instant expiresAt,
                                   List<Integer> pageNumbers, Double confidencePercent) {

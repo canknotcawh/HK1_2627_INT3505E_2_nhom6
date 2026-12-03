@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -147,12 +148,11 @@ class ControllersWebTest {
     }
 
     @Test
-    void previewEndpointsAcceptGuestsAndBindSignedInReadersToTheirAccount() throws Exception {
+    void previewSessionsRequireLoginAndBindSignedInReadersToTheirAccount() throws Exception {
         var session = new BookPreviewSessionResponse("opaque-token", 2, Instant.now().plusSeconds(180),
                 new BookPreviewSessionResponse.DwtLayout(128, 34));
         when(previewService.hasPdf(bookId)).thenReturn(true);
         when(previewService.start(bookId, userId)).thenReturn(session);
-        when(previewService.start(bookId, null)).thenReturn(session);
         when(previewService.page(bookId, 1, session.token())).thenReturn(new byte[]{1, 2, 3});
         var base = "/api/v1/public/books/" + bookId + "/preview";
 
@@ -163,8 +163,9 @@ class ControllersWebTest {
                 .andExpect(jsonPath("$.dwtLayout.footerHeight").value(34));
         verify(previewService).start(bookId, userId);
         SecurityContextHolder.clearContext();
-        mvc.perform(post(base + "/sessions")).andExpect(status().isCreated());
-        verify(previewService).start(bookId, null);
+        // Đọc thử yêu cầu đăng nhập: khách không tạo được phiên và service không bao giờ được gọi.
+        mvc.perform(post(base + "/sessions")).andExpect(status().isUnauthorized());
+        verify(previewService, never()).start(bookId, null);
         mvc.perform(get(base + "/pages/1").header("X-Preview-Token", session.token()))
                 .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string("Cache-Control", "no-store"));
@@ -176,7 +177,7 @@ class ControllersWebTest {
                 "Nguyễn An", Instant.now(), Instant.now(), List.of(), null);
         var imageMatch = new BookPreviewLogResponse(log.fingerprint(), log.bookId(), log.bookTitle(), log.userId(),
                 log.readerName(), log.createdAt(), log.expiresAt(), List.of(27), 80.0);
-        when(previewService.logs(0)).thenReturn(paged(log));
+        when(previewService.logs(0, null, null, null, null)).thenReturn(paged(log));
         when(previewService.lookup(log.fingerprint())).thenReturn(log);
         when(previewService.lookupImage(any())).thenReturn(imageMatch);
         when(previewService.analyzeImage(any(), eq(null), eq(null))).thenReturn(new BookPreviewAnalysisResponse(

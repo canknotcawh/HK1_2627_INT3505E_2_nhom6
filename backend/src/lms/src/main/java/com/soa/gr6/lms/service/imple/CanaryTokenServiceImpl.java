@@ -85,7 +85,6 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     /** "cnr_" + 16 byte base64url không padding = 26 ký tự. */
     private static final int TOKEN_LENGTH = TOKEN_PREFIX.length() + 22;
     private static final int VISIBLE_PREFIX_LENGTH = 10;
-    private static final int SUFFIX_LENGTH = 6;
     private static final int MAX_PAGE_SIZE = 100;
     /** Chặn trần số lần phân giải lại khi admin mở lịch sử truy cập có nhiều dòng kẹt PENDING. */
     private static final int MAX_LOCATION_RECOVERY_PER_PAGE = 10;
@@ -167,6 +166,15 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
         }
     }
 
+    private static final java.util.regex.Pattern VISIBLE_CODE =
+            java.util.regex.Pattern.compile("(?i)^cnr[-_ ]\s*([A-Za-z0-9_-]{6})$");
+
+    /** Mã in trên ảnh có dạng "CNR-xxxxxx": đổi về tiền tố lưu trong DB ("cnr_xxxxxx"); giá trị khác giữ nguyên. */
+    private static String normalizeVisibleCode(String value) {
+        var matcher = VISIBLE_CODE.matcher(value);
+        return matcher.matches() ? TOKEN_PREFIX + matcher.group(1) : value;
+    }
+
     private String pepper() {
         return ipPepper == null || ipPepper.isBlank() ? DEV_PEPPER : ipPepper;
     }
@@ -223,7 +231,8 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
                 hmac(fingerprint == null ? null : fingerprint.userAgent()));
         tokenRepository.save(token);
 
-        String suffix = raw.substring(raw.length() - SUFFIX_LENGTH);
+        // Mã hiển thị trên lớp phủ phải tra ngược được: dùng 6 ký tự sau "cnr_", chính là phần admin thấy ở tokenPrefix.
+        String suffix = raw.substring(TOKEN_PREFIX.length(), VISIBLE_PREFIX_LENGTH);
         String watermark = "%s • CNR-%s • %s".formatted(
                 user.getEmail(), suffix, WATERMARK_TIME.format(now));
         return new CanaryLinkResponse(
@@ -232,6 +241,108 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
                 suffix,
                 watermark,
                 book.getTitle() + ".pdf", token.getId());
+    }
+
+    /** Tổng thời gian đọc thử miễn phí cho mỗi người trên mỗi sách trong cửa sổ {@link #externalPreviewWindow}. */
+    @Value("${app.canary.external-preview-allowance:30s}")
+    private Duration externalPreviewAllowance = Duration.ofSeconds(30);
+    @Value("${app.canary.external-preview-window:24h}")
+    private Duration externalPreviewWindow = Duration.ofHours(24);
+
+    /**
+     * Các token xin liên tiếp trong khoảng này thuộc cùng một lần mở: trình duyệt có thể xin hai lần (hiệu ứng
+     * chạy đôi khi dựng giao diện, mạng chập chờn) nhưng chỉ một bản thực sự được xem và báo CLOSE.
+     */
+    private static final Duration SAME_OPEN_WINDOW = Duration.ofSeconds(10);
+
+    /**
+     * Thời gian đã dùng = tổng các lần mở. Mỗi lần mở tính từ lúc cấp tới sự kiện CLOSE (hoặc tới bây giờ nếu
+     * chưa đóng), không vượt quá hạn của token; token trùng lần mở không bị tính thêm.
+     */
+    private long externalPreviewUsedSeconds(UUID userId, UUID bookId, Instant now) {
+        var tokens = tokenRepository.findByUserIdAndBookIdAndPurposeAndIssuedAtAfter(
+                userId, bookId, CanaryPurpose.PREVIEW, now.minus(externalPreviewWindow)).stream()
+                .filter(token -> token.getFile() == null)
+                .sorted(java.util.Comparator.comparing(CanaryToken::getIssuedAt))
+                .toList();
+        long used = 0;
+        int index = 0;
+        while (index < tokens.size()) {
+            Instant start = tokens.get(index).getIssuedAt();
+            Instant lastIssued = start;
+            Instant closedAt = null;
+            Instant expiry = tokens.get(index).getExpiresAt();
+            while (index < tokens.size()
+                    && Duration.between(lastIssued, tokens.get(index).getIssuedAt()).compareTo(SAME_OPEN_WINDOW) <= 0) {
+                CanaryToken token = tokens.get(index);
+                lastIssued = token.getIssuedAt();
+                if (token.getExpiresAt().isAfter(expiry)) {
+                    expiry = token.getExpiresAt();
+                }
+                Instant closed = readingEventRepository
+                        .findFirstByTokenIdAndEventOrderByOccurredAtAsc(token.getId(), CanaryReadingEventType.CLOSE)
+                        .map(event -> event.getOccurredAt()).orElse(null);
+                if (closed != null && (closedAt == null || closed.isAfter(closedAt))) {
+                    closedAt = closed;
+                }
+                index++;
+            }
+            Instant end = closedAt != null ? closedAt : now;
+            if (end.isAfter(expiry)) {
+                end = expiry;
+            }
+            used += Math.max(0, Duration.between(start, end).toSeconds());
+        }
+        return used;
+    }
+
+    @Override
+    @Transactional
+    public CanaryLinkResponse issueExternalPreview(UUID userId, UUID bookId, ClientFingerprint fingerprint) {
+        if (!rateLimiter.tryAcquire("issue:" + userId + ":" + bookId,
+                issueLimitPerMinute, Duration.ofMinutes(1))) {
+            throw new ApiException(ErrorCode.RATE_LIMITED);
+        }
+        User user = userRepository.findById(userId).orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
+        }
+        Book book = bookRepository.findById(bookId).orElseThrow(() -> new BookNotFoundException(bookId));
+
+        Instant now = Instant.now();
+        // Thời gian đọc thử miễn phí tính ở server: đóng/mở lại hay xóa dữ liệu trình duyệt đều không có thêm giờ.
+        long remaining = externalPreviewAllowance.toSeconds() - externalPreviewUsedSeconds(userId, bookId, now);
+        if (remaining <= 0) {
+            throw new ApiException(ErrorCode.PREVIEW_QUOTA_EXHAUSTED);
+        }
+        Instant expiresAt = now.plusSeconds(Math.min(remaining, previewTtl.toSeconds()));
+
+        String raw = newToken();
+        CanaryToken token = new CanaryToken(
+                UUID.randomUUID(),
+                sha256(raw),
+                raw.substring(0, VISIBLE_PREFIX_LENGTH),
+                book,
+                null,
+                user,
+                null,
+                CanaryPurpose.PREVIEW,
+                now,
+                expiresAt,
+                fingerprint == null ? null : fingerprint.ip(),
+                hmac(fingerprint == null ? null : fingerprint.ip()),
+                hmac(fingerprint == null ? null : fingerprint.userAgent()));
+        tokenRepository.save(token);
+
+        // Mã hiển thị trên lớp phủ phải tra ngược được: dùng 6 ký tự sau "cnr_", chính là phần admin thấy ở tokenPrefix.
+        String suffix = raw.substring(TOKEN_PREFIX.length(), VISIBLE_PREFIX_LENGTH);
+        String watermark = "%s • CNR-%s • %s".formatted(user.getEmail(), suffix, WATERMARK_TIME.format(now));
+        return new CanaryLinkResponse(
+                "/api/v1/reader/files/" + raw,
+                expiresAt,
+                suffix,
+                watermark,
+                book.getTitle(), token.getId());
     }
 
     @Override
@@ -279,6 +390,11 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
         if (token.isExpired(now)) {
             record(token.getId(), CanaryOutcome.EXPIRED, fingerprint, null, rangeHeader, requestId);
             throw new ApiException(ErrorCode.CANARY_TOKEN_EXPIRED);
+        }
+        // Token của bản đọc thử Google Books không có file: chỉ để ghi hành vi, không stream được.
+        if (token.getFile() == null) {
+            record(token.getId(), CanaryOutcome.FORBIDDEN, fingerprint, null, rangeHeader, requestId);
+            throw new ApiException(ErrorCode.CANARY_ACCESS_FORBIDDEN);
         }
         if (token.getUser().getStatus() != UserStatus.ACTIVE
                 || !token.getFile().isActive()
@@ -332,7 +448,7 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
         Pageable clamped = PageableSupport.clamp(pageable, MAX_PAGE_SIZE);
         // Thứ tự đã cố định trong query; bỏ Sort của client để LIMIT/OFFSET lấy đúng trang.
         PageRequest pageRequest = PageRequest.of(clamped.getPageNumber(), clamped.getPageSize());
-        String query = q == null || q.isBlank() ? "" : q.trim();
+        String query = q == null || q.isBlank() ? "" : normalizeVisibleCode(q.trim());
         List<CanaryGroupRow> rows = tokenRepository.findGroups(bookId, query, Instant.now(), pageRequest);
         long total = tokenRepository.countGroups(bookId, query);
         List<CanaryGroupSummary> content = rows.stream()
@@ -373,8 +489,8 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
                 token.getCreatedIpHash(),
                 token.getCreatedUaHash(),
                 createdLocation,
-                new CanaryTokenDetail.FileRef(file.getId(), file.getKind().name(), file.getOriginalName(),
-                        file.getSizeBytes(), file.getSha256()),
+                file == null ? null : new CanaryTokenDetail.FileRef(file.getId(), file.getKind().name(),
+                        file.getOriginalName(), file.getSizeBytes(), file.getSha256()),
                 riskFlags);
     }
 
@@ -433,7 +549,7 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     @Override
     @Transactional(readOnly = true)
     public CanaryLookupResult lookup(String value) {
-        String raw = value == null ? "" : value.trim();
+        String raw = value == null ? "" : normalizeVisibleCode(value.trim());
         if (raw.matches("(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
             return tokenRepository.findById(UUID.fromString(raw)).map(token -> singleMatch("ID", token))
                     .orElseGet(() -> new CanaryLookupResult(false, "ID", List.of(), List.of()));

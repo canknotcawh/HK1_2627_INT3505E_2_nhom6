@@ -107,6 +107,15 @@ export async function requestReadingLink(bookId: string, purpose: ReadingPurpose
   return response.data;
 }
 
+/** Link canary cộng mã phiên và ma trận QR ("1" là ô tối) để vẽ lên lớp phủ bản đọc thử Google Books. */
+export type ExternalPreviewLink = CanaryLink & { fingerprint: string; qrRows: string[] };
+
+/** Canary cho bản đọc thử Google Books: link chỉ dùng để gửi sự kiện, không có PDF để tải. */
+export async function requestExternalPreviewLink(bookId: string): Promise<ExternalPreviewLink> {
+  const response = await apiClient.post<ExternalPreviewLink>(`/api/v1/users/me/books/${bookId}/external-preview`);
+  return response.data;
+}
+
 export function readingErrorMessage(error: unknown): string {
   if (isAxiosError<{ code?: string; message?: string }>(error)) {
     const status = error.response?.status;

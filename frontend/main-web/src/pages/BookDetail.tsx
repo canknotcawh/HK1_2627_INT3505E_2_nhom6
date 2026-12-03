@@ -172,6 +172,11 @@ export default function BookDetail() {
     }
 
     function showBookPreview(targetId: string) {
+        // Đọc thử cũng cần tài khoản: khách được chuyển sang đăng nhập/đăng ký rồi quay lại trang sách.
+        if (role === "guest") {
+            navigate("/login", { state: { from: { pathname: location.pathname, search: location.search } } });
+            return;
+        }
         if (source === "error") {
             setPreviewCheck(check => check + 1);
         } else if (source === "google") {
@@ -419,6 +424,7 @@ export default function BookDetail() {
                                         ? <LoaderCircle className="animate-spin" aria-hidden="true" />
                                         : <Eye aria-hidden="true" />}
                                     {source === "unavailable" ? 'Chưa có bản đọc thử'
+                                        : role === "guest" ? 'Đăng nhập để đọc thử'
                                         : source === "error" ? 'Thử lại đọc thử' : 'Đọc thử'}
                                 </Button>
                                 {readingAccess?.canRead && (

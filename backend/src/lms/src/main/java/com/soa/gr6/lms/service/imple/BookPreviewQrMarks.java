@@ -32,6 +32,8 @@ import java.util.stream.IntStream;
 
 final class BookPreviewQrMarks {
     static final String VERSION = "qr-v2";
+    /** Bắt đầu bằng VERSION nên mọi so khớp "startsWith VERSION" vẫn đúng. */
+    static final String DENSE_VERSION = "qr-v2d";
     private static final String PREFIX = "LMS:";
     private static final Pattern PAYLOAD = Pattern.compile("LMS:([0-9A-F]{12})(?::([1-9][0-9]{0,9})(?::([1-9][0-9]{0,2}):([1-9][0-9]{0,2}))?)?");
     private static final int OPACITY_PERCENT = 1;
@@ -42,10 +44,42 @@ final class BookPreviewQrMarks {
     private BookPreviewQrMarks() {
     }
 
+    /**
+     * Mật độ lát QR. DENSE dùng ô nhỏ (module tối đa 2 px) và xếp sát hơn, để một mảnh ảnh cắt nhỏ vẫn chứa
+     * trọn ít nhất một ô. Độ đậm giữ nguyên 1% nên bộ đọc có ảnh gốc không phải đổi.
+     */
+    enum Density {
+        STANDARD(7, 3, 2, 1), DENSE(3, 5, 4, 2);
+
+        private final int maxModule;
+        private final int pitchNumerator;
+        private final int pitchDenominator;
+        private final int opacityPercent;
+
+        Density(int maxModule, int pitchNumerator, int pitchDenominator, int opacityPercent) {
+            this.maxModule = maxModule;
+            this.pitchNumerator = pitchNumerator;
+            this.pitchDenominator = pitchDenominator;
+            this.opacityPercent = opacityPercent;
+        }
+
+        String algorithm() {
+            return this == DENSE ? DENSE_VERSION : VERSION;
+        }
+
+        static Density of(String algorithm) {
+            return algorithm != null && algorithm.startsWith(DENSE_VERSION) ? DENSE : STANDARD;
+        }
+    }
+
     static void draw(BufferedImage image, String fingerprint, Integer pageNumber) throws IOException {
+        draw(image, fingerprint, pageNumber, Density.STANDARD);
+    }
+
+    static void draw(BufferedImage image, String fingerprint, Integer pageNumber, Density density) throws IOException {
         String payload = PREFIX + fingerprint.toUpperCase(Locale.ROOT);
         BitMatrix legacy = pageNumber == null ? encode(payload, false) : null;
-        var layout = layout(image.getWidth(), image.getHeight(), legacy == null ? LOCATION_MODULES : legacy.getWidth());
+        var layout = layout(image.getWidth(), image.getHeight(), legacy == null ? LOCATION_MODULES : legacy.getWidth(), density);
         if (layout == null) throw new IOException("PDF page is too narrow for the preview session mark");
 
         // Opposite red/blue tints give the QR reader contrast while keeping the page text readable.
@@ -62,8 +96,8 @@ final class BookPreviewQrMarks {
                         int index = y * size + x;
                         int rgb = pixels[index];
                         int blueTint = matrix.get(x / layout.module(), y / layout.module()) ? 255 : 0;
-                        int red = blend((rgb >>> 16) & 255, 255 - blueTint);
-                        int blue = blend(rgb & 255, blueTint);
+                        int red = blend((rgb >>> 16) & 255, 255 - blueTint, density.opacityPercent);
+                        int blue = blend(rgb & 255, blueTint, density.opacityPercent);
                         pixels[index] = (red << 16) | (rgb & 0x00ff00) | blue;
                     }
                 }
@@ -84,14 +118,23 @@ final class BookPreviewQrMarks {
     }
 
     static Box originalBox(int width, int height, Cell cell) {
-        var layout = layout(width, height, LOCATION_MODULES);
+        return originalBox(width, height, cell, VERSION);
+    }
+
+    /** algorithm là algorithm_version đã lưu của lần phân phối, quyết định mật độ lưới đã dùng. */
+    static Box originalBox(int width, int height, Cell cell, String algorithm) {
+        var layout = layout(width, height, LOCATION_MODULES, Density.of(algorithm));
         if (layout == null || cell.row() < 1 || cell.column() < 1
                 || cell.row() > layout.rows() || cell.column() > layout.columns()) return null;
         return layout.box(cell.row(), cell.column());
     }
 
     static List<Box> embeddingBoxes(int width, int height) {
-        var layout = layout(width, height, LOCATION_MODULES);
+        return embeddingBoxes(width, height, VERSION);
+    }
+
+    static List<Box> embeddingBoxes(int width, int height, String algorithm) {
+        var layout = layout(width, height, LOCATION_MODULES, Density.of(algorithm));
         if (layout == null) return List.of();
         var boxes = new ArrayList<Box>();
         for (int row = 1; row <= layout.rows(); row++) {
@@ -109,7 +152,11 @@ final class BookPreviewQrMarks {
     }
 
     static Box visibleBounds(int width, int height, Box crop) {
-        var layout = layout(width, height, LOCATION_MODULES);
+        return visibleBounds(width, height, crop, VERSION);
+    }
+
+    static Box visibleBounds(int width, int height, Box crop, String algorithm) {
+        var layout = layout(width, height, LOCATION_MODULES, Density.of(algorithm));
         if (layout == null) return null;
         Box bounds = null;
         for (int row = 1; row <= layout.rows(); row++) {
@@ -121,13 +168,14 @@ final class BookPreviewQrMarks {
         return bounds;
     }
 
-    private static Layout layout(int width, int height, int modules) {
+    private static Layout layout(int width, int height, int modules, Density density) {
         int shortest = Math.min(width, height);
         if (shortest < modules) return null;
-        int module = Math.clamp(shortest / (modules * 4), 1, 7);
+        int module = Math.clamp(shortest / (modules * 4), 1, density.maxModule);
         int size = modules * module;
-        int columns = Math.max(1, width / (size * 3 / 2));
-        int rows = Math.max(1, height / (size * 3 / 2));
+        int pitch = size * density.pitchNumerator / density.pitchDenominator;
+        int columns = Math.max(1, width / pitch);
+        int rows = Math.max(1, height / pitch);
         return new Layout(width, height, module, size, rows, columns);
     }
 
@@ -138,8 +186,76 @@ final class BookPreviewQrMarks {
         }
     }
 
-    private static int blend(int channel, int tint) {
-        return ((100 - OPACITY_PERCENT) * channel + OPACITY_PERCENT * tint + 50) / 100;
+    private static int blend(int channel, int tint, int opacityPercent) {
+        return ((100 - opacityPercent) * channel + opacityPercent * tint + 50) / 100;
+    }
+
+    /**
+     * Đọc QR lát dày từ ảnh đã được căn về đúng khung trang đã phân phối (cùng kích thước, gốc tại 0,0).
+     * Không dùng bộ dò hình của ZXing (không đọc nổi ô nhỏ) mà lấy mẫu theo lưới đã biết. Mỗi ô phải
+     * giải mã ra đúng trang, hàng và cột của nó nên kết quả khớp là bằng chứng mạnh.
+     * visible quyết định ô nào nằm trọn trong vùng ảnh thật (loại vùng đệm do căn chỉnh).
+     */
+    static List<Region> readGrid(BufferedImage aligned, int page, String algorithm, Predicate<Box> visible) {
+        int width = aligned.getWidth();
+        int height = aligned.getHeight();
+        var layout = layout(width, height, LOCATION_MODULES, Density.of(algorithm));
+        if (layout == null) return List.of();
+        int[] pixels = aligned.getRGB(0, 0, width, height, null, 0, width);
+        var recovered = new ArrayList<Region>();
+        var decoder = new Decoder();
+        for (int row = 1; row <= layout.rows(); row++) {
+            for (int column = 1; column <= layout.columns(); column++) {
+                var symbol = symbolBox(layout.box(row, column));
+                if (symbol.x() < 0 || symbol.y() < 0 || symbol.x() + symbol.width() > width
+                        || symbol.y() + symbol.height() > height || !visible.test(symbol)) continue;
+                var region = readGridSymbol(decoder, pixels, width, layout.module(), symbol, page, row, column);
+                if (region != null) recovered.add(region);
+            }
+        }
+        return List.copyOf(recovered);
+    }
+
+    private static Region readGridSymbol(Decoder decoder, int[] pixels, int width, int module, Box box,
+                                         int page, int row, int column) {
+        int dimension = box.width() / module;
+        int shift = Math.min(module / 2, 1);
+        int[] offsets = shift == 0 ? new int[]{0} : new int[]{0, -shift, shift};
+        for (int dy : offsets) {
+            for (int dx : offsets) {
+                // Ngưỡng thích nghi theo từng ô: trung bình sắc độ của các mẫu.
+                int[] chroma = new int[dimension * dimension];
+                long sum = 0;
+                for (int y = 0; y < dimension; y++) {
+                    for (int x = 0; x < dimension; x++) {
+                        int index = (box.y() + y * module + module / 2 + dy) * width + box.x() + x * module + module / 2 + dx;
+                        chroma[y * dimension + x] = chroma(pixels[index]);
+                        sum += chroma[y * dimension + x];
+                    }
+                }
+                int mean = (int) Math.round((double) sum / chroma.length);
+                var matrix = new BitMatrix(dimension);
+                for (int y = 0; y < dimension; y++) {
+                    for (int x = 0; x < dimension; x++) {
+                        if (chroma[y * dimension + x] > mean) matrix.set(x, y);
+                    }
+                }
+                try {
+                    var decoded = decoder.decode(matrix);
+                    var payload = PAYLOAD.matcher(decoded.getText());
+                    if (payload.matches() && Integer.toString(page).equals(payload.group(2))
+                            && Integer.toString(row).equals(payload.group(3))
+                            && Integer.toString(column).equals(payload.group(4))) {
+                        return new Region(box.x(), box.y(), box.width(), box.height(),
+                                payload.group(1).toLowerCase(Locale.ROOT), page, decoded.getErrorsCorrected(),
+                                new Cell(row, column), null, true);
+                    }
+                } catch (FormatException | ChecksumException unreadable) {
+                    // Sai số căn chỉnh nhỏ có thể làm lệch mẫu; thử độ lệch khác.
+                }
+            }
+        }
+        return null;
     }
 
     static List<Mark> read(BufferedImage image) {
@@ -148,8 +264,13 @@ final class BookPreviewQrMarks {
 
     static List<Region> readAligned(BufferedImage image, BufferedImage canonical, int page,
                                     Predicate<Box> visible) {
+        return readAligned(image, canonical, page, visible, VERSION);
+    }
+
+    static List<Region> readAligned(BufferedImage image, BufferedImage canonical, int page,
+                                    Predicate<Box> visible, String algorithm) {
         int width = image.getWidth();
-        var layout = layout(width, image.getHeight(), LOCATION_MODULES);
+        var layout = layout(width, image.getHeight(), LOCATION_MODULES, Density.of(algorithm));
         if (layout == null) return List.of();
         int[] pixels = image.getRGB(0, 0, width, image.getHeight(), null, 0, width);
         int[] reference = canonical.getRGB(0, 0, width, image.getHeight(), null, 0, width);
@@ -210,7 +331,44 @@ final class BookPreviewQrMarks {
         int height = image.getHeight();
         int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
         int[] reference = canonical == null ? null : canonical.getRGB(offsetX, offsetY, width, height, null, 0, width);
-        return scan(pixels, width, height, reference, 0, checkpoint);
+        var whole = scan(pixels, width, height, reference, 0, checkpoint);
+        if (!whole.marks().isEmpty() || canonical != null || width < TILE_TRIGGER && height < TILE_TRIGGER) return whole;
+        return scanTiles(image, checkpoint);
+    }
+
+    private static final int TILE = 480;
+    private static final int TILE_STRIDE = 240;
+    private static final int TILE_TRIGGER = 700;
+
+    /**
+     * Bộ dò QR của ZXing nhầm lẫn khi một ảnh lớn chứa hàng chục ô nhỏ (lưới dày). Quét từng cửa sổ chồng lấp
+     * để mỗi lần chỉ có vài ô, rồi gộp kết quả theo tọa độ của ảnh gốc.
+     */
+    private static Scan scanTiles(BufferedImage image, Runnable checkpoint) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        var marks = new ArrayList<Mark>();
+        var regions = new ArrayList<Region>();
+        for (int top = 0; top < height; top += TILE_STRIDE) {
+            int tileHeight = Math.min(TILE, height - top);
+            for (int left = 0; left < width; left += TILE_STRIDE) {
+                checkpoint.run();
+                int tileWidth = Math.min(TILE, width - left);
+                if (tileWidth < 120 || tileHeight < 120) continue;
+                int[] tile = image.getRGB(left, top, tileWidth, tileHeight, null, 0, tileWidth);
+                var found = scan(tile, tileWidth, tileHeight, null, 0, checkpoint);
+                if (found.marks().isEmpty()) continue;
+                marks.addAll(found.marks());
+                for (var region : found.regions()) {
+                    if (region.fingerprint() == null) continue;
+                    var moved = new Region(region.x() + left, region.y() + top, region.width(), region.height(),
+                            region.fingerprint(), region.pageNumber(), region.correctedCodewords(), region.cell(),
+                            region.original(), region.upright());
+                    if (!regions.contains(moved)) regions.add(moved);
+                }
+            }
+        }
+        return new Scan(List.copyOf(marks), List.copyOf(regions));
     }
 
     static List<Region> scanWithChromaCompensation(BufferedImage image) {

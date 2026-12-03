@@ -34,6 +34,7 @@ public enum ErrorCode {
     CANARY_TOKEN_REVOKED(HttpStatus.GONE, "reading link has been revoked"),
     CANARY_FILE_UNAVAILABLE(HttpStatus.GONE, "the stored PDF is no longer available"),
     CANARY_ACCESS_FORBIDDEN(HttpStatus.FORBIDDEN, "you are no longer allowed to read this book"),
+    PREVIEW_QUOTA_EXHAUSTED(HttpStatus.FORBIDDEN, "the free preview time for this book has been used up"),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "too many requests; try again later"),
     BOOK_FILE_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "file is not a valid PDF"),
     BOOK_FILE_TYPE_UNSUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "only application/pdf is accepted"),

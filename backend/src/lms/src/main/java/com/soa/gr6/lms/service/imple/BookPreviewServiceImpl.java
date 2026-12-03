@@ -4,6 +4,7 @@ import com.soa.gr6.lms.domain.Book;
 import com.soa.gr6.lms.domain.BookPreviewSession;
 import com.soa.gr6.lms.domain.BookFile;
 import com.soa.gr6.lms.domain.CanaryReadingEvent;
+import com.soa.gr6.lms.domain.CanaryToken;
 import com.soa.gr6.lms.domain.enums.CanaryReadingEventType;
 import com.soa.gr6.lms.repository.CanaryReadingEventRepository;
 import com.soa.gr6.lms.domain.User;
@@ -192,6 +193,23 @@ public class BookPreviewServiceImpl implements BookPreviewService {
 
     @Override
     @Transactional
+    public String startExternal(UUID bookId, UUID userId, UUID canaryTokenId, Instant expiresAt) {
+        Book book = requireActiveBook(bookId);
+        String fingerprint;
+        do {
+            String sessionNonce = HEX.formatHex(randomBytes(16));
+            String codeInput = "lms-external-preview-v1|" + userId + "|" + bookId + "|" + sessionNonce;
+            fingerprint = hash(codeInput.getBytes(StandardCharsets.UTF_8)).substring(0, 12);
+        } while (sessions.existsById(fingerprint));
+        var session = new BookPreviewSession(fingerprint, hash(randomBytes(32)), book, userId, 1, Instant.now(),
+                expiresAt);
+        if (canaryTokenId != null) session.linkCanary(canaryTokenId);
+        sessions.save(session);
+        return fingerprint;
+    }
+
+    @Override
+    @Transactional
     public void recordEvent(UUID bookId, String token, String event, String reason) {
         if (!"CLOSE".equals(event) && !"RELOAD".equals(event) && !"SUSPICIOUS".equals(event)) {
             throw new ApiException(ErrorCode.FORBIDDEN);
@@ -232,6 +250,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
             canaryTokens.findById(session.getCanaryTokenId())
                     .filter(linked -> linked.status(Instant.now()) == CanaryTokenStatus.ACTIVE
                             && linked.getUser().getStatus() == UserStatus.ACTIVE
+                            && linked.getFile() != null
                             && linked.getFile().getStatus() == BookFileStatus.ACTIVE)
                     .orElseThrow(() -> new ApiException(ErrorCode.FORBIDDEN));
         }
@@ -256,9 +275,11 @@ public class BookPreviewServiceImpl implements BookPreviewService {
             byte[] png = v6Session
                     ? v6.issuePage(new Selection(
                             bookId, session.getMasterVersion(), pageNumber), canonical, session.getFingerprint())
-                    : BookPreviewImages.distribute(storage.image(canonical), session.getFingerprint(), pageNumber);
+                    : BookPreviewImages.distribute(storage.image(canonical), session.getFingerprint(), pageNumber,
+                            BookPreviewQrMarks.Density.DENSE);
             requireUnexpired(session);
-            String algorithm = v6Session ? BookPreviewQrMarks.VERSION + "+DCT_SPREAD_SPECTRUM:V6" : BookPreviewQrMarks.VERSION;
+            String algorithm = v6Session ? BookPreviewQrMarks.DENSE_VERSION + "+DCT_SPREAD_SPECTRUM:V6"
+                    : BookPreviewQrMarks.DENSE_VERSION;
             storage.recordDistribution(session.getFingerprint(), pageNumber, canonical, algorithm, sessionConfig);
             requireUnexpired(session);
             cachePage(cacheKey, new CachedPage(png, session.getExpiresAt()));
@@ -341,6 +362,34 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     }
 
     @Override
+    public Page<BookPreviewLogResponse> logs(int page, String query, Instant from, Instant to, Boolean hasCanary) {
+        String keyword = query == null ? "" : query.strip().toLowerCase(Locale.ROOT).replace("%", "").replace("_", "");
+        if (keyword.isEmpty() && from == null && to == null && hasCanary == null) {
+            return logs(page);
+        }
+        if (page < 0 || keyword.length() > 100) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+        Instant cutoff = retentionCutoff();
+        Instant start = from == null || from.isBefore(cutoff) ? cutoff : from;
+        Instant end = to == null ? Instant.now().plus(1, ChronoUnit.DAYS) : to;
+        if (end.isBefore(start)) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+        int canary = hasCanary == null ? 0 : hasCanary ? 1 : 2;
+        PageRequest request = PageRequest.of(page, LOG_PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "fingerprint"));
+        var result = sessions.search(start, end, canary, keyword.isEmpty() ? "" : "%" + keyword + "%", request);
+        var rows = toLogs(result.getContent());
+        return new org.springframework.data.domain.PageImpl<>(rows, request, result.getTotalElements());
+    }
+
+    @Override
+    public List<BookPreviewLogResponse> logsByCanary(UUID tokenId) {
+        return toLogs(sessions.findByCanaryTokenIdAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(tokenId,
+                retentionCutoff()));
+    }
+
+    @Override
     public BookPreviewLogResponse lookup(String fingerprint) {
         return lookup(fingerprint, List.of(), null);
     }
@@ -393,6 +442,14 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         var qrRegions = new ArrayList<>(qr.regions());
         var qrTokens = new TreeSet<String>();
         qr.marks().forEach(mark -> qrTokens.add(mark.fingerprint()));
+        if (qrTokens.isEmpty()) {
+            // Ảnh chụp từ bản đọc có nền không thuần trắng (khung viewer, vùng ngoài trang): thử lại với
+            // ngưỡng sắc độ theo từng nền sáng phổ biến trong ảnh.
+            for (var region : BookPreviewQrMarks.scanWithChromaCompensation(suspect)) {
+                qrTokens.add(region.fingerprint());
+                if (!qrRegions.contains(region)) qrRegions.add(region);
+            }
+        }
 
         Alignment alignment = null;
         BookPreviewSession reference = referenceFingerprint == null ? null : requireLogSession(referenceFingerprint);
@@ -455,7 +512,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
             if (distribution == null) return region;
             var algorithm = distribution.algorithmVersion();
             if (!algorithm.startsWith(BookPreviewQrMarks.VERSION)) return region;
-            var box = BookPreviewQrMarks.originalBox(distribution.width(), distribution.height(), region.cell());
+            var box = BookPreviewQrMarks.originalBox(distribution.width(), distribution.height(), region.cell(), algorithm);
             return region.withOriginal(box);
         }).toList();
     }
@@ -570,10 +627,34 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         return Instant.now().minus(LOG_RETENTION_DAYS, ChronoUnit.DAYS);
     }
 
+    private BookPreviewLogResponse toLog(BookPreviewSession session, String readerName, List<Integer> pageNumbers,
+                                         Double confidencePercent) {
+        String code = session.getCanaryTokenId() == null || canaryTokens == null ? null
+                : canaryTokens.findById(session.getCanaryTokenId()).map(CanaryToken::getTokenPrefix).orElse(null);
+        return toLog(session, readerName, pageNumbers, confidencePercent, code);
+    }
+
     private static BookPreviewLogResponse toLog(BookPreviewSession session, String readerName, List<Integer> pageNumbers,
-                                               Double confidencePercent) {
+                                               Double confidencePercent, String canaryCode) {
         return new BookPreviewLogResponse(session.getFingerprint(), session.getBookId(), session.getBookTitle(),
-                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers, confidencePercent, session.getCanaryTokenId());
+                session.getUserId(), readerName, session.getCreatedAt(), session.getExpiresAt(), pageNumbers,
+                confidencePercent, session.getCanaryTokenId(), canaryCode);
+    }
+
+    private List<BookPreviewLogResponse> toLogs(List<BookPreviewSession> sessionList) {
+        var userIds = sessionList.stream().map(BookPreviewSession::getUserId).filter(Objects::nonNull).distinct().toList();
+        var readerNames = new HashMap<UUID, String>();
+        if (!userIds.isEmpty()) {
+            users.findAllById(userIds).forEach(user -> readerNames.put(user.getId(), user.getFullName()));
+        }
+        var tokenIds = sessionList.stream().map(BookPreviewSession::getCanaryTokenId).filter(Objects::nonNull)
+                .distinct().toList();
+        var codes = new HashMap<UUID, String>();
+        if (!tokenIds.isEmpty() && canaryTokens != null) {
+            canaryTokens.findAllById(tokenIds).forEach(token -> codes.put(token.getId(), token.getTokenPrefix()));
+        }
+        return sessionList.stream().map(session -> toLog(session, readerNames.get(session.getUserId()), List.of(), null,
+                codes.get(session.getCanaryTokenId()))).toList();
     }
 
     private static byte[] randomBytes(int length) {
