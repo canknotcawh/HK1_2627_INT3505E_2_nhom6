@@ -243,9 +243,11 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
                 book.getTitle() + ".pdf", token.getId());
     }
 
-    /** Tổng thời gian đọc thử miễn phí cho mỗi người trên mỗi sách trong cửa sổ {@link #EXTERNAL_PREVIEW_WINDOW}. */
-    private static final Duration EXTERNAL_PREVIEW_ALLOWANCE = Duration.ofSeconds(180);
-    private static final Duration EXTERNAL_PREVIEW_WINDOW = Duration.ofHours(24);
+    /** Tổng thời gian đọc thử miễn phí cho mỗi người trên mỗi sách trong cửa sổ {@link #externalPreviewWindow}. */
+    @Value("${app.canary.external-preview-allowance:30s}")
+    private Duration externalPreviewAllowance = Duration.ofSeconds(30);
+    @Value("${app.canary.external-preview-window:24h}")
+    private Duration externalPreviewWindow = Duration.ofHours(24);
 
     /**
      * Các token xin liên tiếp trong khoảng này thuộc cùng một lần mở: trình duyệt có thể xin hai lần (hiệu ứng
@@ -259,7 +261,7 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
      */
     private long externalPreviewUsedSeconds(UUID userId, UUID bookId, Instant now) {
         var tokens = tokenRepository.findByUserIdAndBookIdAndPurposeAndIssuedAtAfter(
-                userId, bookId, CanaryPurpose.PREVIEW, now.minus(EXTERNAL_PREVIEW_WINDOW)).stream()
+                userId, bookId, CanaryPurpose.PREVIEW, now.minus(externalPreviewWindow)).stream()
                 .filter(token -> token.getFile() == null)
                 .sorted(java.util.Comparator.comparing(CanaryToken::getIssuedAt))
                 .toList();
@@ -309,7 +311,7 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
 
         Instant now = Instant.now();
         // Thời gian đọc thử miễn phí tính ở server: đóng/mở lại hay xóa dữ liệu trình duyệt đều không có thêm giờ.
-        long remaining = EXTERNAL_PREVIEW_ALLOWANCE.toSeconds() - externalPreviewUsedSeconds(userId, bookId, now);
+        long remaining = externalPreviewAllowance.toSeconds() - externalPreviewUsedSeconds(userId, bookId, now);
         if (remaining <= 0) {
             throw new ApiException(ErrorCode.PREVIEW_QUOTA_EXHAUSTED);
         }
