@@ -1,7 +1,7 @@
 # Hướng Dẫn Kiểm Tra Leak Với Watermark V6
 
 Hướng dẫn chạy LMS local, mở sách mẫu trên giao diện bạn đọc và truy vết ảnh
-chụp bằng trang **Kiểm tra leak** của quản trị viên.
+chụp bằng trang **Truy vết rò rỉ** của quản trị viên.
 
 ---
 
@@ -130,7 +130,7 @@ trong từng thư mục, ở hai terminal riêng.
 
 3. Tải lại trang sách trên `main-web`, mở **Đọc thử** và chờ trang PDF hiển thị.
    Chọn một trang có nhiều chữ, ví dụ trang PDF 22, rồi chụp vùng trang PDF.
-4. Đăng nhập admin, mở **Kiểm tra leak** tại `http://localhost:5175/admin/logs`
+4. Đăng nhập admin, mở **Truy vết rò rỉ** tại `http://localhost:5175/admin/logs`
    và tải ảnh lên. Với ảnh còn QR và QR đọc được, kết quả hiển thị phiên đã tạo.
 5. Tạo bản sao ảnh, che vùng QR và giữ nguyên phần lớn nội dung của trang.
    Tải ảnh thứ hai lên để kiểm tra bước nhận diện trang và đối chiếu fingerprint
@@ -156,7 +156,7 @@ Giữ file `.env`, token và ảnh chụp phiên local trong môi trường th�
 
 ### 5.1 Luồng điều tra
 
-1. **Có ảnh rò:** vào **Kiểm tra leak**, xác định cuốn sách, trang và mã phiên.
+1. **Có ảnh rò:** vào **Truy vết rò rỉ**, xác định cuốn sách, trang và mã phiên.
 2. **Sang trang Canary:** từ mã phiên (hoặc mã `CNR-xxxxxx` đọc trên ảnh) lấy người dùng và dòng thời gian hành vi
    trên cuốn sách đó. Phiên preview PDF gắn `canary_token_id`; bản đọc thử Google Books có token riêng, mã in trên lớp phủ.
 3. **Xếp hạng nghi vấn:** backend tính điểm Re(w) cho từng người đã đọc cuốn sách, chọn top 10.
