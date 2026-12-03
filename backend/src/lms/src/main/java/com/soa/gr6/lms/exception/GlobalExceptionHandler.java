@@ -34,6 +34,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(code.getStatus()).body(ApiError.of(code));
     }
 
+    @ExceptionHandler(LeakPredictionException.class)
+    public ResponseEntity<ApiError> handleLeakPrediction(LeakPredictionException e) {
+        return ResponseEntity.status(e.getStatus()).body(ApiError.of(e.getStatus(), e.getCode(), e.getMessage()));
+    }
+
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiError> handleDomainException(DomainException e) {
         HttpStatus status = statusOf(e);

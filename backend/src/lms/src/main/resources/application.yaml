@@ -61,6 +61,14 @@ app:
       stream-per-minute: ${CANARY_STREAM_PER_MINUTE:120}
       # Sự kiện mở/đóng/tải lại do trình đọc gửi lên: chặn spam làm phình bảng sự kiện.
       event-per-minute: ${CANARY_EVENT_PER_MINUTE:120}
+  # Proxy tới microservice ai-leak-predictor (FastAPI, chỉ nghe 127.0.0.1).
+  # internal-api-key phải trùng INTERNAL_API_KEY của service Python; để trống = tính năng tắt (503).
+  ai-leak:
+    base-url: ${AI_LEAK_BASE_URL:http://127.0.0.1:6767}
+    internal-api-key: ${AI_LEAK_INTERNAL_API_KEY:}
+    connect-timeout: ${AI_LEAK_CONNECT_TIMEOUT:2s}
+    # Python có thể thử tối đa 3 model Gemini x 20s, nên read-timeout phải dài hơn 60s.
+    read-timeout: ${AI_LEAK_READ_TIMEOUT:90s}
   email-verification:
     challenge-ttl: ${EMAIL_VERIFICATION_TTL:10m}
     resend-cooldown: ${EMAIL_VERIFICATION_RESEND_COOLDOWN:60s}
