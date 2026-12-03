@@ -275,11 +275,12 @@
 .book-preview-dialog__expired {
     position: absolute;
     inset: 0;
+    z-index: 35;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    pointer-events: none;
+    background: #fff;
     text-align: center;
 }
 
@@ -708,6 +709,10 @@
 
 .dark .book-preview-dialog__message--overlay {
     background: oklch(0.24 0.035 265);
+}
+
+.dark .book-preview-dialog__expired {
+    background: rgb(15, 15, 22);
 }
 
 .dark .book-preview-dialog__expired span {
