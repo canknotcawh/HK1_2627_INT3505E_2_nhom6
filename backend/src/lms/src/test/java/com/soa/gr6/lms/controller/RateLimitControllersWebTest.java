@@ -47,7 +47,8 @@ class RateLimitControllersWebTest {
                 new UsernamePasswordAuthenticationToken(
                         new AuthenticatedUser(userId, "reader@example.com", UserRole.USER), null, List.of()));
         readingAccessMvc = MockMvcBuilders
-                .standaloneSetup(new ReadingAccessController(service, new ClientIpResolver(true)))
+                .standaloneSetup(new ReadingAccessController(service, new ClientIpResolver(true),
+                        mock(com.soa.gr6.lms.service.BookPreviewService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
