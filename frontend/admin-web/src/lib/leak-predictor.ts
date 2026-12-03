@@ -1,4 +1,5 @@
-import axios from "axios";
+import { isAxiosError } from "axios";
+import apiClient from "./api-client";
 
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type RecommendedAction = "MONITOR" | "WARN" | "REVOKE_TOKENS" | "SUSPEND_USER";
@@ -39,43 +40,48 @@ export type LeakAnalysisResponse = {
   ranked_suspects: SuspectRankItem[];
 };
 
-function resolveAiBaseUrl(): string {
-  const raw = import.meta.env.VITE_AI_API_BASE_URL || `${window.location.protocol}//localhost:6767`;
-  const parsed = new URL(raw, window.location.origin);
-  if (
-    ["localhost", "127.0.0.1"].includes(parsed.hostname)
-    && !["localhost", "127.0.0.1"].includes(window.location.hostname)
-  ) {
-    parsed.hostname = window.location.hostname;
-  }
-  return parsed.toString().replace(/\/$/, "");
-}
+// Analysis runs up to 3 Gemini models in turn (20s each) behind the LMS proxy, so allow more
+// time than the default request.
+const ANALYZE_TIMEOUT_MS = 100_000;
 
-const aiClient = axios.create({
-  baseURL: resolveAiBaseUrl(),
-  timeout: 45_000,
-});
-
+/** Calls the AI service through the LMS backend proxy (admin JWT + ROLE_ADMIN enforced there). */
 export async function analyzeLeakPredictions(
   payload: AnalyzeLeakPayload,
 ): Promise<LeakAnalysisResponse> {
-  const response = await aiClient.post<LeakAnalysisResponse>(
-    "/api/v1/leak-predictions/analyze",
+  const response = await apiClient.post<LeakAnalysisResponse>(
+    "/admin/leak-predictions/analyze",
     payload,
+    { timeout: ANALYZE_TIMEOUT_MS },
   );
   return response.data;
 }
 
+const aiErrorMessages: Record<string, string> = {
+  AI_SERVICE_UNREACHABLE: "Backend không kết nối được AI service (ai-leak-predictor, cổng 6767). Hãy chắc chắn service đang chạy.",
+  AI_SERVICE_NOT_CONFIGURED: "Backend chưa cấu hình AI_LEAK_INTERNAL_API_KEY nên tính năng AI đang tắt.",
+  AI_SERVICE_AUTH_FAILED: "AI service từ chối khóa nội bộ: AI_LEAK_INTERNAL_API_KEY (backend) phải trùng INTERNAL_API_KEY (AI service).",
+  RATE_LIMITED: "Bạn chạy phân tích quá nhiều lần trong 1 phút. Vui lòng đợi rồi thử lại.",
+};
+
 export function formatAiError(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const detail = (error.response?.data as { detail?: string } | undefined)?.detail;
-    if (detail) {
-      return detail;
+  if (isAxiosError<{ code?: string; message?: string }>(error)) {
+    if (error.code === "ECONNABORTED") {
+      return "Phân tích quá thời gian chờ. Gemini có thể đang quá tải, vui lòng thử lại sau.";
+    }
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      return "Phiên đăng nhập không còn quyền quản trị. Hãy đăng nhập lại bằng tài khoản admin.";
+    }
+    const data = error.response?.data;
+    if (data?.code && aiErrorMessages[data.code]) {
+      return aiErrorMessages[data.code];
+    }
+    if (data?.message) {
+      return data.message;
     }
     if (!error.response) {
-      return `Không kết nối được tới AI service (${resolveAiBaseUrl()}). Hãy chắc chắn đã chạy ai-leak-predictor ở cổng 6767.`;
+      return "Không kết nối được backend. Kiểm tra backend ở cổng 8080.";
     }
-    return `AI service trả lỗi HTTP ${error.response.status}.`;
+    return `Backend trả lỗi HTTP ${error.response.status}.`;
   }
   return error instanceof Error ? error.message : "Không thể chạy phân tích AI.";
 }

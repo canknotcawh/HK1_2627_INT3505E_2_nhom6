@@ -128,8 +128,8 @@ export default function AiLeakPredictorPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-        <strong>Giao diện tạm:</strong> Gọi trực tiếp microservice{" "}
-        <code>ai-leak-predictor</code> ở cổng <code>6767</code> để chấm điểm{" "}
+        <strong>Giao diện tạm:</strong> Gọi microservice <code>ai-leak-predictor</code> qua
+        backend LMS (<code>/api/v1/admin/leak-predictions</code>) để chấm điểm{" "}
         <code>risk_score</code> và xếp hạng bằng Gemini (model chính, tự chuyển sang model dự
         phòng khi quá tải; model thực sự trả lời hiện ở phần tóm tắt).
       </div>
