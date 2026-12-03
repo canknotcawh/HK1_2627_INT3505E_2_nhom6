@@ -12,8 +12,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
+import java.util.Base64;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -79,25 +82,8 @@ public class DevV6PreviewService {
         var marks = BookPreviewQrMarks.read(suspect);
         var tokens = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
         if (tokens.size() > 1) return leakStatus("qr_conflict", start);
-        if (!marks.isEmpty() && Files.isDirectory(root)) {
-            var matches = new LinkedHashSet<Preview>();
-            try (var folders = Files.list(root)) {
-                for (var folder : folders.filter(Files::isDirectory).toList()) {
-                    for (var mark : marks) {
-                        var metadata = folder.resolve(Long.toString(mark.pageNumber())).resolve(mark.fingerprint() + ".json");
-                        if (Files.isRegularFile(metadata)) matches.add(JSON.readValue(metadata.toFile(), Preview.class));
-                    }
-                }
-            }
-            if (matches.size() > 1) return leakStatus("qr_conflict", start);
-            if (!matches.isEmpty()) {
-                var preview = matches.iterator().next();
-                var selection = preview.selection();
-                return leakStatus("qr_match", start).put("top1", preview.sessionId())
-                        .put("bookId", selection.bookId().toString()).put("pdfVersion", selection.pdfVersion())
-                        .put("pageNumber", selection.pageNumber());
-            }
-        }
+        var blindMatch = qrMatch(marks, start);
+        if (blindMatch != null) return blindMatch;
         var match = matching.identify(type, bytes);
         if ("ambiguous".equals(match.status())) return leakStatus("ambiguous_page", start);
         var pages = leakPages();
@@ -117,11 +103,70 @@ public class DevV6PreviewService {
             }
             page = candidates.getFirst();
         }
+        if (workerFoundPage) {
+            var denseMatch = denseQrMatch(type, bytes, page, start);
+            if (denseMatch != null) return denseMatch;
+        }
         var selection = new Selection(page.bookId(), page.pdfVersion(), page.pageNumber());
         return ((tools.jackson.databind.node.ObjectNode) trace(selection, type, bytes, workerFoundPage ? workerUrl : ""))
                 .put("pageNumber", page.pageNumber()).put("bookTitle", page.title())
                 .put("bookId", page.bookId().toString()).put("pdfVersion", page.pdfVersion())
                 .put("elapsedMs", (System.nanoTime() - start) / 1_000_000.0);
+    }
+
+    /** Tìm phiên preview đã phát hành khớp với các mã QR đọc được; null nếu không có phiên nào. */
+    private tools.jackson.databind.node.ObjectNode qrMatch(List<BookPreviewQrMarks.Mark> marks, long start)
+            throws IOException {
+        if (marks.isEmpty() || !Files.isDirectory(root)) return null;
+        var matches = new LinkedHashSet<Preview>();
+        try (var folders = Files.list(root)) {
+            for (var folder : folders.filter(Files::isDirectory).toList()) {
+                for (var mark : marks) {
+                    var metadata = folder.resolve(Long.toString(mark.pageNumber())).resolve(mark.fingerprint() + ".json");
+                    if (Files.isRegularFile(metadata)) matches.add(JSON.readValue(metadata.toFile(), Preview.class));
+                }
+            }
+        }
+        if (matches.size() > 1) return leakStatus("qr_conflict", start);
+        if (matches.isEmpty()) return null;
+        var preview = matches.iterator().next();
+        var selection = preview.selection();
+        return leakStatus("qr_match", start).put("top1", preview.sessionId())
+                .put("bookId", selection.bookId().toString()).put("pdfVersion", selection.pdfVersion())
+                .put("pageNumber", selection.pageNumber());
+    }
+
+    /**
+     * Ảnh cắt nhỏ thường không còn trọn QR theo bộ dò hình. Sau khi worker đã xác định trang, căn ảnh về khung
+     * trang đã phân phối và đọc các ô QR lát dày theo lưới đã biết.
+     */
+    private tools.jackson.databind.node.ObjectNode denseQrMatch(MediaType type, byte[] bytes, PageOption page, long start) {
+        try {
+            var aligned = matching.alignPreview(type, bytes, Duration.ofSeconds(90));
+            if (aligned == null || aligned.alignment() == null) return null;
+            var alignment = aligned.alignment();
+            var image = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(alignment.alignedImagePng())));
+            if (image == null) return null;
+            var bounds = alignment.visibleBounds();
+            var cells = BookPreviewQrMarks.readGrid(image, page.pageNumber(), BookPreviewQrMarks.DENSE_VERSION, box ->
+                    box.x() >= bounds.x() && box.y() >= bounds.y()
+                            && box.x() + box.width() <= bounds.x() + bounds.width()
+                            && box.y() + box.height() <= bounds.y() + bounds.height()
+                            && opaque(image, box.x(), box.y()) && opaque(image, box.x() + box.width() - 1, box.y())
+                            && opaque(image, box.x(), box.y() + box.height() - 1)
+                            && opaque(image, box.x() + box.width() - 1, box.y() + box.height() - 1));
+            var marks = cells.stream().map(cell -> new BookPreviewQrMarks.Mark(cell.fingerprint(),
+                    page.pageNumber(), null)).distinct().toList();
+            var codes = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
+            if (codes.size() > 1) return leakStatus("qr_conflict", start);
+            return qrMatch(marks, start);
+        } catch (IOException | RuntimeException error) {
+            return null;
+        }
+    }
+
+    private static boolean opaque(java.awt.image.BufferedImage image, int x, int y) {
+        return (image.getRGB(x, y) >>> 24) == 255;
     }
 
     public byte[] leakReference(Selection selection) throws IOException {
@@ -208,7 +253,8 @@ public class DevV6PreviewService {
             run("issue", folder.toString(), Integer.toString(selection.pageNumber()), session, body.toString());
             var image = ImageIO.read(body.toFile());
             if (image == null) throw new IOException("Missing V6 image");
-            byte[] bytes = BookPreviewImages.distribute(image, session, selection.pageNumber());
+            byte[] bytes = BookPreviewImages.distribute(image, session, selection.pageNumber(),
+                    BookPreviewQrMarks.Density.DENSE);
             atomicWrite(folder, session + ".png", bytes);
             if (!Files.isRegularFile(metadata)) {
                 JsonNode config = JSON.readTree(folder.resolve("config.json").toFile());

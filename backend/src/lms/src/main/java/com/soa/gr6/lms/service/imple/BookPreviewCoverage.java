@@ -17,7 +17,7 @@ final class BookPreviewCoverage {
     static Coverage find(BufferedImage suspect, BufferedImage original, Distribution page, List<Region> qr) {
         Box crop = qrCrop(suspect, original, page, qr);
         if (crop == null) return null;
-        Box visible = BookPreviewQrMarks.visibleBounds(page.width(), page.height(), crop);
+        Box visible = BookPreviewQrMarks.visibleBounds(page.width(), page.height(), crop, page.algorithmVersion());
         for (var mark : qr) {
             var intersection = mark.original().intersection(crop);
             if (intersection != null) visible = visible == null ? intersection : visible.union(intersection);

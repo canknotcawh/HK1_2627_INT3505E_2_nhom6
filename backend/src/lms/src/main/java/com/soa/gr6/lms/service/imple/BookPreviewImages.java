@@ -41,14 +41,27 @@ final class BookPreviewImages {
     }
 
     static byte[] distribute(BufferedImage image, String fingerprint, int pageNumber) throws IOException {
+        return distribute(image, fingerprint, pageNumber, BookPreviewQrMarks.Density.STANDARD);
+    }
+
+    static byte[] distribute(BufferedImage image, String fingerprint, int pageNumber,
+                             BookPreviewQrMarks.Density density) throws IOException {
         if ((long) image.getWidth() * image.getHeight() < MIN_DECODE_PIXELS) {
             throw new IOException("PDF page is too small for its fingerprint");
         }
         var marked = addSessionFooter(image, fingerprint);
         var body = marked.getSubimage(0, 0, image.getWidth(), image.getHeight());
-        BookPreviewQrMarks.draw(body, fingerprint, pageNumber);
-        if (!matchesQr(BookPreviewQrMarks.read(marked), fingerprint, pageNumber)
-                && !matchesQr(BookPreviewQrMarks.scan(body, image, 0, 0).marks(), fingerprint, pageNumber)) {
+        BookPreviewQrMarks.draw(body, fingerprint, pageNumber, density);
+        boolean verified;
+        if (density == BookPreviewQrMarks.Density.DENSE) {
+            // Ô nhỏ không đọc được bằng bộ dò hình; kiểm tra bằng cách lấy mẫu theo lưới.
+            var cells = BookPreviewQrMarks.readGrid(body, pageNumber, density.algorithm(), box -> true);
+            verified = !cells.isEmpty() && cells.stream().allMatch(cell -> fingerprint.equals(cell.fingerprint()));
+        } else {
+            verified = matchesQr(BookPreviewQrMarks.read(marked), fingerprint, pageNumber)
+                    || matchesQr(BookPreviewQrMarks.scan(body, image, 0, 0).marks(), fingerprint, pageNumber);
+        }
+        if (!verified) {
             throw new IOException("QR verification failed on the rendered page");
         }
         return toPng(marked);
