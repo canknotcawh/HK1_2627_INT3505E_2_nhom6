@@ -1,6 +1,6 @@
 # AI Leak Predictor (`ai-leak-predictor`)
 
-Microservice Python (FastAPI, cổng mặc định `6767`) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, sau đó gọi Gemini API để xếp hạng ngữ cảnh và trả về JSON structured schema. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
+Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, sau đó gọi Gemini API để xếp hạng ngữ cảnh và trả về JSON structured schema. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
 
 ## 1. Cài đặt & cấu hình lần đầu (chỉ làm 1 lần)
 
@@ -23,12 +23,12 @@ Các biến quan trọng trong `.env`:
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `APP_HOST` | `0.0.0.0` | Host lắng nghe của Uvicorn |
+| `APP_HOST` | `127.0.0.1` | Host lắng nghe khi chạy `python -m app.main` (chỉ loopback, xem mục 1.2) |
 | `APP_PORT` | `6767` | Cổng chạy service |
+| `INTERNAL_API_KEY` | *(trống)* | Khóa nội bộ dùng chung với LMS backend (`AI_LEAK_INTERNAL_API_KEY`). Để trống thì mọi lời gọi `/api/v1/leak-predictions/*` bị từ chối (`503`). Dev: `dev-only-ai-leak-internal-key` |
 | `DB_HOST` / `DB_PORT` | `localhost` / `5433` | PostgreSQL của LMS |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `lms` / `lms` / `lms` | Thông tin kết nối DB (chỉ đọc) |
 | `GEMINI_API_KEY` | *(trống)* | API key lấy từ Google AI Studio |
-| `CORS_ALLOWED_ORIGINS` | `localhost:5175`, `localhost:5173`, `localhost:3000` (+ `127.0.0.1`) | Danh sách origin được gọi API, phân tách bằng dấu phẩy |
 | `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini chính dùng để xếp hạng & giải thích |
 | `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.5-flash-lite` | Model dự phòng, thử lần lượt khi model trước bị quá tải (xem mục 1.1) |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Timeout cho mỗi lần gọi một model |
@@ -51,13 +51,26 @@ gemini-4-hydrogen  →  gemini-3.8-flash  →  gemini-3.5-flash-lite
 - Trường `model` trong response là **model thực sự đã trả lời**, có thể khác `GEMINI_MODEL`.
 - Thực tế đã gặp (03/12/2026): `gemini-4-hydrogen` và `gemini-3.8-flash` cùng trả `503 service_unavailable` (*"currently experiencing high demand"*). Đây là quá tải tạm thời phía Google, không phải lỗi cấu hình: cả hai model đều có trong `models.list()` của API key. Lúc đó request được `gemini-3.5-flash-lite` trả lời.
 
+### 1.2. Xác thực: chỉ LMS backend được gọi
+
+```
+admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-predictions/analyze ──X-Internal-Api-Key──▶ ai-leak-predictor 127.0.0.1:6767
+                          (Spring: verify JWT, đọc lại role/status từ DB, ROLE_ADMIN,
+                           hạn mức 5 lần/phút/admin, log audit)
+```
+
+- Trình duyệt **không gọi thẳng** service này nữa, nên service không bật CORS.
+- `POST /api/v1/leak-predictions/analyze` bắt buộc header `X-Internal-Api-Key` trùng `INTERNAL_API_KEY`: thiếu hoặc sai thì `401`; service chưa cấu hình key thì `503` (fail closed).
+- `GET /health` vẫn public (không chứa dữ liệu người dùng), có trường `internal_api_key_configured` để kiểm tra nhanh.
+- Phía LMS cấu hình trong `application.yaml` (`app.ai-leak.*`): `AI_LEAK_BASE_URL` (mặc định `http://127.0.0.1:6767`), `AI_LEAK_INTERNAL_API_KEY` (profile `dev` có sẵn `dev-only-ai-leak-internal-key`), `AI_LEAK_READ_TIMEOUT` (`90s`), `AI_LEAK_ANALYZE_PER_MINUTE` (`5`).
+
 ## 2. Chạy service (các lần sau chỉ cần chạy mục này)
 
 Đảm bảo PostgreSQL (`docker compose up -d` trong `backend/src/lms`) đang chạy, sau đó tại thư mục `backend/src/ai-leak-predictor`:
 
 ```powershell
 cd backend/src/ai-leak-predictor
-python -m uvicorn app.main:app --host 0.0.0.0 --port 6767 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
 ```
 
 - Swagger UI: `http://localhost:6767/docs`
@@ -75,11 +88,14 @@ Kiểm tra trạng thái service, model chính, danh sách model dự phòng và
   "port": 6767,
   "model": "gemini-4-hydrogen",
   "fallback_models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
-  "gemini_configured": true
+  "gemini_configured": true,
+  "internal_api_key_configured": true
 }
 ```
 
 ### `POST /api/v1/leak-predictions/analyze`
+> Admin-web và người dùng gọi qua LMS: `POST http://localhost:8080/api/v1/admin/leak-predictions/analyze` (Bearer token admin), cùng body/response như dưới. Gọi thẳng cổng `6767` cần header `X-Internal-Api-Key`.
+
 Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`user_id IS NOT NULL`) trong cửa sổ thời gian.
 
 **Request body (tất cả đều tùy chọn; có thể gửi `{}`):**
@@ -97,7 +113,8 @@ Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`use
 
 ```powershell
 Invoke-RestMethod -Method Post `
-  -Uri "http://localhost:6767/api/v1/leak-predictions/analyze" `
+  -Uri "http://127.0.0.1:6767/api/v1/leak-predictions/analyze" `
+  -Headers @{ "X-Internal-Api-Key" = "dev-only-ai-leak-internal-key" } `
   -ContentType "application/json" `
   -Body '{"top_k": 10}' | ConvertTo-Json -Depth 6
 ```
@@ -141,7 +158,8 @@ Invoke-RestMethod -Method Post `
 ```
 
 - Nếu không có user nào có `score > 0`: trả về `ranked_suspects: []` (không tốn lượt gọi Gemini).
-- Nếu `from > to` hoặc `book_id` không đúng định dạng UUID: trả `422`.
+- Thiếu/sai `X-Internal-Api-Key`: `401`. Service chưa đặt `INTERNAL_API_KEY`: `503`.
+- Nếu `from > to` hoặc `book_id` không đúng định dạng UUID: trả `422` (qua LMS thành `400 VALIDATION_FAILED`).
 - Nếu DB không kết nối được, thiếu `GEMINI_API_KEY` (khi có ứng viên), hoặc Gemini lỗi (kể cả khi mọi model dự phòng đều quá tải): trả `503`.
 - Dữ liệu gửi cho Gemini đã được ẩn danh: user là `U1, U2…`, phiên là `S1, S2…`, IP là `IP-A, IP-B…`; không gửi email, họ tên, UUID hay IP thật. Tên sách chỉ lấy từ catalog. Alias trong `summary`/`reasoning` được đổi lại thành email trước khi trả về.
 

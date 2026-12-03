@@ -259,13 +259,21 @@ pip install -r requirements.txt
 copy .env.example .env   # mở .env và điền GEMINI_API_KEY (Linux/macOS dùng cp)
 ```
 
+`.env.example` đã có sẵn `INTERNAL_API_KEY=dev-only-ai-leak-internal-key`, trùng khóa mặc định của
+backend ở profile `dev`, nên chạy dev không cần cấu hình thêm. Ngoài dev: đặt cùng một giá trị ngẫu
+nhiên cho `INTERNAL_API_KEY` (AI service) và `AI_LEAK_INTERNAL_API_KEY` (backend).
+
 **Các lần sau (đã cài xong — đảm bảo PostgreSQL ở mục 1 đang chạy):**
 
 ```powershell
 cd backend/src/ai-leak-predictor
-python -m uvicorn app.main:app --host 0.0.0.0 --port 6767 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
 ```
 
+- Service chỉ nghe `127.0.0.1` và không bật CORS: `admin-web` gọi qua backend tại
+  `POST /api/v1/admin/leak-predictions/analyze` (cần token ADMIN, giới hạn 5 lần/phút/admin);
+  backend chuyển tiếp sang `6767` kèm header `X-Internal-Api-Key`. Backend và AI service phải chạy
+  trên cùng máy (hoặc đặt `AI_LEAK_BASE_URL`).
 - Swagger UI: `http://localhost:6767/docs`
 - Health check: `GET http://localhost:6767/health`
 - Chạy test: `python -m pytest -v`
