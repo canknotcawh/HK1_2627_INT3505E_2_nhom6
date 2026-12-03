@@ -1,0 +1,27 @@
+@startuml
+title LMS — Resource model: Thể loại
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Thể loại" {
+    entity CategoryRequest {
+        * name: String
+    }
+    entity CategoryResponse {
+        id: UUID
+        name: String
+        bookCount: Long
+    }
+    entity CategoryMergeRequest {
+        * targetId: UUID
+    }
+}
+
+@enduml

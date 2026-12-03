@@ -1,0 +1,38 @@
+@startuml
+title LMS — Resource model: Người dùng
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Người dùng" {
+    entity UserResponse {
+        id: UUID
+        fullName: String
+        email: String
+        role: String
+    }
+    entity UpdateProfileRequest {
+        * fullName: String
+    }
+    entity ChangePasswordRequest {
+        * currentPassword: String
+        * newPassword: String
+    }
+    entity AdminUserResponse {
+        id: UUID
+        email: String
+        fullName: String
+        role: String
+        status: String
+        createdAt: Date
+        updatedAt: Date
+    }
+}
+
+@enduml

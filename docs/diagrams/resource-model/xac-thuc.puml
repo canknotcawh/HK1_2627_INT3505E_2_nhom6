@@ -1,0 +1,62 @@
+@startuml
+title LMS — Resource model: Xác thực
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Xác thực" {
+    entity GoogleLoginRequest {
+        * idToken: String
+    }
+    entity PasswordLoginRequest {
+        * email: String
+        * password: String
+    }
+    entity RegisterRequest {
+        * email: String
+        * password: String
+        * fullName: String
+    }
+    entity RefreshRequest {
+        * refreshToken: String
+    }
+    entity LogoutRequest {
+        * refreshToken: String
+    }
+    entity PasswordResetRequest {
+        * email: String
+    }
+    entity PasswordResetConfirmRequest {
+        * token: String
+        * newPassword: String
+    }
+    entity EmailVerificationConfirmRequest {
+        email: String
+        code: String
+        token: String
+        validCombination: Boolean
+    }
+    entity EmailVerificationResendRequest {
+        * email: String
+    }
+    entity MessageResponse {
+        message: String
+    }
+    entity AccessTokenResponse {
+        accessToken: String
+        refreshToken: String
+    }
+    entity AuthResponse {
+        accessToken: String
+        refreshToken: String
+        user: UserResponse
+    }
+}
+
+@enduml

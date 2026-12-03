@@ -1,0 +1,41 @@
+@startuml
+title LMS — Resource model: Đánh giá
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Đánh giá" {
+    entity ReviewRequest {
+        * rating: Integer
+        comment: String
+    }
+    entity ReviewResponse {
+        id: UUID
+        bookId: UUID
+        userId: UUID
+        userName: String
+        rating: Integer
+        comment: String
+        status: String
+        createdAt: Date
+        updatedAt: Date
+    }
+    entity ReviewStatsResponse {
+        averageRating: BigDecimal
+        totalReviews: Long
+        ratingDistribution: Map
+    }
+    entity ReviewEligibilityResponse {
+        eligible: Boolean
+        alreadyReviewed: Boolean
+        reason: String
+    }
+}
+
+@enduml

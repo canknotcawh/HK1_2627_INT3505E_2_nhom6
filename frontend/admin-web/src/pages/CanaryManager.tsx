@@ -138,8 +138,9 @@ const groupKey = (group: GroupSummary) => `${group.book.id}:${group.user.id}`;
 export default function CanaryManager() {
   const [searchParams] = useSearchParams();
   const bookId = searchParams.get("bookId") ?? "";
+  const linkedTokenId = searchParams.get("tokenId");
 
-  const [tab, setTab] = useState<"groups" | "lookup">("groups");
+  const [tab, setTab] = useState<"groups" | "lookup">(linkedTokenId ? "lookup" : "groups");
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -161,7 +162,7 @@ export default function CanaryManager() {
   const [accessError, setAccessError] = useState<string | null>(null);
   const [readingEvents, setReadingEvents] = useState<Record<string, ReadingEventRow[]>>({});
 
-  const [lookupValue, setLookupValue] = useState("");
+  const [lookupValue, setLookupValue] = useState(linkedTokenId ?? "");
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
@@ -285,6 +286,18 @@ export default function CanaryManager() {
       setBusyId(null);
     }
   };
+
+  useEffect(() => {
+    if (!linkedTokenId) return;
+    const request = new AbortController();
+    apiClient.get<LookupResult>("/admin/canary-tokens/lookup", {
+      params: { value: linkedTokenId },
+      signal: request.signal,
+    }).then(response => setLookupResult(response.data)).catch(error => {
+      if (!request.signal.aborted) setLookupError(actionErrorMessage(error, "Không tra cứu được token."));
+    });
+    return () => request.abort();
+  }, [linkedTokenId]);
 
   const lookup = async (event: React.FormEvent) => {
     event.preventDefault();

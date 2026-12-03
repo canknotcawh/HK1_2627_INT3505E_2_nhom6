@@ -9,6 +9,7 @@ import UserRequest from "../pages/UserRequest";
 import Borrow from "../pages/Borrow";
 import BookCatalog from "../pages/BookCatalog";
 import Categories from "../pages/Categories";
+import PreviewLogsPage from "../pages/PreviewLogsPage";
 import ReviewManagement from "../pages/ReviewManagement";
 import CanaryManager from "../pages/CanaryManager";
 
@@ -29,7 +30,7 @@ export const adminRoutes: AdminRouteDef[] = [
     { path: "canary", fullPath: "/admin/canary", element: <CanaryManager />, handle: { title: "Canary & bản đọc", label: "Canary & bản đọc" } },
     { path: "loans", fullPath: "/admin/loans", element: <Borrow />, handle: { title: "Quản lý mượn/trả", label: "Quản lý mượn/trả" } },
     { path: "return-requests", fullPath: "/admin/return-requests", element: <UserRequest />, handle: { title: "Yêu cầu trả sách", label: "Yêu cầu trả sách" } },
-    { path: "logs", fullPath: "/admin/logs", element: <></>, handle: { title: "Nhật ký", label: "Nhật ký" } },
+    { path: "logs", fullPath: "/admin/logs", element: <PreviewLogsPage />, handle: { title: "Kiểm tra leak", label: "Kiểm tra leak" } },
 ];
 
 const router = createBrowserRouter([
@@ -50,6 +51,8 @@ const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
             { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+            { path: "dev", element: <Navigate to="/admin/logs" replace /> },
+            { path: "dev-v6", element: <Navigate to="/admin/logs" replace /> },
             ...adminRoutes.map(({ path, element, handle }) => ({ path, element, handle })),
         ],
     },

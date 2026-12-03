@@ -1,5 +1,5 @@
 type GoogleBooksViewer = {
-    load: (identifier: string, notFound?: () => void, success?: () => void) => void;
+    load: (identifier: string | string[], notFound?: () => void, success?: () => void) => void;
 };
 
 export type GoogleBooksApi = {

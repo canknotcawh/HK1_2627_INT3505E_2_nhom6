@@ -1,145 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { EyeOff, LoaderCircle, ShieldAlert, X } from "lucide-react";
-import type { GoogleBooksApi } from "../../lib/google-identity";
 import { useAuth } from "../../contexts/AuthContext";
+import { loadGoogleBooksApi, previewCandidates, tryLoadViewer } from "../../lib/google-books-preview";
 import { reportSecurityEvent } from "../../lib/security-events";
 
-const GOOGLE_BOOKS_SCRIPT = "https://www.google.com/books/jsapi.js";
 const PREVIEW_DURATION_SECONDS = 180;
 const PREVIEW_EXPIRY_PREFIX = "book-preview-expiry:";
-let googleBooksApiPromise: Promise<GoogleBooksApi> | undefined;
 
 function getPreviewSecondsLeft(ggId: string): number {
   const expiresAt = Number(window.sessionStorage.getItem(`${PREVIEW_EXPIRY_PREFIX}${ggId}`));
   return expiresAt > 0
     ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
     : PREVIEW_DURATION_SECONDS;
-}
-
-function loadGoogleBooksApi(): Promise<GoogleBooksApi> {
-  const readyBooks = window.google?.books;
-  if (readyBooks && readyBooks.DefaultViewer) return Promise.resolve(readyBooks);
-  if (googleBooksApiPromise) return googleBooksApiPromise;
-
-  googleBooksApiPromise = new Promise<GoogleBooksApi>((resolve, reject) => {
-    const initialize = () => {
-      const books = window.google?.books;
-      if (!books) {
-        reject(new Error("Google Books API did not initialize."));
-        return;
-      }
-
-      if (books.DefaultViewer) {
-        resolve(books);
-        return;
-      }
-
-      try {
-        books.load({ language: "vi" });
-        let settled = false;
-        let intervalId: number | undefined;
-        let timeoutId: number | undefined;
-        const checkReady = () => {
-          const ready = window.google?.books;
-          if (!ready?.DefaultViewer || settled) return;
-          settled = true;
-          if (intervalId !== undefined) window.clearInterval(intervalId);
-          if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-          resolve(ready);
-        };
-
-        books.setOnLoadCallback(checkReady);
-        if (!settled) intervalId = window.setInterval(checkReady, 100);
-        if (!settled) timeoutId = window.setTimeout(() => {
-          window.clearInterval(intervalId);
-          reject(new Error("Google Books viewer did not become ready."));
-        }, 15000);
-        checkReady();
-      } catch (error) {
-        reject(error);
-      }
-    };
-
-    if (readyBooks?.load) {
-      initialize();
-    } else {
-      let script = document.querySelector<HTMLScriptElement>(`script[src="${GOOGLE_BOOKS_SCRIPT}"]`);
-      if (!script) {
-        script = document.createElement("script");
-        script.src = GOOGLE_BOOKS_SCRIPT;
-        script.async = true;
-        script.onerror = () => {
-          script?.remove();
-          reject(new Error("Could not load Google Books API."));
-        };
-        script.addEventListener("load", initialize, { once: true });
-        document.head.appendChild(script);
-      } else {
-        script.addEventListener("load", initialize, { once: true });
-      }
-    }
-  }).catch((error: unknown) => {
-    googleBooksApiPromise = undefined;
-    throw error;
-  });
-
-  return googleBooksApiPromise!;
-}
-
-function previewCandidates(ggId: string | null, isbn13?: string | null): string[] {
-  const candidates: string[] = [];
-  if (ggId) candidates.push(ggId);
-  if (isbn13) candidates.push(`ISBN:${isbn13}`);
-  return candidates;
-}
-
-function tryLoadViewer(books: GoogleBooksApi, container: HTMLElement, id: string): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    try {
-      const viewer = new books.DefaultViewer(container);
-      viewer.load(id, () => resolve(false), () => resolve(true));
-    } catch {
-      resolve(false);
-    }
-  });
-}
-
-const previewProbeCache = new Map<string, Promise<boolean>>();
-
-/** Quietly checks whether Google Books can embed a preview, so the button can say so up front. */
-export function probePreviewAvailable(ggId: string | null, isbn13?: string | null): Promise<boolean> {
-  const candidates = previewCandidates(ggId, isbn13);
-  if (candidates.length === 0) return Promise.resolve(false);
-  const key = candidates.join("|");
-  const cached = previewProbeCache.get(key);
-  if (cached) return cached;
-
-  const probe = loadGoogleBooksApi()
-    .then(async (books) => {
-      const holder = document.createElement("div");
-      holder.setAttribute("aria-hidden", "true");
-      holder.style.cssText = "position:fixed;left:-9999px;top:0;width:320px;height:240px;overflow:hidden";
-      document.body.appendChild(holder);
-      try {
-        for (const id of candidates) {
-          if (await tryLoadViewer(books, holder, id)) return true;
-          holder.innerHTML = "";
-        }
-        return false;
-      } finally {
-        holder.remove();
-      }
-    })
-    .catch(() => {
-      previewProbeCache.delete(key);
-      return true;
-    });
-  previewProbeCache.set(key, probe);
-  return probe;
-}
-
-export function preloadGoogleBooksApi() {
-  void loadGoogleBooksApi().catch(() => undefined);
 }
 
 type BookPreviewDialogProps = {
@@ -331,17 +203,9 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
       .then(async (books) => {
         if (!active || timedOut || !viewerRef.current) return;
 
-        for (const id of previewCandidates(ggId, isbn13)) {
-          if (!active || timedOut || !viewerRef.current) return;
-          viewerRef.current.innerHTML = "";
-          if (await tryLoadViewer(books, viewerRef.current, id)) {
-            clearLoadTimeout();
-            if (active) setState("ready");
-            return;
-          }
-        }
+        const available = await tryLoadViewer(books, viewerRef.current, previewCandidates(ggId, isbn13));
         clearLoadTimeout();
-        if (active) setState("unavailable");
+        if (active && !timedOut) setState(available ? "ready" : "unavailable");
       })
       .catch(() => {
         clearLoadTimeout();
@@ -399,6 +263,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
         <h2 id="book-preview-title" className="truncate text-sm font-semibold text-gray-800 sm:text-base">
           Preview: {title}
         </h2>
+        {state === "ready" && <span className="book-preview-dialog__label">BẢN ĐỌC THỬ</span>}
         {state === "ready" && (
           <span className="book-preview-dialog__timer" role="timer" aria-label={`Thời gian xem trước còn lại ${clock}`}>
             {clock}

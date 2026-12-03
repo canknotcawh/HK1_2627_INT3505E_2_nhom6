@@ -244,3 +244,111 @@ tự **skip** nếu không có biến môi trường, và cần role có quyền
 LMS_TEST_DB_URL='jdbc:postgresql://127.0.0.1:5433/lms_test' \
 LMS_TEST_DB_USER=lms LMS_TEST_DB_PASSWORD=lms ./mvnw clean test
 ```
+
+## 5. Nhận dạng trang PDF trong tab Dev
+
+Chạy Spring với PostgreSQL trong Compose để Flyway tạo bảng lập chỉ mục. Đặt
+`PAGE_MATCHING_TOKEN` thành cùng một giá trị bí mật trong môi trường của Spring
+và Docker Compose. Có thể dùng `.env` cục bộ nếu dùng script khởi động của dự án.
+Worker nghe tại `127.0.0.1:8092` và tải mô hình vào volume riêng ở lần chạy đầu.
+
+Chạy từ `backend/src/lms`. Thay đường dẫn PDF bằng đường dẫn tuyệt đối mà Docker
+truy cập được. Khi chạy Docker qua WSL, dùng đường dẫn dạng `/mnt/d/…`.
+
+```bash
+docker compose --profile page-matching up -d --build page-matching
+docker compose --profile page-matching logs -f page-matching
+docker compose --profile page-matching run --rm \
+  -v "/absolute/path/to/giao-trinh.pdf:/input/document.pdf:ro" \
+  page-matching python index_pdf.py /input/document.pdf --name "Giáo trình Kiểm thử Phần mềm"
+```
+
+Bản giáo trình dùng cho bộ ảnh cục bộ là bản 340 trang tại
+`.cache/lms-dev/previews/58869ca5-a37f-44f3-8938-678730ccd876.pdf`, tính từ thư
+mục gốc của repo. Bản master cùng SHA-256 cũng dùng được. Lệnh lập chỉ mục in
+`document_id` để đối chiếu. Số trang trong Dev tính từ trang đầu của PDF.
+
+Đăng nhập admin và vào **Dev** để tải JPEG hoặc PNG tối đa 10 MiB. Khi tìm được
+trang, Dev hiển thị ảnh gốc cạnh ảnh nghi vấn. Ảnh chụp bị cắt quá sát hoặc có
+nhiều trang phù hợp có thể cho kết quả chưa xác định.
+
+Chọn chế độ **Căn chỉnh ảnh** để xem ảnh canonical cạnh ảnh nghi vấn đã đưa về
+cùng hệ tọa độ. Vùng trong suốt nằm ngoài phần ảnh hợp lệ. Có thể tải mặt nạ
+PNG riêng để dùng trong bước xử lý tiếp theo.
+
+`POST /api/v1/admin/page-matching/align` nhận ảnh như endpoint nhận dạng. Khi
+có phép biến đổi SIFT đã xác minh, kết quả `alignment` chứa PNG đã căn chỉnh,
+PNG mặt nạ, homography từ ảnh đầu vào sau khi áp dụng hướng EXIF, vùng còn nhìn
+thấy và góc, tỷ lệ hiệu chỉnh tại tâm ảnh. Mặt nạ có giá trị 255 ở pixel hợp
+lệ và 0 nơi thiếu dữ liệu ảnh. Nó đánh dấu vùng có dữ liệu theo hình học,
+còn vật che hoặc giao diện trình duyệt vẫn có thể xuất hiện trong vùng đó.
+
+`dwtGrid` liệt kê các block đủ 128×128 px hợp lệ với hàng và cột tính từ 1,
+tọa độ pixel tính từ 0. `space: preview` dùng kích thước bản đọc ghi trong
+nhật ký, còn `space: canonical` dùng kích thước ảnh lập chỉ mục khi thiếu
+thông tin bản đọc.
+
+Chọn **Tiền xử lý ảnh** trong mục **Chế độ**, tải ảnh, rồi chọn **Chuẩn bị tiền
+xử lý**. Sau khi Dev căn chỉnh ảnh, chọn các nhánh theo loại nhiễu và bấm
+**Chạy bộ lọc đã chọn**. Mỗi nhánh nhận cùng PNG đã căn chỉnh và trả một PNG
+có kích thước canonical và mặt nạ alpha ban đầu. Dev hiển thị từng phiên bản
+riêng để đối chiếu.
+
+API `POST /api/v1/admin/page-matching/preprocess/{method}/{documentId}/{pageNumber}`
+nhận PNG RGBA đã căn chỉnh có mặt nạ alpha nhị phân. Các giá trị `method` là
+`notch`, `color`, `gamma`, `contrast`, `wiener`, `median`, `deblock` và
+`esdnet`. Giới hạn đầu vào tiền xử lý là 25 MiB và 6 triệu pixel. Nhánh
+ESDNet chạy trên vùng bao dữ liệu hợp lệ tối đa 2,5 triệu pixel.
+
+Để cài nhánh ESDNet trên môi trường khác, lấy `model/nets.py` và
+`uhdm_checkpoint.pth` từ [kho UHDM chính thức](https://github.com/CVMI-Lab/UHDM).
+Đặt hai tệp trong cùng một thư mục, rồi chạy từ `backend/src/lms`.
+
+```bash
+docker compose --profile page-matching build page-matching
+docker compose --profile page-matching run --rm -v "/absolute/model-dir:/artifacts" \
+  page-matching python export_esdnet.py /artifacts/nets.py /artifacts/uhdm_checkpoint.pth /artifacts/esdnet.pt
+docker compose --profile page-matching cp /absolute/model-dir/esdnet.pt page-matching:/models/esdnet.pt
+```
+
+Trong chế độ **Tiền xử lý ảnh**, chọn **Giải mã mã phiên** để giải mã từ ảnh
+đã căn chỉnh và các phiên bản lọc tạo thành công. Decoder lấy kích thước raster
+bản đọc từ dữ liệu đã lưu và chỉ bỏ phiếu trên các block DWT có đủ pixel hợp lệ.
+Các trọng số cho ảnh không lọc, notch, hiệu chỉnh màu và Wiener lần lượt là
+0,10, 0,40, 0,35 và 0,15. ESDNet có trọng số 0,20 và các nhánh còn lại dùng
+0,15. Mỗi bit được quyết định theo tổng trọng số của các nhánh gửi lên.
+
+Kết quả cần vượt kiểm tra pilot, Reed–Solomon và HMAC của encoder. Điểm tin
+cậy là tỷ lệ đồng thuận có trọng số với codeword sau khi sửa lỗi, tính trung
+bình trên các block được xác thực của mã đó. Dev chỉ hiện liên kết đến phiên
+trong Nhật ký khi điểm đạt từ 80%, có một mã duy nhất và database có bản phát
+đúng tài liệu và trang trong thời hạn lưu Nhật ký.
+
+`POST /api/v1/admin/page-matching/decode/{documentId}/{pageNumber}` nhận
+`multipart/form-data`, với phần `raw` bắt buộc và các phần tùy chọn mang tên
+nhánh lọc. Tổng tải lên dùng chung giới hạn multipart của LMS.
+
+Để chạy toàn bộ luồng, chọn **Bỏ phiếu** rồi tải ảnh lên. Dev dùng chỉ mục
+hiện có để tìm trang và căn chỉnh, chạy bảy bộ lọc cổ điển độc lập trên cùng
+ảnh căn chỉnh, rồi tự giải mã từ ảnh đó và các nhánh tạo thành công.
+ESDNet có thể chọn riêng trong chế độ **Tiền xử lý ảnh**.
+
+Chạy kiểm thử xác minh hình học trong worker bằng
+`docker compose --profile page-matching run --rm page-matching python -m unittest test_matching`.
+
+### Kết quả trên bộ ảnh cục bộ
+
+Đối chiếu 15 ảnh trong `images-testcase` với bản giáo trình 340 trang. Các tên
+dưới đây dùng tiền tố tên JPEG hoặc giờ trong tên PNG. Kết quả chỉ phản ánh
+bộ ảnh này.
+
+| Ảnh | Trang xuất hiện | Kết quả |
+| --- | --- | --- |
+| JPEG `1795872741914`, `1795872742523`, `1795872742749`, `1795872743026`, `1795872743297`, `1795872743531` | 6 | Xác minh trang 6 bằng SIFT |
+| JPEG `1795872742111` | 7 | Xác minh trang 7 bằng SIFT |
+| PNG `202933`, `202937` | 1 | Xác minh trang 1 khi SIFT và LightGlue cùng cho phép chiếu nhất quán |
+| PNG `202944` | 3 | Xác minh trang 3 bằng SIFT |
+| PNG `202949` | 4 | Xác minh trang 4 bằng SIFT |
+| PNG `202957` | 5 | Xác minh trang 5 bằng SIFT |
+| PNG `203001`, `203007` | 6 | Phần văn bản nhìn thấy quá nhỏ để xác minh |
+| PNG `203012` | 5 và 6 | Chỉ phần thuộc trang 5 đủ bằng chứng hình học, xác minh trang 5 bằng SIFT |

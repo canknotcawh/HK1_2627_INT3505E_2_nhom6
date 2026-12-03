@@ -1,0 +1,54 @@
+@startuml
+title LMS — Resource model: Sách
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Sách" {
+    entity BookRequest {
+        isbn13: String
+        * title: String
+        subtitle: String
+        description: String
+        language: String
+        publishedYear: Integer
+        pageCount: Integer
+        coverImageUrl: String
+        totalCopies: Integer
+        ggId: String
+        categories: List<String>
+    }
+    entity BookResponse {
+        id: UUID
+        isbn13: String
+        title: String
+        subtitle: String
+        description: String
+        language: String
+        publishedYear: Integer
+        pageCount: Integer
+        coverImageUrl: String
+        totalCopies: Integer
+        availableCopies: Integer
+        ratingAvg: BigDecimal
+        ratingCount: Integer
+        status: String
+        createdAt: Date
+        updatedAt: Date
+        authors: List<String>
+        categories: List<String>
+        ggId: String
+    }
+    entity CopyCountsRequest {
+        totalCopies: Integer
+        availableCopies: Integer
+    }
+}
+
+@enduml

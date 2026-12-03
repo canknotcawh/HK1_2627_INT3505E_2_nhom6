@@ -1,0 +1,36 @@
+@startuml
+title LMS — Resource model: Thống kê admin
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Thống kê admin" {
+    entity AdminStatsResponse {
+        totalUsers: Long
+        totalAdmins: Long
+        activeBooks: Long
+        totalCopies: Long
+        availableCopies: Long
+        loansByStatus: Map
+        loansPerDay: List<DailyLoans>
+        topCategories: List<NamedCount>
+        topBooks: List<NamedCount>
+    }
+    entity DailyLoans {
+        date: Date
+        borrowed: Long
+        returned: Long
+    }
+    entity NamedCount {
+        name: String
+        count: Long
+    }
+}
+
+@enduml
