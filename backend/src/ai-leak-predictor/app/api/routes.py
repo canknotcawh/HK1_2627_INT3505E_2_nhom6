@@ -1,9 +1,10 @@
 from datetime import UTC, datetime, timedelta
 
 import psycopg
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.security import require_internal_api_key
 from app.ai import (
     GeminiConfigurationError,
     GeminiLeakAnalyzer,
@@ -14,7 +15,11 @@ from app.config import Settings
 from app.db import InvalidBookIdError, LeakEventRepository
 from app.scoring import aggregate_user_risks
 
-router = APIRouter(prefix="/api/v1/leak-predictions", tags=["leak-predictions"])
+router = APIRouter(
+    prefix="/api/v1/leak-predictions",
+    tags=["leak-predictions"],
+    dependencies=[Depends(require_internal_api_key)],
+)
 
 
 class AnalyzeLeakRequest(BaseModel):

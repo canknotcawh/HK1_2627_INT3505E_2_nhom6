@@ -34,6 +34,9 @@ class Settings(BaseSettings):
         default="http://localhost:5175,http://127.0.0.1:5175,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
     )
 
+    # Shared secret with LMS (app.ai-leak.internal-api-key). Empty = analysis routes refuse all calls.
+    internal_api_key: str = Field(default="")
+
     db_host: str = Field(default="localhost")
     db_port: int = Field(default=5433, ge=1, le=65535)
     db_name: str = Field(default="lms")

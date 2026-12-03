@@ -7,6 +7,7 @@ from app.main import create_app
 def test_default_settings():
     settings = Settings(_env_file=None)
     assert settings.app_port == 6767
+    assert settings.internal_api_key == ""
     assert settings.gemini_model == "gemini-4-hydrogen"
     assert settings.gemini_fallback_models == "gemini-3.8-flash,gemini-3.5-flash-lite"
     assert settings.dedup_seconds == 2
@@ -30,6 +31,7 @@ def test_health_endpoint():
         "model": "gemini-4-hydrogen",
         "fallback_models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
         "gemini_configured": False,
+        "internal_api_key_configured": False,
     }
 
 

@@ -40,6 +40,7 @@ def create_app(
             "model": resolved.gemini_model,
             "fallback_models": list(resolved.gemini_model_candidates[1:]),
             "gemini_configured": bool(resolved.gemini_api_key.strip()),
+            "internal_api_key_configured": bool(resolved.internal_api_key.strip()),
         }
 
     return application

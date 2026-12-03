@@ -12,6 +12,9 @@ from app.config import Settings
 from app.db import LeakEventRepository
 from app.main import create_app
 
+INTERNAL_KEY = "test-internal-key"
+AUTH_HEADERS = {"X-Internal-Api-Key": INTERNAL_KEY}
+
 T0 = datetime(2026, 11, 29, 10, 0, 0, tzinfo=UTC)
 
 
@@ -98,7 +101,7 @@ def test_analyze_endpoint_end_to_end_pipeline():
         }
     )
 
-    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    settings = Settings(_env_file=None, gemini_api_key="test-key", internal_api_key=INTERNAL_KEY)
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
     prompts: list[str] = []
 
@@ -107,7 +110,7 @@ def test_analyze_endpoint_end_to_end_pipeline():
         return SimpleNamespace(output_text=ai_json)
 
     analyzer = GeminiLeakAnalyzer(settings, interaction_caller=fake_caller)
-    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     response = client.post(
         "/api/v1/leak-predictions/analyze",
@@ -137,10 +140,10 @@ def test_analyze_endpoint_end_to_end_pipeline():
 
 
 def test_analyze_empty_body_returns_empty_list_when_no_candidates():
-    settings = Settings(_env_file=None, gemini_api_key="")
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], []]))
     analyzer = GeminiLeakAnalyzer(settings)
-    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     response = client.post("/api/v1/leak-predictions/analyze")
 
@@ -151,10 +154,10 @@ def test_analyze_empty_body_returns_empty_list_when_no_candidates():
 
 
 def test_analyze_rejects_invalid_book_id_and_reversed_window():
-    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    settings = Settings(_env_file=None, gemini_api_key="test-key", internal_api_key=INTERNAL_KEY)
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], []]))
     analyzer = GeminiLeakAnalyzer(settings)
-    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     bad_book = client.post(
         "/api/v1/leak-predictions/analyze",
@@ -182,10 +185,10 @@ def test_analyze_returns_503_when_gemini_key_missing_with_candidates():
         [],
     ]
 
-    settings = Settings(_env_file=None, gemini_api_key="")
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
     analyzer = GeminiLeakAnalyzer(settings)
-    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     response = client.post("/api/v1/leak-predictions/analyze")
 
@@ -196,11 +199,53 @@ def test_analyze_returns_503_when_database_unavailable():
     def broken_conn():
         raise psycopg.OperationalError("connection refused")
 
-    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    settings = Settings(_env_file=None, gemini_api_key="test-key", internal_api_key=INTERNAL_KEY)
     repo = LeakEventRepository(connection_factory=broken_conn)
     analyzer = GeminiLeakAnalyzer(settings)
-    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
+    client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     response = client.post("/api/v1/leak-predictions/analyze")
 
     assert response.status_code == 503
+
+
+def _empty_client(settings: Settings, headers: dict[str, str] | None = None) -> TestClient:
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], []]))
+    return TestClient(
+        create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)),
+        headers=headers or {},
+    )
+
+
+def test_analyze_requires_internal_api_key():
+    settings = Settings(_env_file=None, internal_api_key=INTERNAL_KEY)
+
+    missing = _empty_client(settings).post("/api/v1/leak-predictions/analyze", json={})
+    wrong = _empty_client(settings, {"X-Internal-Api-Key": "guess"}).post(
+        "/api/v1/leak-predictions/analyze", json={}
+    )
+    ok = _empty_client(settings, AUTH_HEADERS).post("/api/v1/leak-predictions/analyze", json={})
+
+    assert missing.status_code == 401
+    assert wrong.status_code == 401
+    assert ok.status_code == 200
+
+
+def test_analyze_fails_closed_when_internal_api_key_not_configured():
+    settings = Settings(_env_file=None, internal_api_key="")
+
+    response = _empty_client(settings, {"X-Internal-Api-Key": ""}).post(
+        "/api/v1/leak-predictions/analyze", json={}
+    )
+
+    assert response.status_code == 503
+    assert "INTERNAL_API_KEY" in response.json()["detail"]
+
+
+def test_health_stays_public_without_internal_api_key():
+    settings = Settings(_env_file=None, internal_api_key=INTERNAL_KEY)
+
+    response = _empty_client(settings).get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["internal_api_key_configured"] is True
