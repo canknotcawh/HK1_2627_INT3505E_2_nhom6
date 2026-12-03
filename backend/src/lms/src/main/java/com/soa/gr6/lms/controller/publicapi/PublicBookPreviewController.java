@@ -1,6 +1,8 @@
 package com.soa.gr6.lms.controller.publicapi;
 
 import com.soa.gr6.lms.dto.BookPreviewSessionResponse;
+import com.soa.gr6.lms.exception.ApiException;
+import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.BookPreviewService;
 import org.springframework.http.CacheControl;
@@ -38,8 +40,12 @@ public class PublicBookPreviewController {
     @PostMapping("/sessions")
     public ResponseEntity<BookPreviewSessionResponse> start(
             @PathVariable UUID bookId, @AuthenticationPrincipal AuthenticatedUser user) {
+        // Đọc thử yêu cầu đăng nhập để mọi phiên đều gắn được với một người dùng.
+        if (user == null) {
+            throw new ApiException(ErrorCode.UNAUTHORIZED);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
-                .body(previews.start(bookId, user == null ? null : user.id()));
+                .body(previews.start(bookId, user.id()));
     }
 
     @PostMapping(path = "/events", consumes = MediaType.TEXT_PLAIN_VALUE)

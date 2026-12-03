@@ -43,7 +43,7 @@ public class CanaryToken {
     private Book book;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "file_id", nullable = false)
+    @JoinColumn(name = "file_id")
     private BookFile file;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

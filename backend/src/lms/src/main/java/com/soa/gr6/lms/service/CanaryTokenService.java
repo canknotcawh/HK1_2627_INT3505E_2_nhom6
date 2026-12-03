@@ -21,6 +21,12 @@ public interface CanaryTokenService {
 
     CanaryLinkResponse issue(UUID userId, UUID bookId, CanaryPurpose purpose, ClientFingerprint fingerprint);
 
+    /**
+     * Token PREVIEW cho bản đọc thử bên ngoài (Google Books): không có file để stream, chỉ dùng để
+     * ghi dòng thời gian hành vi và in mã canary lên lớp phủ nhìn thấy được.
+     */
+    CanaryLinkResponse issueExternalPreview(UUID userId, UUID bookId, ClientFingerprint fingerprint);
+
     ReadingAccessResponse readingAccess(UUID userId, UUID bookId);
 
     /** Kiểm tra token và trả stream (đã cắt theo Range nếu có). */

@@ -23,6 +23,9 @@ public interface CanaryTokenRepository extends JpaRepository<CanaryToken, UUID> 
 
     List<CanaryToken> findByUserIdAndBookIdAndRevokedAtIsNull(UUID userId, UUID bookId);
 
+    List<CanaryToken> findByUserIdAndBookIdAndPurposeAndIssuedAtAfter(
+            UUID userId, UUID bookId, com.soa.gr6.lms.domain.enums.CanaryPurpose purpose, java.time.Instant after);
+
     /**
      * Một trang nhóm (sách, người đọc), tìm được theo mã, email, họ tên hoặc tên sách.
      * Thứ tự cố định trong query; Pageable chỉ dùng cho LIMIT/OFFSET nên phân trang diễn ra ở DB.
