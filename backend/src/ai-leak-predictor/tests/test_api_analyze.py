@@ -207,6 +207,7 @@ def test_analyze_returns_503_when_database_unavailable():
     response = client.post("/api/v1/leak-predictions/analyze")
 
     assert response.status_code == 503
+    assert response.json()["detail"] == "Database unavailable."
 
 
 def _empty_client(settings: Settings, headers: dict[str, str] | None = None) -> TestClient:

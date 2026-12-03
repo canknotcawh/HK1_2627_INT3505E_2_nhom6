@@ -28,12 +28,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_host: str = Field(default="0.0.0.0")
+    # Loopback only: browsers reach this service through the LMS Spring proxy, never directly
+    app_host: str = Field(default="127.0.0.1")
     app_port: int = Field(default=6767, ge=1, le=65535)
-    cors_allowed_origins: str = Field(
-        default="http://localhost:5175,http://127.0.0.1:5175,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
-    )
-
     # Shared secret with LMS (app.ai-leak.internal-api-key). Empty = analysis routes refuse all calls.
     internal_api_key: str = Field(default="")
 
@@ -62,14 +59,6 @@ class Settings(BaseSettings):
             if name and name not in seen:
                 seen.append(name)
         return tuple(seen)
-
-    @property
-    def cors_origins_list(self) -> list[str]:
-        return [
-            origin.strip()
-            for origin in self.cors_allowed_origins.split(",")
-            if origin.strip()
-        ]
 
     @property
     def database_url(self) -> str:

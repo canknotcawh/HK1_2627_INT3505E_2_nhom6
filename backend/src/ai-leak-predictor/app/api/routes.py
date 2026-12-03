@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime, timedelta
 
 import psycopg
@@ -14,6 +15,8 @@ from app.ai import (
 from app.config import Settings
 from app.db import InvalidBookIdError, LeakEventRepository
 from app.scoring import aggregate_user_risks
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/leak-predictions",
@@ -75,7 +78,8 @@ def analyze_leaks(
     except InvalidBookIdError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (psycopg.Error, OSError) as exc:
-        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+        logger.warning("LMS database unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
 
     aggregation = aggregate_user_risks(
         users=fetched.users,

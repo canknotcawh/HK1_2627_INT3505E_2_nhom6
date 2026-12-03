@@ -7,6 +7,7 @@ from app.main import create_app
 def test_default_settings():
     settings = Settings(_env_file=None)
     assert settings.app_port == 6767
+    assert settings.app_host == "127.0.0.1"
     assert settings.internal_api_key == ""
     assert settings.gemini_model == "gemini-4-hydrogen"
     assert settings.gemini_fallback_models == "gemini-3.8-flash,gemini-3.5-flash-lite"
@@ -35,7 +36,7 @@ def test_health_endpoint():
     }
 
 
-def test_cors_allows_admin_web_origin():
+def test_cors_is_not_enabled_because_browsers_go_through_lms_proxy():
     settings = Settings(_env_file=None, gemini_api_key="")
     client = TestClient(create_app(settings))
 
@@ -47,5 +48,4 @@ def test_cors_allows_admin_web_origin():
         },
     )
 
-    assert response.status_code == 200
-    assert response.headers.get("access-control-allow-origin") == "http://localhost:5175"
+    assert "access-control-allow-origin" not in response.headers
