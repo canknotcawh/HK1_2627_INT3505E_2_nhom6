@@ -73,10 +73,11 @@ def test_analyze_endpoint_end_to_end_pipeline():
 
     ai_json = json.dumps(
         {
-            "summary": "Tran Thi B có dấu hiệu rủi ro cao nhất.",
+            "summary": "U1 có dấu hiệu rủi ro cao nhất.",
             "ranked_suspects": [
                 {
-                    "user_id": str(u2),
+                    # Candidates are aliased by deterministic order: u2 (score 2) -> U1, u1 -> U2
+                    "user_alias": "U1",
                     "rank": 1,
                     "risk_level": "HIGH",
                     "confidence": 0.9,
@@ -85,7 +86,7 @@ def test_analyze_endpoint_end_to_end_pipeline():
                     "recommended_action": "REVOKE_TOKENS",
                 },
                 {
-                    "user_id": str(u1),
+                    "user_alias": "U2",
                     "rank": 2,
                     "risk_level": "LOW",
                     "confidence": 0.4,
@@ -99,10 +100,13 @@ def test_analyze_endpoint_end_to_end_pipeline():
 
     settings = Settings(_env_file=None, gemini_api_key="test-key")
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
-    analyzer = GeminiLeakAnalyzer(
-        settings,
-        interaction_caller=lambda **kwargs: SimpleNamespace(output_text=ai_json),
-    )
+    prompts: list[str] = []
+
+    def fake_caller(**kwargs: Any) -> Any:
+        prompts.append(kwargs["input"])
+        return SimpleNamespace(output_text=ai_json)
+
+    analyzer = GeminiLeakAnalyzer(settings, interaction_caller=fake_caller)
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer))
 
     response = client.post(
@@ -125,6 +129,11 @@ def test_analyze_endpoint_end_to_end_pipeline():
     assert body["ranked_suspects"][0]["deterministic_score"] == 2.0
     assert body["ranked_suspects"][0]["breakdown"] == {"devtools": 1.0, "print": 1.0}
     assert body["ranked_suspects"][0]["recommended_action"] == "REVOKE_TOKENS"
+    assert body["summary"] == "b@lms.local có dấu hiệu rủi ro cao nhất."
+
+    assert len(prompts) == 1
+    for secret in ("b@lms.local", "Tran Thi B", str(u1), str(u2), str(tok1), "10.0.0.2"):
+        assert secret not in prompts[0]
 
 
 def test_analyze_empty_body_returns_empty_list_when_no_candidates():

@@ -10,7 +10,7 @@ RecommendedAction = Literal["MONITOR", "WARN", "REVOKE_TOKENS", "SUSPEND_USER"]
 class AiSuspectJudgment(BaseModel):
     # Structured per-user verdict returned by Gemini
 
-    user_id: str = Field(description="UUID của người dùng trong danh sách ứng viên đầu vào.")
+    user_alias: str = Field(description="Alias người dùng (ví dụ U1) đúng như trong danh sách ứng viên đầu vào.")
     rank: int = Field(ge=1, description="Thứ hạng nghi ngờ (1 là nghi ngờ cao nhất).")
     risk_level: RiskLevel = Field(description="Mức độ rủi ro tổng hợp.")
     confidence: float = Field(ge=0.0, le=1.0, description="Độ tự tin từ 0.0 đến 1.0.")

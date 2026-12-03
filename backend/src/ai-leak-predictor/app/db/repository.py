@@ -241,7 +241,9 @@ class LeakEventRepository:
         has_book_filter: bool,
         users: dict[str, UserProfile],
     ) -> list[RawSecurityEvent]:
-        # Include global events (book_id IS NULL) so sessionizer can bind active token windows
+        # Include global events (book_id IS NULL) so sessionizer can bind active token windows.
+        # Book title comes only from the catalog: s.book_title is client-supplied and would
+        # otherwise reach the Gemini prompt as attacker-controlled text.
         book_clause = (
             "AND (s.book_id IS NULL OR s.book_id = %(book_id)s)"
             if has_book_filter
@@ -249,7 +251,7 @@ class LeakEventRepository:
         )
         sql = f"""
             SELECT s.id, s.user_id, s.created_at, s.event_type, s.details,
-                   s.book_id, COALESCE(s.book_title, b.title) AS resolved_book_title,
+                   s.book_id, b.title AS catalog_book_title,
                    s.ip_address,
                    u.email, u.full_name, u.role, u.status
             FROM security_event_log s
