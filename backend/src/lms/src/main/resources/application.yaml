@@ -69,6 +69,8 @@ app:
     connect-timeout: ${AI_LEAK_CONNECT_TIMEOUT:2s}
     # Python có thể thử tối đa 3 model Gemini x 20s, nên read-timeout phải dài hơn 60s.
     read-timeout: ${AI_LEAK_READ_TIMEOUT:90s}
+    # Hạn mức số lần phân tích mỗi phút cho một admin (mỗi lần tốn lượt gọi Gemini).
+    analyze-per-minute: ${AI_LEAK_ANALYZE_PER_MINUTE:5}
   email-verification:
     challenge-ttl: ${EMAIL_VERIFICATION_TTL:10m}
     resend-cooldown: ${EMAIL_VERIFICATION_RESEND_COOLDOWN:60s}

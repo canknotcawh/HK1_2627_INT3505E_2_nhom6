@@ -1,8 +1,10 @@
 package com.soa.gr6.lms.service;
 
 import com.soa.gr6.lms.dto.LeakAnalysisRequest;
+import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.exception.LeakPredictionException;
+import com.soa.gr6.lms.service.support.RateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +18,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse;
 
 import java.time.Duration;
+import java.util.UUID;
 
 /* Cổng tới microservice ai-leak-predictor (FastAPI) */
 @Service
@@ -28,27 +31,39 @@ public class LeakPredictionService {
 
     private final RestClient restClient;
     private final String internalApiKey;
+    private final RateLimiter rateLimiter;
+    private final int analyzePerMinute;
 
     public LeakPredictionService(RestClient.Builder restClientBuilder,
+                                 RateLimiter rateLimiter,
                                  @Value("${app.ai-leak.base-url:http://127.0.0.1:6767}") String baseUrl,
                                  @Value("${app.ai-leak.internal-api-key:}") String internalApiKey,
                                  @Value("${app.ai-leak.connect-timeout:2s}") Duration connectTimeout,
-                                 @Value("${app.ai-leak.read-timeout:90s}") Duration readTimeout) {
+                                 @Value("${app.ai-leak.read-timeout:90s}") Duration readTimeout,
+                                 @Value("${app.ai-leak.analyze-per-minute:5}") int analyzePerMinute) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout((int) connectTimeout.toMillis());
         factory.setReadTimeout((int) readTimeout.toMillis());
         this.restClient = restClientBuilder.baseUrl(baseUrl).requestFactory(factory).build();
         this.internalApiKey = internalApiKey == null ? "" : internalApiKey.strip();
+        this.rateLimiter = rateLimiter;
+        this.analyzePerMinute = analyzePerMinute;
     }
 
     /** Trả nguyên JSON của ai-leak-predictor (snake_case) để admin-web dùng như trước. */
-    public String analyze(LeakAnalysisRequest request) {
+    public String analyze(LeakAnalysisRequest request, UUID adminId) {
         LeakAnalysisRequest body = request == null ? LeakAnalysisRequest.empty() : request;
+        // Mỗi lần phân tích tốn ít nhất một lượt gọi Gemini: chặn theo từng admin trước khi gọi.
+        if (!rateLimiter.tryAcquire("ai-leak:" + adminId, analyzePerMinute, Duration.ofMinutes(1))) {
+            throw new ApiException(ErrorCode.RATE_LIMITED);
+        }
         if (internalApiKey.isEmpty()) {
             throw new LeakPredictionException(HttpStatus.SERVICE_UNAVAILABLE, LeakPredictionException.NOT_CONFIGURED,
                     "AI leak predictor is not configured (set AI_LEAK_INTERNAL_API_KEY)");
         }
 
+        log.info("Leak analysis requested by admin {} (from={}, to={}, bookId={}, topK={})",
+                adminId, body.from(), body.to(), body.bookId(), body.topK());
         try {
             return restClient.post()
                     .uri(ANALYZE_PATH)

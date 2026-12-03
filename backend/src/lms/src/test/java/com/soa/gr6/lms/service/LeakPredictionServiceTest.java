@@ -1,8 +1,10 @@
 package com.soa.gr6.lms.service;
 
 import com.soa.gr6.lms.dto.LeakAnalysisRequest;
+import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.exception.LeakPredictionException;
+import com.soa.gr6.lms.service.support.RateLimiter;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LeakPredictionServiceTest {
 
     private static final String KEY = "test-internal-key";
+    private static final UUID ADMIN = UUID.randomUUID();
 
     private HttpServer server;
     private final AtomicReference<String> receivedKey = new AtomicReference<>();
@@ -57,9 +60,9 @@ class LeakPredictionServiceTest {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    private LeakPredictionService service(String baseUrl, String key) {
-        return new LeakPredictionService(RestClient.builder(), baseUrl, key,
-                Duration.ofSeconds(1), Duration.ofSeconds(5));
+    private LeakPredictionService service(String baseUrl, String key, int perMinute) {
+        return new LeakPredictionService(RestClient.builder(), new RateLimiter(), baseUrl, key,
+                Duration.ofSeconds(1), Duration.ofSeconds(5), perMinute);
     }
 
     @Test
@@ -68,8 +71,8 @@ class LeakPredictionServiceTest {
         String baseUrl = startFakeAi(200, json);
         UUID bookId = UUID.randomUUID();
 
-        String result = service(baseUrl, KEY).analyze(
-                new LeakAnalysisRequest(Instant.parse("2026-11-01T00:00:00Z"), null, bookId, 10));
+        String result = service(baseUrl, KEY, 5).analyze(
+                new LeakAnalysisRequest(Instant.parse("2026-11-01T00:00:00Z"), null, bookId, 10), ADMIN);
 
         assertThat(result).isEqualTo(json);
         assertThat(receivedKey.get()).isEqualTo(KEY);
@@ -85,7 +88,7 @@ class LeakPredictionServiceTest {
     void nullRequestIsSentAsEmptyObject() throws IOException {
         String baseUrl = startFakeAi(200, "{}");
 
-        service(baseUrl, KEY).analyze(null);
+        service(baseUrl, KEY, 5).analyze(null, ADMIN);
 
         assertThat(receivedBody.get()).isEqualTo("{}");
     }
@@ -94,7 +97,7 @@ class LeakPredictionServiceTest {
     void geminiOverloadKeepsDetailAs503() throws IOException {
         String baseUrl = startFakeAi(503, "{\"detail\":\"Gemini API request failed (gemini-3.5-flash-lite): high demand\"}");
 
-        assertThatThrownBy(() -> service(baseUrl, KEY).analyze(null))
+        assertThatThrownBy(() -> service(baseUrl, KEY, 5).analyze(null, ADMIN))
                 .isInstanceOfSatisfying(LeakPredictionException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getCode()).isEqualTo(LeakPredictionException.ANALYSIS_UNAVAILABLE);
@@ -106,7 +109,7 @@ class LeakPredictionServiceTest {
     void upstreamValidationErrorBecomes400() throws IOException {
         String baseUrl = startFakeAi(422, "{\"detail\":\"Invalid time window: 'from' must be earlier than or equal to 'to'.\"}");
 
-        assertThatThrownBy(() -> service(baseUrl, KEY).analyze(null))
+        assertThatThrownBy(() -> service(baseUrl, KEY, 5).analyze(null, ADMIN))
                 .isInstanceOfSatisfying(LeakPredictionException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(e.getCode()).isEqualTo(ErrorCode.VALIDATION_FAILED.name());
@@ -118,7 +121,7 @@ class LeakPredictionServiceTest {
     void rejectedInternalKeyBecomes502() throws IOException {
         String baseUrl = startFakeAi(401, "{\"detail\":\"Invalid or missing internal API key.\"}");
 
-        assertThatThrownBy(() -> service(baseUrl, KEY).analyze(null))
+        assertThatThrownBy(() -> service(baseUrl, KEY, 5).analyze(null, ADMIN))
                 .isInstanceOfSatisfying(LeakPredictionException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
                     assertThat(e.getCode()).isEqualTo(LeakPredictionException.AUTH_FAILED);
@@ -132,7 +135,7 @@ class LeakPredictionServiceTest {
             freePort = socket.getLocalPort();
         }
 
-        assertThatThrownBy(() -> service("http://127.0.0.1:" + freePort, KEY).analyze(null))
+        assertThatThrownBy(() -> service("http://127.0.0.1:" + freePort, KEY, 5).analyze(null, ADMIN))
                 .isInstanceOfSatisfying(LeakPredictionException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getCode()).isEqualTo(LeakPredictionException.UNREACHABLE);
@@ -143,9 +146,25 @@ class LeakPredictionServiceTest {
     void blankKeyFailsClosedWithoutCallingService() throws IOException {
         String baseUrl = startFakeAi(200, "{}");
 
-        assertThatThrownBy(() -> service(baseUrl, "  ").analyze(null))
+        assertThatThrownBy(() -> service(baseUrl, "  ", 5).analyze(null, ADMIN))
                 .isInstanceOfSatisfying(LeakPredictionException.class, e ->
                         assertThat(e.getCode()).isEqualTo(LeakPredictionException.NOT_CONFIGURED));
         assertThat(calls.get()).isZero();
+    }
+
+    @Test
+    void rateLimitsEachAdminBeforeCallingGemini() throws IOException {
+        String baseUrl = startFakeAi(200, "{}");
+        LeakPredictionService service = service(baseUrl, KEY, 1);
+
+        service.analyze(null, ADMIN);
+
+        assertThatThrownBy(() -> service.analyze(null, ADMIN))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(ErrorCode.RATE_LIMITED));
+        assertThat(calls.get()).isEqualTo(1);
+        // Hạn mức tính riêng cho từng admin
+        service.analyze(null, UUID.randomUUID());
+        assertThat(calls.get()).isEqualTo(2);
     }
 }
