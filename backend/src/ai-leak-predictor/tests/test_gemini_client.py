@@ -229,7 +229,7 @@ def test_default_client_stays_open_during_interactions_create(monkeypatch: pytes
     assert result.summary == "OK"
 
 
-def test_falls_back_to_secondary_model_on_503():
+def test_falls_back_to_secondary_model_on_503(caplog: pytest.LogCaptureFixture):
     tried_models: list[str] = []
 
     def flaky_caller(**kwargs: Any) -> Any:
@@ -257,6 +257,10 @@ def test_falls_back_to_secondary_model_on_503():
     assert tried_models == ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
     assert result.model == "gemini-3.5-flash-lite"
     assert result.summary == "Fallback OK"
+    # Each skipped model is logged so operators can see why a fallback model answered
+    skipped = [r.getMessage() for r in caplog.records if "trying next fallback" in r.getMessage()]
+    assert len(skipped) == 2
+    assert "gemini-4-hydrogen" in skipped[0] and "high demand" in skipped[0]
 
 
 def test_prompt_is_pseudonymized_and_omits_pii():

@@ -38,6 +38,7 @@ def create_app(
             "service": "ai-leak-predictor",
             "port": resolved.app_port,
             "model": resolved.gemini_model,
+            "fallback_models": list(resolved.gemini_model_candidates[1:]),
             "gemini_configured": bool(resolved.gemini_api_key.strip()),
         }
 

@@ -28,6 +28,7 @@ def test_health_endpoint():
         "service": "ai-leak-predictor",
         "port": 6767,
         "model": "gemini-4-hydrogen",
+        "fallback_models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
         "gemini_configured": False,
     }
 

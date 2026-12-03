@@ -130,7 +130,8 @@ export default function AiLeakPredictorPanel({
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
         <strong>Giao diện tạm:</strong> Gọi trực tiếp microservice{" "}
         <code>ai-leak-predictor</code> ở cổng <code>6767</code> để chấm điểm{" "}
-        <code>risk_score</code> và xếp hạng bằng Gemini (<code>gemini-4-hydrogen</code>).
+        <code>risk_score</code> và xếp hạng bằng Gemini (model chính, tự chuyển sang model dự
+        phòng khi quá tải; model thực sự trả lời hiện ở phần tóm tắt).
       </div>
 
       <form
@@ -226,7 +227,7 @@ export default function AiLeakPredictorPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-semibold text-gray-800">
                 <ShieldAlert className="size-4 text-[#e60023]" />
-                Tóm tắt nhận định ({result.model})
+                Tóm tắt nhận định (model: {result.model})
               </div>
               <span className="text-xs text-neutral-500">
                 Đánh giá {result.total_candidates_evaluated} người dùng khả nghi ·{" "}

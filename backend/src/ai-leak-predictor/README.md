@@ -1,6 +1,6 @@
 # AI Leak Predictor (`ai-leak-predictor`)
 
-Microservice Python (FastAPI, cổng mặc định `6767`) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, sau đó gọi Gemini API (`gemini-4-hydrogen`) để xếp hạng ngữ cảnh và trả về JSON structured schema.
+Microservice Python (FastAPI, cổng mặc định `6767`) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, sau đó gọi Gemini API để xếp hạng ngữ cảnh và trả về JSON structured schema. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
 
 ## 1. Cài đặt & cấu hình lần đầu (chỉ làm 1 lần)
 
@@ -28,12 +28,28 @@ Các biến quan trọng trong `.env`:
 | `DB_HOST` / `DB_PORT` | `localhost` / `5433` | PostgreSQL của LMS |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `lms` / `lms` / `lms` | Thông tin kết nối DB (chỉ đọc) |
 | `GEMINI_API_KEY` | *(trống)* | API key lấy từ Google AI Studio |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini dùng để xếp hạng & giải thích |
+| `CORS_ALLOWED_ORIGINS` | `localhost:5175`, `localhost:5173`, `localhost:3000` (+ `127.0.0.1`) | Danh sách origin được gọi API, phân tách bằng dấu phẩy |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini chính dùng để xếp hạng & giải thích |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.5-flash-lite` | Model dự phòng, thử lần lượt khi model trước bị quá tải (xem mục 1.1) |
+| `GEMINI_TIMEOUT_SECONDS` | `20` | Timeout cho mỗi lần gọi một model |
 | `DEFAULT_LOOKBACK_DAYS` | `7` | Cửa sổ mặc định khi không truyền `from` |
 | `DEFAULT_TOP_K` | `15` | Số ứng viên tối đa gửi cho Gemini |
 | `DEDUP_SECONDS` | `2` | Khử trùng lặp cùng nhóm hành vi trong `N` giây |
 | `EVENT_CAP` | `3` | Trần số lần tính điểm mỗi nhóm trong 1 phiên |
 | `SESSION_GAP_MINUTES` | `30` | Khoảng nghỉ tách phiên cho `security_event_log` ngoài token |
+
+### 1.1. Cơ chế model dự phòng
+
+Service thử lần lượt `GEMINI_MODEL` rồi tới từng model trong `GEMINI_FALLBACK_MODELS` (bỏ trùng, giữ thứ tự):
+
+```
+gemini-4-hydrogen  →  gemini-3.8-flash  →  gemini-3.5-flash-lite
+```
+
+- **Chỉ chuyển model khi lỗi tạm thời**: thông báo lỗi chứa `503`, `429`, `service_unavailable`, `high demand`, `rate limit` hoặc `timeout`. Mỗi lần chuyển đều ghi một dòng `WARNING` (`Gemini model ... unavailable, trying next fallback: ...`) ra log của uvicorn.
+- Lỗi khác (sai API key, tên model không tồn tại, JSON trả về sai schema...) thì **dừng ngay** và trả `503`, không thử model tiếp theo.
+- Trường `model` trong response là **model thực sự đã trả lời**, có thể khác `GEMINI_MODEL`.
+- Thực tế đã gặp (03/12/2026): `gemini-4-hydrogen` và `gemini-3.8-flash` cùng trả `503 service_unavailable` (*"currently experiencing high demand"*). Đây là quá tải tạm thời phía Google, không phải lỗi cấu hình: cả hai model đều có trong `models.list()` của API key. Lúc đó request được `gemini-3.5-flash-lite` trả lời.
 
 ## 2. Chạy service (các lần sau chỉ cần chạy mục này)
 
@@ -50,7 +66,18 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 6767 --reload
 ## 3. API Endpoints
 
 ### `GET /health`
-Kiểm tra trạng thái service và xem `GEMINI_API_KEY` đã được nạp hay chưa.
+Kiểm tra trạng thái service, model chính, danh sách model dự phòng và xem `GEMINI_API_KEY` đã được nạp hay chưa:
+
+```json
+{
+  "status": "ok",
+  "service": "ai-leak-predictor",
+  "port": 6767,
+  "model": "gemini-4-hydrogen",
+  "fallback_models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+  "gemini_configured": true
+}
+```
 
 ### `POST /api/v1/leak-predictions/analyze`
 Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`user_id IS NOT NULL`) trong cửa sổ thời gian.
@@ -115,7 +142,8 @@ Invoke-RestMethod -Method Post `
 
 - Nếu không có user nào có `score > 0`: trả về `ranked_suspects: []` (không tốn lượt gọi Gemini).
 - Nếu `from > to` hoặc `book_id` không đúng định dạng UUID: trả `422`.
-- Nếu DB không kết nối được, thiếu `GEMINI_API_KEY` (khi có ứng viên), hoặc Gemini lỗi: trả `503`.
+- Nếu DB không kết nối được, thiếu `GEMINI_API_KEY` (khi có ứng viên), hoặc Gemini lỗi (kể cả khi mọi model dự phòng đều quá tải): trả `503`.
+- Dữ liệu gửi cho Gemini đã được ẩn danh: user là `U1, U2…`, phiên là `S1, S2…`, IP là `IP-A, IP-B…`; không gửi email, họ tên, UUID hay IP thật. Tên sách chỉ lấy từ catalog. Alias trong `summary`/`reasoning` được đổi lại thành email trước khi trả về.
 
 ## 4. Chạy test
 
