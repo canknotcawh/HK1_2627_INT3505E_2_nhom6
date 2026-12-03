@@ -13,6 +13,7 @@ type PreviewLog = {
   bookTitle: string;
   userId: string | null;
   canaryTokenId?: string | null;
+  canaryCode?: string | null;
   readerName: string | null;
   createdAt: string;
   expiresAt: string;
@@ -83,6 +84,18 @@ type LogPage = {
   page: { number: number; totalPages: number };
 };
 
+type Filters = { q: string; from: string; to: string; canary: "" | "true" | "false" };
+const noFilters: Filters = { q: "", from: "", to: "", canary: "" };
+
+function filterParams(page: number, filters: Filters) {
+  const params: Record<string, string | number> = { page };
+  if (filters.q.trim()) params.q = filters.q.trim();
+  if (filters.from) params.from = new Date(`${filters.from}T00:00:00`).toISOString();
+  if (filters.to) params.to = new Date(`${filters.to}T23:59:59`).toISOString();
+  if (filters.canary) params.hasCanary = filters.canary;
+  return params;
+}
+
 const logPath = "/admin/book-preview-logs";
 const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" });
 const inputClass = "h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
@@ -133,6 +146,7 @@ function LogTable({ logs, label }: { logs: PreviewLog[]; label: string }) {
             <th scope="col" className="px-4 py-3 font-medium">Sách</th>
             <th scope="col" className="px-4 py-3 font-medium">Mã phiên</th>
             <th scope="col" className="px-4 py-3 font-medium">Người đọc</th>
+            <th scope="col" className="px-4 py-3 font-medium">Canary</th>
             <th scope="col" className="px-4 py-3 font-medium">Thời điểm mở</th>
             <th scope="col" className="px-4 py-3 font-medium">Hết hạn đọc</th>
           </tr>
@@ -141,8 +155,14 @@ function LogTable({ logs, label }: { logs: PreviewLog[]; label: string }) {
           {logs.map(log => (
             <tr key={log.fingerprint}>
               <th scope="row" className="min-w-40 px-4 py-3 font-medium">{log.bookTitle}</th>
-              <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{log.fingerprint}</td>
+              <td className="whitespace-nowrap px-4 py-3 font-mono text-sm">{log.fingerprint}</td>
               <td className="min-w-32 px-4 py-3"><ReaderName log={log} /></td>
+              <td className="whitespace-nowrap px-4 py-3">
+                {log.canaryTokenId ? (
+                  <Link className="font-mono text-sm text-primary underline underline-offset-2"
+                    to={`/admin/canary?tokenId=${log.canaryTokenId}`}>{log.canaryCode ?? "Xem"}</Link>
+                ) : <span className="text-muted-foreground">—</span>}
+              </td>
               <td className="whitespace-nowrap px-4 py-3 tabular-nums">{dateTime.format(new Date(log.createdAt))}</td>
               <td className="whitespace-nowrap px-4 py-3 tabular-nums">{dateTime.format(new Date(log.expiresAt))}</td>
             </tr>
@@ -274,7 +294,7 @@ function PageComparison({ analysis, uploadedImage }: { analysis: Analysis; uploa
                 ? <MarkedImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} markers={referenceMarkers} />
                 : <>
                   <ComparisonImage image={currentOriginal.image} label={`Bản gốc trang ${pageNumber}`} />
-                  {showMarkers && <p className="text-xs text-muted-foreground">Chưa xác định được vị trí mã trên bản gốc.</p>}
+                  {showMarkers && <p className="text-sm text-muted-foreground">Chưa xác định được vị trí mã trên bản gốc.</p>}
                 </>
             )
               : currentOriginal ? <p className="text-sm text-destructive" role="alert">Không tải được ảnh gốc của trang này.</p>
@@ -324,7 +344,9 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, c
               <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
               {log.canaryTokenId && <>
                 <dt className="text-muted-foreground">Canary</dt>
-                <dd><Link className="text-primary underline" to={`/admin/canary?tokenId=${log.canaryTokenId}`}>Xem bản ghi Canary</Link></dd>
+                <dd><Link className="text-primary underline" to={`/admin/canary?tokenId=${log.canaryTokenId}`}>
+                  {log.canaryCode ? `${log.canaryCode} · ` : ""}Xem bản ghi Canary
+                </Link></dd>
               </>}
               <dt className="text-muted-foreground">Thời gian mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
             </>}
@@ -451,6 +473,85 @@ function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookingUp }: 
   );
 }
 
+type CanaryCodeToken = {
+  id: string;
+  tokenPrefix: string;
+  purpose: "READ" | "PREVIEW";
+  issuedAt: string;
+  book: { id: string; title: string };
+  user: { id: string; email: string; fullName: string };
+};
+
+/**
+ * Ảnh chụp bản đọc PDF đầy đủ hoặc Google Books không có QR/dấu ẩn, chỉ có mã CNR-xxxxxx in trên lớp phủ.
+ * Nhập mã đọc được từ ảnh để tìm người đọc và mở dòng thời gian hành vi.
+ */
+function CanaryCodeLookup() {
+  const [code, setCode] = useState("");
+  const [tokens, setTokens] = useState<CanaryCodeToken[]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const search = async (event: FormEvent) => {
+    event.preventDefault();
+    if (code.trim().length < 6) {
+      setError("Nhập ít nhất 6 ký tự của mã, ví dụ CNR-Gk28xh.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await apiClient.get<{ tokens: CanaryCodeToken[] }>("/admin/canary-tokens/lookup", {
+        params: { value: code.trim() },
+      });
+      setTokens(data.tokens);
+    } catch (requestError) {
+      setTokens(undefined);
+      setError(actionErrorMessage(requestError, "Không tra được mã canary"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="border-t border-border px-4 py-5 sm:px-5" aria-labelledby="canary-code-heading">
+      <h2 id="canary-code-heading" className="text-base font-semibold">Tra mã CNR trên ảnh</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Dùng khi ảnh chụp từ bản đọc PDF hoặc Google Books: các bản này chỉ có mã <span className="font-mono">CNR-xxxxxx</span> in
+        trên trang, không có QR hay dấu ẩn.
+      </p>
+      <form className="mt-3 flex flex-wrap gap-2" onSubmit={event => void search(event)}>
+        <input
+          value={code}
+          onChange={event => setCode(event.target.value)}
+          placeholder="CNR-xxxxxx"
+          aria-label="Mã CNR trên ảnh"
+          className="h-9 w-56 rounded-md border border-input bg-background px-3 font-mono text-sm"
+        />
+        <Button type="submit" variant="outline" size="sm" disabled={busy}><Search aria-hidden="true" /> Tra mã</Button>
+      </form>
+      {error && <p className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
+      {tokens && tokens.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Không có token nào khớp mã này.</p>}
+      {tokens && tokens.length > 0 && (
+        <ul className="mt-3 grid gap-2">
+          {tokens.map(token => (
+            <li key={token.id} className="rounded-md border border-border p-3 text-sm">
+              <div className="font-medium">{token.user.fullName} <span className="font-normal text-muted-foreground">({token.user.email})</span></div>
+              <div className="text-muted-foreground">
+                {token.book.title} · {token.purpose === "READ" ? "Đọc đầy đủ" : "Xem trước"} · {new Date(token.issuedAt).toLocaleString("vi-VN")}
+              </div>
+              <div className="mt-1 flex gap-3">
+                <Link className="text-primary underline" to={`/admin/canary?tokenId=${token.id}`}>Dòng thời gian canary</Link>
+                <Link className="text-primary underline" to={`/admin/logs?tokenId=${token.id}`}>Phiên preview</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function PreviewLogsPage() {
   const [query] = useSearchParams();
   const linkedFingerprint = query.get("fingerprint") ?? "";
@@ -459,7 +560,6 @@ export default function PreviewLogsPage() {
   const [recent, setRecent] = useState<LogPage>();
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
-  const [fingerprint, setFingerprint] = useState(linkedFingerprint);
   const [imageName, setImageName] = useState("");
   const [leakResult, setLeakResult] = useState<{ result: LeakResult; uploadedImage: Blob }>();
   const [checkingV6, setCheckingV6] = useState(false);
@@ -468,6 +568,22 @@ export default function PreviewLogsPage() {
   const [lookupError, setLookupError] = useState("");
   const [match, setMatch] = useState<PreviewLog>();
   const [evidence, setEvidence] = useState<{ result: Analysis; uploadedImage: Blob; uploadId: string }>();
+  const [dragging, setDragging] = useState(false);
+  const [staged, setStaged] = useState<File | null>(null);
+  const [stagedUrl, setStagedUrl] = useState("");
+  const [draft, setDraft] = useState<Filters>(noFilters);
+  const [applied, setApplied] = useState<Filters>(noFilters);
+  const linkedTokenId = query.get("tokenId") ?? "";
+  const [tokenSessions, setTokenSessions] = useState<PreviewLog[]>();
+
+  useEffect(() => {
+    if (!linkedTokenId) return;
+    const request = new AbortController();
+    apiClient.get<PreviewLog[]>(logPath + "/by-canary", { params: { tokenId: linkedTokenId }, signal: request.signal })
+      .then(({ data }) => { if (!request.signal.aborted) setTokenSessions(data); })
+      .catch(() => { if (!request.signal.aborted) setTokenSessions([]); });
+    return () => request.abort();
+  }, [linkedTokenId]);
 
   useEffect(() => {
     if (!/^[0-9a-f]{12}$/i.test(linkedFingerprint)) return;
@@ -477,7 +593,6 @@ export default function PreviewLogsPage() {
       signal: request.signal,
     }).then(({ data }) => {
       if (request.signal.aborted) return;
-      setFingerprint(linkedFingerprint);
       setMatch(data);
       setLookupError("");
     }).catch(error => {
@@ -488,7 +603,7 @@ export default function PreviewLogsPage() {
 
   useEffect(() => {
     const request = new AbortController();
-    apiClient.get<LogPage>(logPath, { params: { page }, signal: request.signal })
+    apiClient.get<LogPage>(logPath, { params: filterParams(page, applied), signal: request.signal })
       .then(({ data }) => {
         if (request.signal.aborted) return;
         if (page > 0 && page >= data.page.totalPages) {
@@ -505,30 +620,23 @@ export default function PreviewLogsPage() {
         setLoading(false);
       });
     return () => request.abort();
-  }, [page, reload]);
+  }, [page, reload, applied]);
 
-  async function lookupCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (lookingUp) return;
+  const stageImage = useCallback((file: File) => {
+    setStaged(file);
+    setImageName(file.name);
     setMatch(undefined);
     setEvidence(undefined);
     setLeakResult(undefined);
     setLookupError("");
-    const code = fingerprint.trim();
-    if (!/^[0-9a-f]{12}$/i.test(code)) {
-      setLookupError("Mã phiên phải gồm 12 ký tự hex (0–9, a–f).");
-      return;
-    }
-    setLookingUp(true);
-    try {
-      const { data } = await apiClient.get<PreviewLog>(logPath + "/lookup", { params: { fingerprint: code } });
-      setMatch(data);
-    } catch (error) {
-      setLookupError(actionErrorMessage(error, "Tra cứu thất bại. Vui lòng thử lại."));
-    } finally {
-      setLookingUp(false);
-    }
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!staged) { setStagedUrl(""); return; }
+    const url = URL.createObjectURL(staged);
+    setStagedUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [staged]);
 
   const lookupImage = useCallback(async (file: File) => {
     if (lookingUp) return;
@@ -574,16 +682,67 @@ export default function PreviewLogsPage() {
   }, [lookingUp]);
 
   useEffect(() => {
+    if (!staged || lookingUp) return;
+    function confirmWithEnter(event: KeyboardEvent) {
+      const target = event.target;
+      const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement || target instanceof HTMLButtonElement;
+      if (event.key === "Enter" && !typing && staged) void lookupImage(staged);
+    }
+    window.addEventListener("keydown", confirmWithEnter);
+    return () => window.removeEventListener("keydown", confirmWithEnter);
+  }, [staged, lookingUp, lookupImage]);
+
+  useEffect(() => {
     function pasteImage(event: ClipboardEvent) {
-      const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith("image/"));
+      const data = event.clipboardData;
+      if (!data) return;
+      const target = event.target;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+        // Cho phép dán chữ bình thường vào ô nhập; chỉ chặn khi clipboard có ảnh.
+        if (!Array.from(data.items).some(item => item.type.startsWith("image/"))) return;
+      }
+      // Ảnh chụp màn hình thường có trong items nhưng không có trong files.
+      const file = Array.from(data.files).find(item => item.type.startsWith("image/"))
+        ?? Array.from(data.items).filter(item => item.kind === "file" && item.type.startsWith("image/"))
+          .map(item => item.getAsFile()).find((item): item is File => item !== null);
       if (!file) return;
       event.preventDefault();
-      void lookupImage(file);
+      stageImage(file.name ? file : new File([file], `clipboard-${Date.now()}.png`, { type: file.type }));
     }
 
     window.addEventListener("paste", pasteImage);
     return () => window.removeEventListener("paste", pasteImage);
-  }, [lookupImage]);
+  }, []);
+
+  async function pasteFromClipboard() {
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find(value => value.startsWith("image/"));
+        if (!type) continue;
+        const blob = await item.getType(type);
+        stageImage(new File([blob], `clipboard-${Date.now()}.png`, { type }));
+        return;
+      }
+      setLookupError("Clipboard chưa có ảnh. Hãy chụp hoặc sao chép ảnh rồi thử lại.");
+    } catch {
+      setLookupError("Trình duyệt không cho đọc clipboard. Hãy bấm vào trang rồi dán bằng Ctrl+V.");
+    }
+  }
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setPage(0);
+    setApplied({ ...draft });
+  }
+
+  function clearFilters() {
+    setLoading(true);
+    setPage(0);
+    setDraft(noFilters);
+    setApplied(noFilters);
+  }
 
   function changePage(next: number) {
     setLoading(true);
@@ -610,17 +769,7 @@ export default function PreviewLogsPage() {
           <h1 id="preview-lookup-heading" className="text-xl font-semibold tracking-tight">Kiểm tra leak</h1>
           <p className="mt-1 text-sm text-muted-foreground">Hệ thống đọc QR trước. Nếu QR chưa xác định được phiên, hệ thống tự tìm trang và kiểm tra fingerprint V6.</p>
         </div>
-        <div className="grid gap-5 p-4 sm:p-5 xl:grid-cols-2">
-          <form className="grid min-w-0 gap-2" onSubmit={event => void lookupCode(event)}>
-            <label htmlFor="preview-fingerprint" className="text-sm font-medium">Mã phiên</label>
-            <div className="flex flex-wrap gap-2">
-              <input id="preview-fingerprint" className={`${inputClass} font-mono`} value={fingerprint} spellCheck={false}
-                autoComplete="off" placeholder="12 ký tự hex" onChange={event => setFingerprint(event.target.value)} />
-              <Button type="submit" className="h-10 px-3" disabled={lookingUp || !fingerprint.trim()}>
-                <Search aria-hidden="true" /> Tra theo mã
-              </Button>
-            </div>
-          </form>
+        <div className="grid gap-5 p-4 sm:p-5">
           <div className="grid min-w-0 gap-2">
             <span id="preview-image-label" className="text-sm font-medium">Ảnh tra cứu</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -628,20 +777,45 @@ export default function PreviewLogsPage() {
                 onChange={event => {
                   const selected = event.currentTarget.files?.[0];
                   event.currentTarget.value = "";
-                  if (selected) void lookupImage(selected);
+                  if (selected) stageImage(selected);
                 }} />
-              <div className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-input bg-background px-2 py-1 text-sm">
-                <span className="inline-flex items-baseline gap-x-1.5 whitespace-nowrap">
-                  <button type="button" disabled={lookingUp} onClick={() => fileInputRef.current?.click()}
-                    className="cursor-pointer text-black hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-50 dark:text-white">
+              <div
+                onDragOver={event => { event.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={event => {
+                  event.preventDefault();
+                  setDragging(false);
+                  const dropped = Array.from(event.dataTransfer.files).find(item => item.type.startsWith("image/"));
+                  if (dropped) stageImage(dropped);
+                  else setLookupError("Chỉ nhận tệp ảnh (PNG, JPG, WebP…).");
+                }}
+                className={`flex min-h-24 min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-3 text-center text-sm ${
+                  dragging ? "border-primary bg-primary/5" : "border-input bg-background"}`}>
+                <span className="text-muted-foreground">Kéo thả ảnh vào đây, dán bằng Ctrl+V, hoặc</span>
+                <span className="flex flex-wrap items-center justify-center gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={lookingUp} onClick={() => fileInputRef.current?.click()}>
                     Chọn ảnh
-                  </button>
-                  <span className="text-muted-foreground">hoặc</span>
-                  <span className="text-black dark:text-white">dán ảnh (Ctrl+V)</span>
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={lookingUp} onClick={() => void pasteFromClipboard()}>
+                    Dán từ clipboard
+                  </Button>
                 </span>
-                <span className="min-w-0 max-w-full truncate" title={imageName} aria-live="polite">
-                  {imageName}
-                </span>
+                {staged && stagedUrl && (
+                  <div className="grid w-full justify-items-center gap-2 border-t border-border pt-3">
+                    <img src={stagedUrl} alt="Ảnh sắp tra cứu" className="max-h-48 max-w-full rounded border border-border object-contain" />
+                    <span className="min-w-0 max-w-full truncate text-sm text-muted-foreground" title={imageName}>{imageName}</span>
+                    <span className="flex flex-wrap justify-center gap-2">
+                      <Button type="button" size="sm" disabled={lookingUp}
+                        onClick={() => { void lookupImage(staged); }}>
+                        <Search aria-hidden="true" /> Tra cứu ảnh này
+                      </Button>
+                      <Button type="button" variant="outline" size="sm" disabled={lookingUp}
+                        onClick={() => { setStaged(null); setImageName(""); }}>
+                        Bỏ ảnh
+                      </Button>
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -650,6 +824,7 @@ export default function PreviewLogsPage() {
           {checkingV6 ? "Đang kiểm tra phiên V6. Chấm fingerprint có thể mất vài phút." : "Đang tra cứu…"}
         </p>}
         {lookupError && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{lookupError}</p>}
+        <CanaryCodeLookup />
         {leakResult && <LeakTraceResult result={leakResult.result} uploadedImage={leakResult.uploadedImage} />}
         {match && <section aria-labelledby="trace-result-heading" className="@container grid gap-4 border-t border-border px-4 py-5 wrap-anywhere sm:px-5">
           <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
@@ -661,17 +836,58 @@ export default function PreviewLogsPage() {
         </>}
       </section>
 
+      {linkedTokenId && tokenSessions && (
+        <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="token-sessions-heading">
+          <div className="p-4 sm:p-5">
+            <h2 id="token-sessions-heading" className="font-semibold">Phiên preview của canary token</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              <Link className="text-primary underline" to={`/admin/canary?tokenId=${linkedTokenId}`}>Xem bản ghi Canary</Link>
+            </p>
+          </div>
+          {tokenSessions.length > 0 ? <LogTable logs={tokenSessions} label="Phiên preview của canary token" />
+            : <p className="border-t border-border p-5 text-sm text-muted-foreground">Token này chưa có phiên preview trong 30 ngày qua.</p>}
+        </section>
+      )}
+
       <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="preview-recent-heading">
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
           <div>
             <h2 id="preview-recent-heading" className="font-semibold">Phiên gần đây</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Phiên PDF trong 30 ngày qua.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Phiên đọc thử trong 30 ngày qua.</p>
           </div>
           <Button type="button" variant="outline" disabled={loading} onClick={() => {
             setLoading(true);
             setReload(value => value + 1);
           }}><RefreshCw aria-hidden="true" /> Làm mới</Button>
         </div>
+        <form className="flex flex-wrap items-end gap-3 border-t border-border px-4 pb-4 pt-4 sm:px-5" onSubmit={applyFilters}>
+          <label className="grid min-w-48 flex-1 gap-1 text-sm font-medium">
+            Từ khóa
+            <input className={inputClass} value={draft.q} placeholder="Mã phiên, sách, người đọc, mã canary"
+              onChange={event => setDraft({ ...draft, q: event.target.value })} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Từ ngày
+            <input type="date" className={inputClass} value={draft.from}
+              onChange={event => setDraft({ ...draft, from: event.target.value })} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Đến ngày
+            <input type="date" className={inputClass} value={draft.to}
+              onChange={event => setDraft({ ...draft, to: event.target.value })} />
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Canary
+            <select className={inputClass} value={draft.canary}
+              onChange={event => setDraft({ ...draft, canary: event.target.value as Filters["canary"] })}>
+              <option value="">Tất cả</option>
+              <option value="true">Có canary</option>
+              <option value="false">Không có canary</option>
+            </select>
+          </label>
+          <Button type="submit" className="h-10 px-3"><Search aria-hidden="true" /> Lọc</Button>
+          <Button type="button" variant="outline" className="h-10 px-3" onClick={clearFilters}>Xóa lọc</Button>
+        </form>
         {loading ? <p className="p-5 text-sm text-muted-foreground" role="status">Đang tải nhật ký…</p>
           : listError ? (
             <div className="flex flex-wrap items-center gap-3 p-5">
@@ -691,7 +907,9 @@ export default function PreviewLogsPage() {
                 </Button>
               </nav>
             </>
-          ) : <p className="border-t border-border p-5 text-sm text-muted-foreground">Chưa có phiên đọc thử PDF.</p>}
+          ) : <p className="border-t border-border p-5 text-sm text-muted-foreground">
+            {applied === noFilters ? "Chưa có phiên đọc thử." : "Không có phiên nào khớp bộ lọc."}
+          </p>}
       </section>
     </div>
   );

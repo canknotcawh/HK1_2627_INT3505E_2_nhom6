@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, ChevronDown, ChevronRight, History, LoaderCircle, MapPin, MousePointerClick, Search, ShieldOff, ShieldCheck } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, ChevronDown, ChevronRight, History, LoaderCircle, MapPin, MousePointerClick, ScanSearch, Search, ShieldOff, ShieldCheck } from "lucide-react";
 import apiClient from "../lib/api-client";
 import type { Page } from "../lib/page";
 import { actionErrorMessage, listErrorMessage } from "../lib/http-errors";
@@ -319,17 +319,17 @@ export default function CanaryManager() {
 
   const accessPanel = (token: TokenSummary) => (
     <div className="rounded-lg border border-gray-200 bg-white p-3">
-      <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+      <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-neutral-500">
         <MapPin className="size-3.5" /> Lịch sử truy cập và vị trí thiết bị
       </div>
-      {accessError && <p role="alert" className="mb-2 rounded-md bg-red-50 p-2 text-xs text-red-800">{accessError}</p>}
+      {accessError && <p role="alert" className="mb-2 rounded-md bg-red-50 p-2 text-sm text-red-800">{accessError}</p>}
       {accessLoading && !accesses[token.id] ? (
-        <p className="py-4 text-center text-xs text-neutral-500"><LoaderCircle className="mr-1 inline size-3.5 animate-spin" />Đang tải…</p>
+        <p className="py-4 text-center text-sm text-neutral-500"><LoaderCircle className="mr-1 inline size-3.5 animate-spin" />Đang tải…</p>
       ) : (accesses[token.id] ?? []).length === 0 ? (
-        <p className="py-4 text-center text-xs text-neutral-500">Token này chưa có lượt truy cập nào.</p>
+        <p className="py-4 text-center text-sm text-neutral-500">Token này chưa có lượt truy cập nào.</p>
       ) : (
-        <table className="w-full text-left text-xs">
-          <thead className="text-[10px] uppercase tracking-wide text-neutral-400">
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs uppercase tracking-wide text-neutral-400">
             <tr>
               <th className="py-1.5 pr-3 font-medium">Thời điểm</th>
               <th className="py-1.5 pr-3 font-medium">IP</th>
@@ -344,12 +344,12 @@ export default function CanaryManager() {
                 <td className="py-2 pr-3 whitespace-nowrap text-neutral-600">{formatDateTime(row.accessedAt)}</td>
                 <td className="py-2 pr-3 font-mono text-gray-800">
                   {row.ipAddress ?? "—"}
-                  {row.location?.ipVersion && <span className="ml-1 text-[10px] text-neutral-400">{row.location.ipVersion}</span>}
+                  {row.location?.ipVersion && <span className="ml-1 text-xs text-neutral-400">{row.location.ipVersion}</span>}
                 </td>
                 <td className="py-2 pr-3 text-neutral-700">
                   {locationLabel(row.location)}
                   {row.location?.latitude != null && row.location?.longitude != null && (
-                    <span className="ml-1 text-[10px] text-neutral-400">
+                    <span className="ml-1 text-xs text-neutral-400">
                       {row.location.latitude.toFixed(2)}, {row.location.longitude.toFixed(2)}
                     </span>
                   )}
@@ -363,19 +363,19 @@ export default function CanaryManager() {
       )}
 
       <div className="mt-3 border-t border-gray-100 pt-2">
-        <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-neutral-500">
           <MousePointerClick className="size-3.5" /> Hành vi trên bản PDF
           {(readingEvents[token.id] ?? []).some(row => row.event === "SUSPICIOUS") && (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium normal-case text-amber-800">
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium normal-case text-amber-800">
               {(readingEvents[token.id] ?? []).filter(row => row.event === "SUSPICIOUS").length} đáng ngờ
             </span>
           )}
         </div>
         {(readingEvents[token.id] ?? []).length === 0 ? (
-          <p className="py-2 text-xs text-neutral-500">Chưa ghi nhận hành vi nào (mở / đóng / tải lại) trên bản PDF.</p>
+          <p className="py-2 text-sm text-neutral-500">Chưa ghi nhận hành vi nào (mở / đóng / tải lại) trên bản PDF.</p>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="text-[10px] uppercase tracking-wide text-neutral-400">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-wide text-neutral-400">
               <tr>
                 <th className="py-1.5 pr-3 font-medium">Thời điểm</th>
                 <th className="py-1.5 pr-3 font-medium">Hành vi</th>
@@ -388,7 +388,7 @@ export default function CanaryManager() {
                 <tr key={row.id}>
                   <td className="py-2 pr-3 whitespace-nowrap text-neutral-600">{formatDateTime(row.occurredAt)}</td>
                   <td className="py-2 pr-3">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${readingEventStyles[row.event]}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${readingEventStyles[row.event]}`}>
                       {readingEventLabels[row.event]}
                     </span>
                   </td>
@@ -404,8 +404,8 @@ export default function CanaryManager() {
   );
 
   const tokenTable = (group: GroupSummary, tokens: TokenSummary[]) => (
-    <table className="w-full text-left text-xs">
-      <thead className="text-[10px] uppercase tracking-wide text-neutral-400">
+    <table className="w-full text-left text-sm">
+      <thead className="text-xs uppercase tracking-wide text-neutral-400">
         <tr>
           <th className="py-1.5 pr-3 font-medium">Mã</th>
           <th className="py-1.5 pr-3 font-medium">Mục đích</th>
@@ -429,7 +429,7 @@ export default function CanaryManager() {
                 {token.distinctIpCount > 1 && <AlertTriangle className="ml-1 inline size-3 text-amber-600" aria-label="Nhiều IP" />}
               </td>
               <td className="py-2 pr-3">
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${statusStyles[token.status]}`}>{token.status}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusStyles[token.status]}`}>{token.status}</span>
               </td>
               <td className="py-2">
                 <div className="flex justify-end gap-1.5">
@@ -442,6 +442,14 @@ export default function CanaryManager() {
                   >
                     <History className="size-3.5" />
                   </button>
+                  <Link
+                    to={`/admin/logs?tokenId=${token.id}`}
+                    className="rounded-md border border-gray-200 p-1 text-gray-600 hover:bg-neutral-100"
+                    aria-label={`Phiên preview của ${token.tokenPrefix}`}
+                    title="Phiên preview gắn với token này"
+                  >
+                    <ScanSearch className="size-3.5" />
+                  </Link>
                   {token.status !== "REVOKED" && (
                     <button type="button" disabled={busyId === token.id} onClick={() => void revoke(token, group)} className="rounded-md border border-gray-200 p-1 text-red-700 hover:bg-red-50 disabled:opacity-50" aria-label={`Thu hồi ${token.tokenPrefix}`}>
                       {busyId === token.id ? <LoaderCircle className="size-3.5 animate-spin" /> : <ShieldOff className="size-3.5" />}
@@ -470,7 +478,7 @@ export default function CanaryManager() {
           Mỗi dòng gom tất cả lượt cấp token của <strong>một người đọc cho một PDF</strong>. Bấm vào dòng
           để xem từng token, lịch sử đọc, IP và vị trí thiết bị.
         </p>
-        {bookId && <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">Đang lọc theo sách</span>}
+        {bookId && <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">Đang lọc theo sách</span>}
       </div>
 
       <div className="flex gap-2">
@@ -502,7 +510,7 @@ export default function CanaryManager() {
                 <col className="w-[26%]" /><col className="w-[22%]" /><col className="w-[12%]" />
                 <col className="w-[9%]" /><col className="w-[8%]" /><col className="w-[15%]" /><col className="w-[8%]" />
               </colgroup>
-              <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+              <thead className="bg-neutral-50 text-sm uppercase tracking-wide text-neutral-500">
                 <tr>
                   <th className="px-3 py-3 font-medium">Người đọc</th>
                   <th className="px-3 py-3 font-medium">Sách</th>
@@ -526,19 +534,19 @@ export default function CanaryManager() {
                       <tr className="cursor-pointer hover:bg-neutral-50/70" onClick={() => void toggleGroup(group)}>
                         <td className="px-3 py-3">
                           <span className="block truncate text-gray-800">{group.user.email}</span>
-                          <span className="block truncate text-xs text-neutral-500">{group.user.fullName}</span>
+                          <span className="block truncate text-sm text-neutral-500">{group.user.fullName}</span>
                         </td>
                         <td className="px-3 py-3 text-gray-700"><span className="line-clamp-2">{group.book.title}</span></td>
-                        <td className="px-3 py-3 text-xs text-neutral-600">
+                        <td className="px-3 py-3 text-sm text-neutral-600">
                           {group.tokenCount}
                           <span className="ml-1 text-neutral-400">({group.activeTokenCount} còn hạn)</span>
                         </td>
-                        <td className="px-3 py-3 text-xs text-neutral-600">{group.accessCount}</td>
-                        <td className="px-3 py-3 text-xs text-neutral-600">
+                        <td className="px-3 py-3 text-sm text-neutral-600">{group.accessCount}</td>
+                        <td className="px-3 py-3 text-sm text-neutral-600">
                           {group.distinctIpCount}
                           {group.distinctIpCount > 1 && <AlertTriangle className="ml-1 inline size-3.5 text-amber-600" aria-label="Nhiều IP" />}
                         </td>
-                        <td className="px-3 py-3 text-xs text-neutral-600">{formatDateTime(group.lastSeenAt)}</td>
+                        <td className="px-3 py-3 text-sm text-neutral-600">{formatDateTime(group.lastSeenAt)}</td>
                         <td className="px-3 py-3 text-right text-neutral-400">
                           {isOpen ? <ChevronDown className="inline size-4" /> : <ChevronRight className="inline size-4" />}
                         </td>
@@ -547,17 +555,17 @@ export default function CanaryManager() {
                         <tr className="bg-neutral-50/70">
                           <td colSpan={7} className="px-4 py-3">
                             <div className="rounded-lg border border-gray-200 bg-white p-3">
-                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
                                 <span>{group.tokenCount} token đã cấp cho {group.user.email} · {group.book.title}</span>
-                                <button type="button" onClick={() => void refreshGroup(group)} className="rounded-md border border-gray-200 px-2 py-1 text-[10px] font-medium normal-case text-gray-600 hover:bg-neutral-50">
+                                <button type="button" onClick={() => void refreshGroup(group)} className="rounded-md border border-gray-200 px-2 py-1 text-xs font-medium normal-case text-gray-600 hover:bg-neutral-50">
                                   Làm mới
                                 </button>
                               </div>
-                              {groupError && <p role="alert" className="mb-2 rounded-md bg-red-50 p-2 text-xs text-red-800">{groupError}</p>}
+                              {groupError && <p role="alert" className="mb-2 rounded-md bg-red-50 p-2 text-sm text-red-800">{groupError}</p>}
                               {groupLoading && !groupTokens[key] ? (
-                                <p className="py-4 text-center text-xs text-neutral-500"><LoaderCircle className="mr-1 inline size-3.5 animate-spin" />Đang tải…</p>
+                                <p className="py-4 text-center text-sm text-neutral-500"><LoaderCircle className="mr-1 inline size-3.5 animate-spin" />Đang tải…</p>
                               ) : (groupTokens[key] ?? []).length === 0 ? (
-                                <p className="py-4 text-center text-xs text-neutral-500">Nhóm này không còn token nào.</p>
+                                <p className="py-4 text-center text-sm text-neutral-500">Nhóm này không còn token nào.</p>
                               ) : (
                                 tokenTable(group, groupTokens[key] ?? [])
                               )}
@@ -613,19 +621,19 @@ export default function CanaryManager() {
               )}
               {lookupResult.tokens.map(token => (
                 <div key={token.id} className="rounded-lg border border-gray-100 bg-neutral-50/60 p-3 text-sm">
-                  <div className="font-mono text-xs text-gray-700">{token.tokenPrefix}…</div>
+                  <div className="font-mono text-sm text-gray-700">{token.tokenPrefix}…</div>
                   <div className="mt-1 text-gray-800">{token.book.title}</div>
                   <div className="text-neutral-600">{token.user.email} · {token.user.fullName}</div>
-                  <div className="mt-1 text-xs text-neutral-500">
+                  <div className="mt-1 text-sm text-neutral-500">
                     Cấp: {formatDateTime(token.issuedAt)} · Hết hạn: {formatDateTime(token.expiresAt)} ·
                     Lượt đọc: {token.accessCount} · IP khác nhau: {token.distinctIpCount} · Trạng thái: {token.status}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void toggleAccesses(token)} className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-white">
+                    <button type="button" onClick={() => void toggleAccesses(token)} className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-2.5 py-1.5 text-sm font-medium text-gray-700 hover:bg-white">
                       <History className="size-3.5" /> {openAccessTokenId === token.id ? "Ẩn IP & vị trí" : "Xem IP & vị trí"}
                     </button>
                     {token.status !== "REVOKED" && (
-                      <button type="button" onClick={() => void revoke(token)} className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">
+                      <button type="button" onClick={() => void revoke(token)} className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-2.5 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50">
                         <ShieldOff className="size-3.5" /> Thu hồi ngay
                       </button>
                     )}

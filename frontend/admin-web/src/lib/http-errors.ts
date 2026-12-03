@@ -26,5 +26,14 @@ export function actionErrorMessage(error: unknown, fallback = "Không thực hi�
   if (error.response?.status === 401 || error.response?.status === 403) {
     return "Phiên đăng nhập không còn quyền quản trị. Hãy đăng nhập lại bằng tài khoản admin.";
   }
-  return error.response?.data?.message || fallback;
+  if (error.response?.data?.message) return error.response.data.message;
+  // Không có nội dung lỗi: nói rõ nguyên nhân thay vì chỉ báo chung chung.
+  if (error.response) {
+    const code = error.response.data?.code;
+    return `${fallback} (HTTP ${error.response.status}${code ? `, ${code}` : ""})`;
+  }
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+    return `${fallback} (quá thời gian chờ phản hồi)`;
+  }
+  return `${fallback} (không kết nối được backend, có thể đang khởi động lại)`;
 }
