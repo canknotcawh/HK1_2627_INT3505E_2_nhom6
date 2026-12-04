@@ -1,36 +1,14 @@
 import { useId, useState } from "react";
-import { Link } from "react-router-dom";
-import { ExternalLink, LoaderCircle, ShieldAlert, ShieldOff, Sparkles } from "lucide-react";
+import { AlertTriangle, LoaderCircle, ShieldAlert, Sparkles } from "lucide-react";
 import apiClient from "../../lib/api-client";
 import { actionErrorMessage } from "../../lib/http-errors";
 import {
   analyzeLeakPredictions,
   formatAiError,
   type LeakAnalysisResponse,
-  type RiskLevel,
   type SuspectRankItem,
 } from "../../lib/leak-predictor";
-
-const riskStyles: Record<RiskLevel, string> = {
-  LOW: "bg-neutral-100 text-neutral-700",
-  MEDIUM: "bg-amber-50 text-amber-800",
-  HIGH: "bg-orange-50 text-orange-800",
-  CRITICAL: "bg-red-50 text-red-700",
-};
-
-const groupLabels: Record<string, string> = {
-  "right-click": "Chuột phải",
-  save: "Lưu (Ctrl+S)",
-  print: "In / Lưu PDF",
-  screenshot: "Chụp màn hình",
-  "select-all": "Chọn tất cả",
-  copy: "Sao chép",
-  devtools: "Mở DevTools",
-  "devtools-shortcut": "Phím DevTools",
-  "watermark-tamper": "Gỡ watermark",
-  blur: "Rời cửa sổ",
-  "multi-ip": "Từ ≥3 IP",
-};
+import { LeakSuspectTable } from "./LeakSuspectTable";
 
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString("vi-VN");
@@ -57,6 +35,7 @@ export default function AiLeakPredictorPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [revokingUserId, setRevokingUserId] = useState<string | null>(null);
   const [result, setResult] = useState<LeakAnalysisResponse | null>(null);
+  const aboveScoreCount = result?.ranked_suspects.filter((suspect) => suspect.ai_above_score).length ?? 0;
 
   const runAnalysis = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -116,10 +95,9 @@ export default function AiLeakPredictorPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-        <strong>Giao diện tạm:</strong> Gọi microservice <code>ai-leak-predictor</code> qua
-        backend LMS (<code>/api/v1/admin/leak-predictions</code>) để chấm điểm{" "}
-        <code>risk_score</code> và xếp hạng bằng Gemini (model chính, tự chuyển sang model dự
-        phòng khi quá tải; model thực sự trả lời hiện ở phần tóm tắt).
+        <strong>Giao diện tạm:</strong> Hệ thống xếp hạng người đọc theo điểm Re(w) (công thức cố định, xem
+        chi tiết từng khoản trong bảng). Gemini (qua <code>ai-leak-predictor</code>) chỉ đưa nhận định bên cạnh và
+        không đổi thứ tự; dòng tô vàng là người AI đánh giá rủi ro cao hơn điểm.
       </div>
 
       <form
@@ -218,129 +196,35 @@ export default function AiLeakPredictorPanel({
                 Tóm tắt nhận định (model: {result.model})
               </div>
               <span className="text-xs text-neutral-500">
-                Đánh giá {result.total_candidates_evaluated} người dùng khả nghi ·{" "}
+                {result.total_candidates_evaluated} người đọc trong phạm vi ·{" "}
                 {formatDateTime(result.window.from)} → {formatDateTime(result.window.to)}
               </span>
             </div>
             <p className="mt-2 text-neutral-700">{result.summary}</p>
+            {aboveScoreCount > 0 && (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-amber-900">
+                <AlertTriangle className="size-3.5" aria-hidden="true" />
+                {aboveScoreCount} người được AI đánh giá rủi ro cao hơn mức theo điểm: nên xem kỹ.
+              </p>
+            )}
           </div>
 
           <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
             <h3 id={tableHeadingId} className="sr-only">
-              Bảng xếp hạng người dùng có nguy cơ rò rỉ
+              Bảng xếp hạng người đọc theo điểm Re(w), kèm đánh giá AI
             </h3>
             {result.ranked_suspects.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-neutral-500">
-                Không có người dùng xác thực nào phát sinh hành vi khả nghi trong khoảng thời gian đã chọn.
+                Không có người dùng đã đăng nhập nào đọc sách trong phạm vi và khoảng thời gian đã chọn.
               </p>
             ) : (
-              <div
-                tabIndex={0}
-                role="region"
-                aria-labelledby={tableHeadingId}
-                className="overflow-x-auto"
-              >
-                <table className="w-full min-w-[820px] text-left text-sm">
-                  <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
-                    <tr>
-                      <th scope="col" className="px-3 py-3 font-medium">Hạng</th>
-                      <th scope="col" className="px-3 py-3 font-medium">Người dùng</th>
-                      <th scope="col" className="px-3 py-3 font-medium">Rủi ro AI</th>
-                      <th scope="col" className="px-3 py-3 font-medium">Điểm risk_score</th>
-                      <th scope="col" className="px-3 py-3 font-medium">Hành vi & Lý giải</th>
-                      <th scope="col" className="px-3 py-3 text-right font-medium">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {result.ranked_suspects.map((suspect) => (
-                      <tr key={suspect.user_id} className="align-top hover:bg-neutral-50/70">
-                        <th scope="row" className="px-3 py-3 font-semibold text-gray-800">
-                          #{suspect.rank}
-                        </th>
-                        <td className="px-3 py-3">
-                          <div className="font-medium text-gray-800">{suspect.full_name}</div>
-                          <div className="text-xs text-neutral-500">{suspect.email}</div>
-                          <span className="mt-1 inline-block rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
-                            {suspect.user_status}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          {suspect.risk_level ? (
-                            <>
-                              <span
-                                className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${riskStyles[suspect.risk_level]}`}
-                              >
-                                {suspect.risk_level}
-                              </span>
-                              {suspect.confidence !== null && (
-                                <div className="mt-1 text-xs text-neutral-500">
-                                  Độ tin cậy: {Math.round(suspect.confidence * 100)}%
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-xs text-neutral-500">Không có</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-neutral-700 whitespace-nowrap">
-                          <div>
-                            Re(w): <strong className="text-gray-900">{suspect.deterministic_score}</strong>/100
-                          </div>
-                          <div>Phiên cao nhất: {suspect.max_session_score}</div>
-                          <div className="text-neutral-500">
-                            {suspect.suspicious_session_count} phiên khả nghi
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 text-xs">
-                          <div className="flex flex-wrap gap-1">
-                            {Object.entries({ ...suspect.breakdown, ...suspect.context_points }).map(([group, val]) => (
-                              <span
-                                key={group}
-                                className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-700"
-                              >
-                                {groupLabels[group] ?? group}: {val}
-                              </span>
-                            ))}
-                          </div>
-                          {suspect.detected_combinations.length > 0 && (
-                            <ul className="mt-1.5 list-inside list-disc text-amber-800">
-                              {suspect.detected_combinations.map((combo) => (
-                                <li key={combo}>{combo}</li>
-                              ))}
-                            </ul>
-                          )}
-                          <p className="mt-1.5 text-neutral-700">{suspect.reasoning}</p>
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          <div className="flex flex-col items-end gap-2">
-                            <div className="flex items-center gap-1.5">
-                              <Link
-                                to={`/admin/users/${suspect.user_id}`}
-                                className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-neutral-50"
-                              >
-                                <ExternalLink className="size-3" /> Hồ sơ
-                              </Link>
-                              <button
-                                type="button"
-                                disabled={revokingUserId === suspect.user_id}
-                                onClick={() => void revokeAllForUser(suspect)}
-                                className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
-                              >
-                                {revokingUserId === suspect.user_id ? (
-                                  <LoaderCircle className="size-3 animate-spin" />
-                                ) : (
-                                  <ShieldOff className="size-3" />
-                                )}
-                                Thu hồi token
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <LeakSuspectTable
+                suspects={result.ranked_suspects}
+                bookId={result.window.book_id}
+                labelledBy={tableHeadingId}
+                revokingUserId={revokingUserId}
+                onRevoke={(suspect) => void revokeAllForUser(suspect)}
+              />
             )}
           </div>
         </div>

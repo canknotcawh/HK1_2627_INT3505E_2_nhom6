@@ -19,8 +19,15 @@ export default function CanaryManager() {
   const [searchParams] = useSearchParams();
   const bookId = searchParams.get("bookId") ?? "";
   const linkedTokenId = searchParams.get("tokenId");
+  const linkedQuery = searchParams.get("q") ?? "";
 
   const [tab, setTab] = useState<Tab>(linkedTokenId ? "lookup" : "groups");
+  // Liên kết `?q=` mở từ bảng điều tra (kể cả khi đang ở tab AI): chuyển sang danh sách đã lọc sẵn
+  const [seenQuery, setSeenQuery] = useState(linkedQuery);
+  if (linkedQuery !== seenQuery) {
+    setSeenQuery(linkedQuery);
+    if (linkedQuery) setTab("groups");
+  }
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -78,7 +85,7 @@ export default function CanaryManager() {
       {tab === "ai"
         ? <AiLeakPredictorPanel bookId={bookId} />
         : tab === "groups"
-          ? <GroupsTab bookId={bookId} activity={activity} busyId={busyId} onRevoke={revoke} />
+          ? <GroupsTab key={linkedQuery} bookId={bookId} initialQuery={linkedQuery} activity={activity} busyId={busyId} onRevoke={revoke} />
           : <LookupTab linkedTokenId={linkedTokenId} activity={activity} busyId={busyId} onRevoke={revoke} />}
     </section>
   );
