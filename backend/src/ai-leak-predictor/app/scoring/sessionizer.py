@@ -8,7 +8,8 @@ from app.scoring.mapping import (
     map_canary_event,
     map_security_event,
 )
-from app.scoring.risk import assess_risk
+from app.config import DEFAULT_GROUP_CAPS, DEFAULT_GROUP_WEIGHTS
+from app.scoring.risk import assess_risk, weigh_counts
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,10 +75,13 @@ class ScoredSession:
 
 @dataclass(frozen=True, slots=True)
 class UserRiskCandidate:
-    # Aggregated risk profile for one authenticated user
+    # Aggregated risk profile for one authenticated user.
+    # raw_score is Re(w) with caps applied per user over the whole window; total_score is it on 0-100.
+    # breakdown / raw_counts / capped_counts are per user; each session keeps its own evidence.
 
     user: UserProfile
     total_score: float
+    raw_score: float
     max_session_score: float
     suspicious_session_count: int
     breakdown: dict[str, float]
@@ -92,7 +96,7 @@ class UserRiskCandidate:
 
 @dataclass(frozen=True, slots=True)
 class AggregationResult:
-    # Top-K suspicious user candidates plus evaluation totals
+    # Top-K candidates ranked by Re(w), plus how many readers were scored in total
     total_candidates_evaluated: int
     candidates: tuple[UserRiskCandidate, ...]
 
@@ -133,12 +137,18 @@ def aggregate_user_risks(
     *,
     book_id: str | None = None,
     weights: Mapping[str, float] | None = None,
+    caps: Mapping[str, int] | None = None,
     dedup_seconds: float = 2.0,
-    cap: int = 3,
     session_gap_minutes: int = 30,
-    top_k: int = 15,
+    top_k: int = 10,
 ) -> AggregationResult:
-    # Group events into dual sessions, score each session, and rank top-K users
+    # Score every reader in scope with Re(w) and rank top-K; readers without suspicious actions
+    # stay in the list with score 0 so they rank last instead of disappearing
+    resolved_weights = DEFAULT_GROUP_WEIGHTS if weights is None else weights
+    resolved_caps = DEFAULT_GROUP_CAPS if caps is None else caps
+    max_raw_score = sum(
+        weight * resolved_caps.get(group, 1) for group, weight in resolved_weights.items()
+    )
     tokens_by_user: dict[str, list[TokenWindow]] = defaultdict(list)
     tokens_by_id: dict[str, TokenWindow] = {}
     for token in tokens:
@@ -159,7 +169,7 @@ def aggregate_user_risks(
             continue
         security_by_user[ev.user_id].append(ev)
 
-    all_user_ids = set(canary_by_user) | set(security_by_user)
+    all_user_ids = set(tokens_by_user) | set(canary_by_user) | set(security_by_user)
     scored_candidates: list[UserRiskCandidate] = []
 
     for user_id in all_user_ids:
@@ -173,17 +183,19 @@ def aggregate_user_risks(
             canary_events=canary_by_user.get(user_id, ()),
             security_events=security_by_user.get(user_id, ()),
             book_filter=book_id,
-            weights=weights,
+            weights=resolved_weights,
+            caps=resolved_caps,
+            max_raw_score=max_raw_score,
             dedup_seconds=dedup_seconds,
-            cap=cap,
             session_gap_minutes=session_gap_minutes,
         )
-        if candidate is not None:
+        # A reader is in scope if they hold a token for it or left any event that survived the filters
+        if user_id in tokens_by_user or candidate.sessions or candidate.focus_lost_count > 0:
             scored_candidates.append(candidate)
 
     scored_candidates.sort(
         key=lambda item: (
-            -item.total_score,
+            -item.raw_score,
             -item.max_session_score,
             -item.suspicious_session_count,
             item.user.user_id,
@@ -203,11 +215,12 @@ def _evaluate_user(
     security_events: Sequence[RawSecurityEvent],
     *,
     book_filter: str | None,
-    weights: Mapping[str, float] | None,
+    weights: Mapping[str, float],
+    caps: Mapping[str, int],
+    max_raw_score: float,
     dedup_seconds: float,
-    cap: int,
     session_gap_minutes: int,
-) -> UserRiskCandidate | None:
+) -> UserRiskCandidate:
     token_buffers: dict[str, _SessionBuffer] = {}
     unattached_security: list[RawSecurityEvent] = []
 
@@ -257,7 +270,7 @@ def _evaluate_user(
             buf.events,
             weights=weights,
             dedup_seconds=dedup_seconds,
-            cap=cap,
+            caps=caps,
         )
         if assessment.score <= 0:
             continue
@@ -278,38 +291,36 @@ def _evaluate_user(
             )
         )
 
-    if not suspicious_sessions:
-        return None
-
     suspicious_sessions.sort(key=lambda s: (-s.score, -s.started_at.timestamp()))
 
-    merged_breakdown: Counter[str] = Counter()
     merged_raw: Counter[str] = Counter()
-    merged_capped: Counter[str] = Counter()
     ips: set[str] = set()
     books_by_id: dict[str, str | None] = {}
 
+    for token in user_tokens:
+        books_by_id.setdefault(token.book_id, token.book_title)
+    for buf in all_buffers:
+        ips.update(buf.ips)
     for session in suspicious_sessions:
-        for group, value in session.breakdown.items():
-            merged_breakdown[group] += value
         merged_raw.update(session.raw_counts)
-        merged_capped.update(session.capped_counts)
-        ips.update(session.ip_addresses)
         if session.book_id is not None:
             books_by_id.setdefault(session.book_id, session.book_title)
 
-    rounded_breakdown = {k: round(v, 4) for k, v in sorted(merged_breakdown.items())}
-    total_score = round(sum(session.score for session in suspicious_sessions), 4)
-    max_session_score = max(session.score for session in suspicious_sessions)
+    # Caps apply to the user's whole window, so many short sessions cannot inflate the score
+    user_assessment = weigh_counts(merged_raw, weights=weights, caps=caps)
+    total_score = 0.0
+    if max_raw_score > 0:
+        total_score = round(min(user_assessment.score / max_raw_score * 100, 100.0), 1)
 
     return UserRiskCandidate(
         user=profile,
         total_score=total_score,
-        max_session_score=max_session_score,
+        raw_score=user_assessment.score,
+        max_session_score=max((session.score for session in suspicious_sessions), default=0.0),
         suspicious_session_count=len(suspicious_sessions),
-        breakdown=rounded_breakdown,
-        raw_counts=dict(sorted(merged_raw.items())),
-        capped_counts=dict(sorted(merged_capped.items())),
+        breakdown=user_assessment.breakdown,
+        raw_counts=user_assessment.raw_counts,
+        capped_counts=user_assessment.capped_counts,
         focus_lost_count=total_focus_lost,
         ip_addresses=tuple(sorted(ips)),
         book_ids=tuple(books_by_id.keys()),

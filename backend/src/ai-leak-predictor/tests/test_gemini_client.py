@@ -24,7 +24,9 @@ T0 = datetime(2026, 11, 29, 10, 0, 0, tzinfo=UTC)
 T1 = T0 + timedelta(hours=1)
 
 
-def _candidate(user_id: str, total_score: float, max_score: float) -> UserRiskCandidate:
+def _candidate(
+    user_id: str, total_score: float, max_score: float, raw_score: float | None = None
+) -> UserRiskCandidate:
     return UserRiskCandidate(
         user=UserProfile(
             user_id=user_id,
@@ -34,6 +36,7 @@ def _candidate(user_id: str, total_score: float, max_score: float) -> UserRiskCa
             status="ACTIVE",
         ),
         total_score=total_score,
+        raw_score=total_score if raw_score is None else raw_score,
         max_session_score=max_score,
         suspicious_session_count=1,
         breakdown={"devtools": 1.0, "print": 1.0},
@@ -131,7 +134,7 @@ def test_analyze_calls_gemini_with_structured_schema_and_merges_metrics():
     analyzer = GeminiLeakAnalyzer(settings, interaction_caller=fake_caller)
     agg = AggregationResult(
         total_candidates_evaluated=2,
-        candidates=(_candidate("u1", 3.0, 3.0), _candidate("u2", 2.0, 2.0)),
+        candidates=(_candidate("u1", 30.0, 3.0), _candidate("u2", 20.0, 2.0)),
     )
 
     result = analyzer.analyze(T0, T1, "book-1", agg)
@@ -152,14 +155,14 @@ def test_analyze_calls_gemini_with_structured_schema_and_merges_metrics():
 
     # Order follows the deterministic score, not the AI verdict
     first, second = result.ranked_suspects
-    assert (first.rank, first.user_id, first.deterministic_score) == (1, "u1", 3.0)
-    assert first.score_risk_level == "MEDIUM"
+    assert (first.rank, first.user_id, first.deterministic_score) == (1, "u1", 30.0)
+    assert first.score_risk_level == "HIGH"
     assert first.risk_level is None
     assert first.confidence is None
     assert first.ai_above_score is False
     assert first.detected_combinations == []
 
-    assert (second.rank, second.user_id, second.deterministic_score) == (2, "u2", 2.0)
+    assert (second.rank, second.user_id, second.deterministic_score) == (2, "u2", 20.0)
     assert second.score_risk_level == "MEDIUM"
     assert second.risk_level == "HIGH"
     assert second.confidence == 0.91
@@ -186,9 +189,9 @@ def test_ai_cannot_reorder_and_first_verdict_per_alias_wins():
     agg = AggregationResult(
         total_candidates_evaluated=3,
         candidates=(
-            _candidate("u1", 12.0, 6.0),
-            _candidate("u2", 6.0, 3.0),
-            _candidate("u3", 1.0, 1.0),
+            _candidate("u1", 60.0, 6.0),
+            _candidate("u2", 30.0, 3.0),
+            _candidate("u3", 5.0, 1.0),
         ),
     )
 
@@ -221,7 +224,7 @@ def test_gemini_schema_has_no_rank_or_recommended_action():
 
 @pytest.mark.parametrize(
     ("score", "expected"),
-    [(0.0, "LOW"), (1.99, "LOW"), (2.0, "MEDIUM"), (5.0, "HIGH"), (9.9, "HIGH"), (10.0, "CRITICAL")],
+    [(0.0, "LOW"), (9.9, "LOW"), (10.0, "MEDIUM"), (25.0, "HIGH"), (49.9, "HIGH"), (50.0, "CRITICAL")],
 )
 def test_score_risk_level_bands(score: float, expected: str):
     assert Settings(_env_file=None).score_risk_level(score) == expected
@@ -229,7 +232,47 @@ def test_score_risk_level_bands(score: float, expected: str):
 
 def test_score_bands_must_increase():
     with pytest.raises(ValueError):
-        Settings(_env_file=None, score_band_medium=5.0, score_band_high=5.0)
+        Settings(_env_file=None, score_band_medium=25.0, score_band_high=25.0)
+
+
+def test_all_zero_scores_list_readers_without_calling_gemini():
+    called = False
+
+    def fake_caller(**kwargs: Any) -> Any:
+        nonlocal called
+        called = True
+        return SimpleNamespace(output_text="{}")
+
+    analyzer = GeminiLeakAnalyzer(Settings(_env_file=None, gemini_api_key=""), interaction_caller=fake_caller)
+    agg = AggregationResult(
+        total_candidates_evaluated=2,
+        candidates=(_candidate("u1", 0.0, 0.0), _candidate("u2", 0.0, 0.0)),
+    )
+
+    result = analyzer.analyze(T0, T1, "book-1", agg)
+
+    assert called is False
+    assert [(item.rank, item.user_id) for item in result.ranked_suspects] == [(1, "u1"), (2, "u2")]
+    assert all(item.risk_level is None and item.score_risk_level == "LOW" for item in result.ranked_suspects)
+
+
+def test_prompt_carries_re_w_formula_weights_and_caps():
+    settings = Settings(_env_file=None)
+    agg = AggregationResult(
+        total_candidates_evaluated=1,
+        candidates=(_candidate("u1", 10.4, 7.0, raw_score=7.0),),
+    )
+
+    prompt = build_analysis_prompt(T0, T1, None, agg, settings)
+    payload = json.loads(prompt[prompt.index("{"):])
+
+    rules = payload["scoring_rules"]
+    assert rules["weights"]["watermark-tamper"] == 8.0
+    assert rules["caps"]["screenshot"] == 3
+    assert rules["max_raw_score"] == 67.0
+    assert "min(số lần, trần)" in rules["formula"]
+    assert payload["candidates"][0]["total_score"] == 10.4
+    assert payload["candidates"][0]["raw_score"] == 7.0
 
 
 def test_invalid_gemini_json_raises_service_error():

@@ -1,6 +1,6 @@
 # AI Leak Predictor (`ai-leak-predictor`)
 
-Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, xếp hạng theo điểm đó, rồi gọi Gemini API để bổ sung nhận định (mức rủi ro, độ tin cậy, lý do) cạnh điểm và trả về JSON structured schema. Gemini không đổi được thứ tự. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
+Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm Re(w) cho từng người đọc (thang 0–100, xem mục 1.3), xếp hạng theo điểm đó, rồi gọi Gemini API để bổ sung nhận định (mức rủi ro, độ tin cậy, lý do) cạnh điểm và trả về JSON structured schema. Gemini không đổi được thứ tự. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
 
 ## 1. Cài đặt & cấu hình lần đầu (chỉ làm 1 lần)
 
@@ -32,12 +32,12 @@ Các biến quan trọng trong `.env`:
 | `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini chính dùng để nhận định & giải thích |
 | `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.5-flash-lite` | Model dự phòng, thử lần lượt khi model trước bị quá tải (xem mục 1.1) |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Timeout cho mỗi lần gọi một model |
-| `DEFAULT_LOOKBACK_DAYS` | `7` | Cửa sổ mặc định khi không truyền `from` |
-| `DEFAULT_TOP_K` | `15` | Số ứng viên tối đa gửi cho Gemini |
+| `DEFAULT_LOOKBACK_DAYS` | `30` | Cửa sổ mặc định khi không truyền `from` |
+| `DEFAULT_TOP_K` | `10` | Số người tối đa trong kết quả (và gửi cho Gemini) |
 | `DEDUP_SECONDS` | `2` | Khử trùng lặp cùng nhóm hành vi trong `N` giây |
-| `EVENT_CAP` | `3` | Trần số lần tính điểm mỗi nhóm trong 1 phiên |
 | `SESSION_GAP_MINUTES` | `30` | Khoảng nghỉ tách phiên cho `security_event_log` ngoài token |
-| `SCORE_BAND_MEDIUM` / `SCORE_BAND_HIGH` / `SCORE_BAND_CRITICAL` | `2` / `5` / `10` | Ngưỡng dưới của các mức rủi ro theo tổng điểm (phải tăng dần); dưới `SCORE_BAND_MEDIUM` là `LOW`. Dùng để so với nhận định của AI |
+| `ACTION_WEIGHTS` / `ACTION_CAPS` | *(trống)* | JSON ghi đè hệ số / trần của một số nhóm, ví dụ `{"screenshot": 6}` (xem mục 1.3) |
+| `SCORE_BAND_MEDIUM` / `SCORE_BAND_HIGH` / `SCORE_BAND_CRITICAL` | `10` / `25` / `50` | Ngưỡng dưới của các mức rủi ro trên thang Re(w) 0–100 (phải tăng dần); dưới `SCORE_BAND_MEDIUM` là `LOW`. Dùng để so với nhận định của AI |
 
 ### 1.1. Cơ chế model dự phòng
 
@@ -64,6 +64,22 @@ admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-predictions/analyze �
 - `POST /api/v1/leak-predictions/analyze` bắt buộc header `X-Internal-Api-Key` trùng `INTERNAL_API_KEY`: thiếu hoặc sai thì `401`; service chưa cấu hình key thì `503` (fail closed).
 - `GET /health` vẫn public (không chứa dữ liệu người dùng), có trường `internal_api_key_configured` để kiểm tra nhanh.
 - Phía LMS cấu hình trong `application.yaml` (`app.ai-leak.*`): `AI_LEAK_BASE_URL` (mặc định `http://127.0.0.1:6767`), `AI_LEAK_INTERNAL_API_KEY` (profile `dev` có sẵn `dev-only-ai-leak-internal-key`), `AI_LEAK_READ_TIMEOUT` (`90s`), `AI_LEAK_ANALYZE_PER_MINUTE` (`5`).
+
+### 1.3. Điểm Re(w)
+
+`Re(w) = Σ min(số lần, trần) × hệ số`, trần tính trên toàn bộ khoảng thời gian của mỗi người (nhiều phiên ngắn không cộng dồn vượt trần). Điểm trả về `deterministic_score = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm (mặc định 67). Bảng theo `LEAK_GUIDE.md` mục 5.2:
+
+| Nhóm | Nguồn | Hệ số | Trần |
+|---|---|---|---|
+| `watermark-tamper` | `WATERMARK_TAMPERED` | 8 | 2 |
+| `screenshot` | PrtSc, Snipping Tool (`SCREENSHOT_ATTEMPT`, `screenshot-key`) | 5 | 3 |
+| `devtools` | `DEVTOOLS_DETECTED` | 4 | 2 |
+| `print` | Ctrl+P, `PRINT_ATTEMPT` | 3 | 2 |
+| `copy` / `select-all` | Ctrl+C, copy / Ctrl+A | 2 | 3 |
+| `save` | Ctrl+S, Ctrl+U | 2 | 2 |
+| `devtools-shortcut` / `right-click` | F12, Ctrl+Shift+I/J/C / chuột phải | 1 | 3 |
+
+Người đọc sách trong phạm vi nhưng không có hành vi đáng ngờ vẫn có trong kết quả với điểm 0, xếp cuối. Nếu mọi người đều 0 điểm thì không gọi Gemini.
 
 ## 2. Chạy service (các lần sau chỉ cần chạy mục này)
 
@@ -106,7 +122,7 @@ Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`use
   "from": "2026-11-23T00:00:00Z",
   "to": "2026-11-30T23:59:59Z",
   "book_id": null,
-  "top_k": 15
+  "top_k": 10
 }
 ```
 
@@ -139,16 +155,25 @@ Invoke-RestMethod -Method Post `
       "email": "b@lms.local",
       "full_name": "Tran Thi B",
       "user_status": "ACTIVE",
-      "deterministic_score": 2.0,
-      "max_session_score": 2.0,
+      "deterministic_score": 10.4,
+      "raw_score": 7.0,
+      "max_session_score": 7.0,
       "suspicious_session_count": 1,
       "score_risk_level": "MEDIUM",
       "risk_level": "HIGH",
       "confidence": 0.9,
       "ai_above_score": true,
       "breakdown": {
-        "devtools": 1.0,
-        "print": 1.0
+        "devtools": 4.0,
+        "print": 3.0
+      },
+      "raw_counts": {
+        "devtools": 1,
+        "print": 1
+      },
+      "capped_counts": {
+        "devtools": 1,
+        "print": 1
       },
       "detected_combinations": [
         "Kết hợp mở DevTools và thử in PDF"
@@ -159,10 +184,10 @@ Invoke-RestMethod -Method Post `
 }
 ```
 
-- `rank`, `deterministic_score` và `score_risk_level` do code tính: danh sách luôn xếp theo điểm giảm dần.
+- `rank`, `deterministic_score` (Re(w) 0–100), `raw_score`, `breakdown` (điểm từng nhóm), `raw_counts`, `capped_counts` và `score_risk_level` do code tính: danh sách luôn xếp theo Re(w) giảm dần.
 - `risk_level`, `confidence`, `detected_combinations`, `reasoning` là nhận định của Gemini. `confidence` là AI tự đánh giá, chưa hiệu chuẩn. Nếu Gemini bỏ sót một người, người đó vẫn giữ hạng, `risk_level` và `confidence` là `null`.
 - `ai_above_score` là `true` khi mức rủi ro AI đưa ra cao hơn `score_risk_level`: ca điểm thấp nhưng AI thấy bất thường, người điều tra nên xem kỹ.
-- Nếu không có user nào có `score > 0`: trả về `ranked_suspects: []` (không tốn lượt gọi Gemini).
+- Không có ai đọc sách trong phạm vi: trả về `ranked_suspects: []`. Có người đọc nhưng tất cả 0 điểm: trả danh sách đó, không gọi Gemini.
 - Thiếu/sai `X-Internal-Api-Key`: `401`. Service chưa đặt `INTERNAL_API_KEY`: `503`.
 - Nếu `from > to` hoặc `book_id` không đúng định dạng UUID: trả `422` (qua LMS thành `400 VALIDATION_FAILED`).
 - Nếu DB không kết nối được, thiếu `GEMINI_API_KEY` (khi có ứng viên), hoặc Gemini lỗi (kể cả khi mọi model dự phòng đều quá tải): trả `503`.

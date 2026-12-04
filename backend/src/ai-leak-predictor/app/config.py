@@ -5,18 +5,41 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ACTION_GROUPS: tuple[str, ...] = (
-    "right-click",
-    "save",
-    "print",
-    "screenshot",
-    "select-all",
-    "copy",
-    "devtools",
     "watermark-tamper",
+    "screenshot",
+    "devtools",
+    "print",
+    "copy",
+    "select-all",
+    "save",
+    "devtools-shortcut",
+    "right-click",
 )
 
-# v0: equal weights for all suspicious action groups; tune per group in future iterations
-DEFAULT_GROUP_WEIGHTS: dict[str, float] = {group: 1.0 for group in ACTION_GROUPS}
+# Re(w) weight and per-user cap of each action group
+# Override any subset with ACTION_WEIGHTS / ACTION_CAPS as JSON, e.g. ACTION_WEIGHTS='{"screenshot": 6}'
+DEFAULT_GROUP_WEIGHTS: dict[str, float] = {
+    "watermark-tamper": 8.0,
+    "screenshot": 5.0,
+    "devtools": 4.0,
+    "print": 3.0,
+    "copy": 2.0,
+    "select-all": 2.0,
+    "save": 2.0,
+    "devtools-shortcut": 1.0,
+    "right-click": 1.0,
+}
+DEFAULT_GROUP_CAPS: dict[str, int] = {
+    "watermark-tamper": 2,
+    "screenshot": 3,
+    "devtools": 2,
+    "print": 2,
+    "copy": 3,
+    "select-all": 3,
+    "save": 2,
+    "devtools-shortcut": 3,
+    "right-click": 3,
+}
 
 
 class Settings(BaseSettings):
@@ -45,24 +68,51 @@ class Settings(BaseSettings):
     gemini_fallback_models: str = Field(default="gemini-3.8-flash,gemini-3.5-flash-lite")
     gemini_timeout_seconds: float = Field(default=20.0, gt=0)
 
-    default_lookback_days: int = Field(default=7, ge=1, le=365)
-    default_top_k: int = Field(default=15, ge=1, le=100)
+    default_lookback_days: int = Field(default=30, ge=1, le=365)
+    default_top_k: int = Field(default=10, ge=1, le=100)
     dedup_seconds: int = Field(default=2, ge=0)
-    event_cap: int = Field(default=3, ge=1)
     session_gap_minutes: int = Field(default=30, ge=1)
 
-    # Lower bounds of the MEDIUM / HIGH / CRITICAL bands on a user's total score; below MEDIUM is LOW
-    score_band_medium: float = Field(default=2.0, gt=0)
-    score_band_high: float = Field(default=5.0, gt=0)
-    score_band_critical: float = Field(default=10.0, gt=0)
+    # Partial overrides of DEFAULT_GROUP_WEIGHTS / DEFAULT_GROUP_CAPS
+    action_weights: dict[str, float] = Field(default_factory=dict)
+    action_caps: dict[str, int] = Field(default_factory=dict)
+
+    # Lower bounds of the MEDIUM / HIGH / CRITICAL bands on the 0-100 Re(w) score; below MEDIUM is LOW
+    score_band_medium: float = Field(default=10.0, gt=0, le=100)
+    score_band_high: float = Field(default=25.0, gt=0, le=100)
+    score_band_critical: float = Field(default=50.0, gt=0, le=100)
 
     @model_validator(mode="after")
-    def _check_score_bands(self) -> "Settings":
+    def _check_scoring(self) -> "Settings":
         if not self.score_band_medium < self.score_band_high < self.score_band_critical:
             raise ValueError(
                 "Score bands must increase: SCORE_BAND_MEDIUM < SCORE_BAND_HIGH < SCORE_BAND_CRITICAL."
             )
+        unknown = (set(self.action_weights) | set(self.action_caps)) - set(ACTION_GROUPS)
+        if unknown:
+            raise ValueError(f"Unknown action groups in ACTION_WEIGHTS/ACTION_CAPS: {sorted(unknown)}.")
+        if any(weight < 0 for weight in self.action_weights.values()):
+            raise ValueError("ACTION_WEIGHTS values must be >= 0.")
+        if any(cap < 1 for cap in self.action_caps.values()):
+            raise ValueError("ACTION_CAPS values must be >= 1.")
+        if self.max_raw_score <= 0:
+            raise ValueError("At least one action group must have a positive weight.")
         return self
+
+    @property
+    def group_weights(self) -> dict[str, float]:
+        return {**DEFAULT_GROUP_WEIGHTS, **self.action_weights}
+
+    @property
+    def group_caps(self) -> dict[str, int]:
+        return {**DEFAULT_GROUP_CAPS, **self.action_caps}
+
+    @property
+    def max_raw_score(self) -> float:
+        # Highest reachable Re(w): every group at its cap; the 0-100 scale divides by this
+        weights = self.group_weights
+        caps = self.group_caps
+        return sum(weights[group] * caps[group] for group in ACTION_GROUPS)
 
     def score_risk_level(self, score: float) -> str:
         # Code-side risk band of a total score, compared against the AI verdict

@@ -7,6 +7,7 @@ from app.scoring import (
     map_security_event,
     risk_score,
 )
+from app.scoring.risk import weigh_counts
 
 
 @pytest.mark.parametrize(
@@ -48,13 +49,13 @@ def test_map_canary_ignores_non_suspicious_and_unknown(event: str, detail: str |
         ("SCREENSHOT_ATTEMPT", "Screenshot key detected: PrintScreen", "screenshot"),
         ("DEVTOOLS_DETECTED", "Debugger timing check exceeded 100ms threshold", "devtools"),
         ("WATERMARK_TAMPERED", "Watermark overlay removed", "watermark-tamper"),
-        ("SHORTCUT_BLOCKED", "Blocked shortcut: F12", "devtools"),
+        ("SHORTCUT_BLOCKED", "Blocked shortcut: F12", "devtools-shortcut"),
         ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+S", "save"),
         ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+P", "print"),
-        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+U", "devtools"),
-        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+I", "devtools"),
-        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+J", "devtools"),
-        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+C", "devtools"),
+        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+U", "save"),
+        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+I", "devtools-shortcut"),
+        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+J", "devtools-shortcut"),
+        ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+C", "devtools-shortcut"),
         ("SHORTCUT_BLOCKED", "Blocked shortcut: unknown", None),
         ("PREVIEW_FOCUS_LOST", "Window blur", None),
     ],
@@ -78,11 +79,12 @@ def test_risk_score_dedup_within_two_seconds_and_sorts_events():
 
     score, breakdown = risk_score(events)
 
-    assert score == 3.0
-    assert breakdown == {"copy": 2.0, "right-click": 1.0}
+    # copy counted twice (weight 2), right-click once (weight 1)
+    assert score == 5.0
+    assert breakdown == {"copy": 4.0, "right-click": 1.0}
 
 
-def test_risk_score_caps_at_three_per_group():
+def test_risk_score_caps_copy_at_three():
     events = [
         (0.0, "copy-shortcut"),
         (5.0, "copy"),
@@ -96,7 +98,43 @@ def test_risk_score_caps_at_three_per_group():
 
     assert assessment.raw_counts == {"copy": 5}
     assert assessment.capped_counts == {"copy": 3}
-    assert assessment.breakdown == {"copy": 3.0}
+    assert assessment.breakdown == {"copy": 6.0}
+    assert assessment.score == 6.0
+
+
+def test_re_w_default_weights_and_caps_follow_leak_guide():
+    counts = {
+        "watermark-tamper": 5,
+        "screenshot": 1,
+        "devtools": 3,
+        "print": 1,
+        "devtools-shortcut": 4,
+    }
+
+    assessment = weigh_counts(counts)
+
+    assert assessment.capped_counts == {
+        "devtools": 2,
+        "devtools-shortcut": 3,
+        "print": 1,
+        "screenshot": 1,
+        "watermark-tamper": 2,
+    }
+    assert assessment.breakdown == {
+        "devtools": 8.0,
+        "devtools-shortcut": 3.0,
+        "print": 3.0,
+        "screenshot": 5.0,
+        "watermark-tamper": 16.0,
+    }
+    assert assessment.score == 35.0
+
+
+def test_weigh_counts_ignores_groups_without_weight_and_uses_custom_caps():
+    assessment = weigh_counts({"copy": 4, "unknown": 9}, weights={"copy": 1.5}, caps={"copy": 2})
+
+    assert assessment.raw_counts == {"copy": 4}
+    assert assessment.capped_counts == {"copy": 2}
     assert assessment.score == 3.0
 
 

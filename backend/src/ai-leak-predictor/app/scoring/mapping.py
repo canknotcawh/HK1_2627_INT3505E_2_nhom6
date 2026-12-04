@@ -21,14 +21,17 @@ SECURITY_EVENT_TO_GROUP: dict[str, str] = {
 }
 
 # Suffix tokens emitted by ShortcutBlock.tsx inside SecurityEventLog.details.
+# Shift combos come first: "ctrl/cmd+s" is a prefix of "ctrl/cmd+shift+...".
+# Pressing a devtools shortcut is weaker evidence than DEVTOOLS_DETECTED, so it has its own group;
+# Ctrl+U (view source) counts with Ctrl+S as saving the page.
 _SHORTCUT_TOKEN_TO_GROUP: tuple[tuple[str, str], ...] = (
-    ("ctrl/cmd+shift+i", "devtools"),
-    ("ctrl/cmd+shift+j", "devtools"),
-    ("ctrl/cmd+shift+c", "devtools"),
+    ("ctrl/cmd+shift+i", "devtools-shortcut"),
+    ("ctrl/cmd+shift+j", "devtools-shortcut"),
+    ("ctrl/cmd+shift+c", "devtools-shortcut"),
     ("ctrl/cmd+s", "save"),
     ("ctrl/cmd+p", "print"),
-    ("ctrl/cmd+u", "devtools"),
-    ("f12", "devtools"),
+    ("ctrl/cmd+u", "save"),
+    ("f12", "devtools-shortcut"),
 )
 
 _CANONICAL_GROUPS = frozenset(ACTION_GROUPS)

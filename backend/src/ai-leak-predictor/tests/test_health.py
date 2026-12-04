@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app.config import DEFAULT_GROUP_WEIGHTS, Settings
+import pytest
+
+from app.config import ACTION_GROUPS, DEFAULT_GROUP_CAPS, DEFAULT_GROUP_WEIGHTS, Settings
 from app.main import create_app
 
 
@@ -11,10 +13,41 @@ def test_default_settings():
     assert settings.internal_api_key == ""
     assert settings.gemini_model == "gemini-4-hydrogen"
     assert settings.gemini_fallback_models == "gemini-3.8-flash,gemini-3.5-flash-lite"
+    assert settings.default_lookback_days == 30
+    assert settings.default_top_k == 10
     assert settings.dedup_seconds == 2
-    assert settings.event_cap == 3
     assert settings.session_gap_minutes == 30
-    assert all(weight == 1.0 for weight in DEFAULT_GROUP_WEIGHTS.values())
+    assert set(DEFAULT_GROUP_WEIGHTS) == set(DEFAULT_GROUP_CAPS) == set(ACTION_GROUPS)
+    assert settings.group_weights == DEFAULT_GROUP_WEIGHTS
+    assert settings.max_raw_score == 67.0
+
+
+def test_action_weights_and_caps_override_only_given_groups():
+    settings = Settings(_env_file=None, action_weights={"screenshot": 6}, action_caps={"copy": 5})
+
+    assert settings.group_weights["screenshot"] == 6.0
+    assert settings.group_weights["watermark-tamper"] == 8.0
+    assert settings.group_caps["copy"] == 5
+    assert settings.max_raw_score == 67.0 + 3 + 4
+
+
+def test_action_weights_from_env_json(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("ACTION_WEIGHTS", '{"print": 4}')
+
+    assert Settings(_env_file=None).group_weights["print"] == 4.0
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"action_weights": {"no-such-group": 1}},
+        {"action_caps": {"copy": 0}},
+        {"action_weights": {"copy": -1}},
+    ],
+)
+def test_invalid_action_overrides_are_rejected(overrides: dict):
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, **overrides)
 
 
 def test_health_endpoint():

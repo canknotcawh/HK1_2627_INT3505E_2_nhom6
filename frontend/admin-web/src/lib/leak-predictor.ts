@@ -16,7 +16,10 @@ export type SuspectRankItem = {
   email: string;
   full_name: string;
   user_status: string;
+  /** Re(w) trên thang 0-100. */
   deterministic_score: number;
+  /** Re(w) chưa quy đổi: tổng các khoản trong breakdown. */
+  raw_score: number;
   max_session_score: number;
   suspicious_session_count: number;
   /** Mức rủi ro theo điểm, do code tính. */
@@ -27,6 +30,8 @@ export type SuspectRankItem = {
   /** AI đánh giá rủi ro cao hơn mức theo điểm. */
   ai_above_score: boolean;
   breakdown: Record<string, number>;
+  raw_counts: Record<string, number>;
+  capped_counts: Record<string, number>;
   detected_combinations: string[];
   reasoning: string;
 };

@@ -132,8 +132,9 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
         book_id=str(book_uuid),
     )
     assert agg.total_candidates_evaluated == 1
-    assert agg.candidates[0].total_score == 2.0
-    assert agg.candidates[0].breakdown == {"devtools": 1.0, "print": 1.0}
+    assert agg.candidates[0].raw_score == 7.0
+    assert agg.candidates[0].total_score == 10.4
+    assert agg.candidates[0].breakdown == {"devtools": 4.0, "print": 3.0}
 
 
 def test_fetch_window_without_book_id_omits_book_clauses():

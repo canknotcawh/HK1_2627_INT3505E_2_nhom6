@@ -69,10 +69,11 @@ def test_security_event_within_active_token_joins_canary_session():
 
     assert result.total_candidates_evaluated == 1
     candidate = result.candidates[0]
-    assert candidate.total_score == 2.0
-    assert candidate.max_session_score == 2.0
+    assert candidate.raw_score == 7.0
+    assert candidate.total_score == 10.4  # 7 / 67 * 100
+    assert candidate.max_session_score == 7.0
     assert candidate.suspicious_session_count == 1
-    assert candidate.breakdown == {"devtools": 1.0, "print": 1.0}
+    assert candidate.breakdown == {"devtools": 4.0, "print": 3.0}
     assert candidate.focus_lost_count == 1
     assert candidate.ip_addresses == ("10.0.0.1", "10.0.0.2")
     assert candidate.book_ids == ("book-1",)
@@ -114,12 +115,13 @@ def test_unattached_security_events_split_by_30_minute_gap():
 
     candidate = result.candidates[0]
     assert candidate.suspicious_session_count == 2
-    assert candidate.total_score == 3.0
-    assert candidate.max_session_score == 2.0
+    assert candidate.raw_score == 17.0
+    assert candidate.total_score == 25.4
+    assert candidate.max_session_score == 9.0
     assert candidate.breakdown == {
-        "devtools": 1.0,
-        "screenshot": 1.0,
-        "watermark-tamper": 1.0,
+        "devtools": 4.0,
+        "screenshot": 5.0,
+        "watermark-tamper": 8.0,
     }
     assert candidate.sessions[0].source_kind == "security_gap"
 
@@ -159,9 +161,10 @@ def test_book_filter_keeps_matching_token_and_drops_unrelated_events():
         users, tokens, canary_events, security_events, book_id="book-1"
     )
 
+    # u2 only read book-2, so it is out of scope
     assert result.total_candidates_evaluated == 1
     assert result.candidates[0].user.user_id == "u1"
-    assert result.candidates[0].total_score == 2.0
+    assert result.candidates[0].raw_score == 6.0  # copy 2 + devtools 4
 
 
 def test_ranks_candidates_descending_and_respects_top_k():
@@ -183,17 +186,64 @@ def test_ranks_candidates_descending_and_respects_top_k():
 
     assert result.total_candidates_evaluated == 3
     assert [c.user.user_id for c in result.candidates] == ["u2", "u3"]
-    assert [c.total_score for c in result.candidates] == [3.0, 2.0]
+    # u2: copy 2 + print 3 + screenshot 5; u3: copy 2 + save 2; u1: copy 2
+    assert [c.raw_score for c in result.candidates] == [10.0, 4.0]
 
 
-def test_only_focus_lost_user_is_not_flagged_as_candidate():
-    users = {"u1": _user("u1")}
+def test_reader_without_suspicious_actions_stays_last_with_zero_score():
+    users = {"u1": _user("u1"), "u2": _user("u2"), "u3": _user("u3")}
+    tokens = [
+        TokenWindow("t1", "u1", "b1", "B1", T0, T0 + timedelta(minutes=30)),
+        TokenWindow("t2", "u2", "b1", "B1", T0, T0 + timedelta(minutes=30)),
+    ]
+    canary_events = [RawCanaryEvent("t2", "u2", "b1", "B1", T0, "SUSPICIOUS", "right-click")]
     security_events = [
-        RawSecurityEvent("s1", "u1", T0, "PREVIEW_FOCUS_LOST", "blur"),
-        RawSecurityEvent("s2", "u1", T0 + timedelta(seconds=10), "PREVIEW_FOCUS_LOST", "blur"),
+        RawSecurityEvent("s1", "u3", T0, "PREVIEW_FOCUS_LOST", "blur"),
+        RawSecurityEvent("s2", "u3", T0 + timedelta(seconds=10), "PREVIEW_FOCUS_LOST", "blur"),
     ]
 
-    result = aggregate_user_risks(users, [], [], security_events)
+    result = aggregate_user_risks(users, tokens, canary_events, security_events)
 
-    assert result.total_candidates_evaluated == 0
-    assert result.candidates == ()
+    assert result.total_candidates_evaluated == 3
+    assert result.candidates[0].user.user_id == "u2"
+    zero = {c.user.user_id: c for c in result.candidates[1:]}
+    assert set(zero) == {"u1", "u3"}
+    assert all(c.total_score == 0.0 and c.raw_score == 0.0 for c in zero.values())
+    assert zero["u1"].book_ids == ("b1",)
+    assert zero["u1"].sessions == ()
+    assert zero["u3"].focus_lost_count == 2
+
+
+def test_caps_apply_per_user_across_sessions():
+    users = {"u1": _user("u1")}
+    tokens = [
+        TokenWindow(f"t{i}", "u1", "b1", "B1", T0 + timedelta(hours=i), T0 + timedelta(hours=i, minutes=30))
+        for i in range(3)
+    ]
+    canary_events = [
+        RawCanaryEvent(f"t{i}", "u1", "b1", "B1", T0 + timedelta(hours=i, minutes=1), "SUSPICIOUS", "screenshot-key")
+        for i in range(3)
+    ] + [
+        RawCanaryEvent("t3", "u1", "b1", "B1", T0 + timedelta(hours=3, minutes=1), "SUSPICIOUS", "screenshot-key"),
+    ]
+
+    result = aggregate_user_risks(users, tokens, canary_events, [])
+
+    candidate = result.candidates[0]
+    assert candidate.suspicious_session_count == 4
+    assert candidate.raw_counts == {"screenshot": 4}
+    assert candidate.capped_counts == {"screenshot": 3}
+    assert candidate.raw_score == 15.0
+    assert candidate.max_session_score == 5.0
+
+
+def test_custom_weights_and_caps_change_scale():
+    users = {"u1": _user("u1")}
+    canary_events = [RawCanaryEvent("t1", "u1", "b1", "B1", T0, "SUSPICIOUS", "copy")]
+
+    result = aggregate_user_risks(
+        users, [], canary_events, [], weights={"copy": 1.0, "print": 3.0}, caps={"copy": 1, "print": 1}
+    )
+
+    assert result.candidates[0].raw_score == 1.0
+    assert result.candidates[0].total_score == 25.0

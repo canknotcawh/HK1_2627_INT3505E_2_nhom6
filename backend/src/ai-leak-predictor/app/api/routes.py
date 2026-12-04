@@ -87,8 +87,9 @@ def analyze_leaks(
         canary_events=fetched.canary_events,
         security_events=fetched.security_events,
         book_id=cleaned_book_id,
+        weights=settings.group_weights,
+        caps=settings.group_caps,
         dedup_seconds=settings.dedup_seconds,
-        cap=settings.event_cap,
         session_gap_minutes=settings.session_gap_minutes,
         top_k=top_k,
     )

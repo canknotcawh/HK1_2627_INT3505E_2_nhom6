@@ -125,8 +125,10 @@ def test_analyze_endpoint_end_to_end_pipeline():
     assert body["total_candidates_evaluated"] == 2
     assert body["model"] == "gemini-4-hydrogen"
     assert [item["user_id"] for item in body["ranked_suspects"]] == [str(u2), str(u1)]
-    assert body["ranked_suspects"][0]["deterministic_score"] == 2.0
-    assert body["ranked_suspects"][0]["breakdown"] == {"devtools": 1.0, "print": 1.0}
+    assert body["ranked_suspects"][0]["deterministic_score"] == 10.4
+    assert body["ranked_suspects"][0]["raw_score"] == 7.0
+    assert body["ranked_suspects"][0]["breakdown"] == {"devtools": 4.0, "print": 3.0}
+    assert body["ranked_suspects"][0]["capped_counts"] == {"devtools": 1, "print": 1}
     assert [item["rank"] for item in body["ranked_suspects"]] == [1, 2]
     assert body["ranked_suspects"][0]["score_risk_level"] == "MEDIUM"
     assert body["ranked_suspects"][0]["risk_level"] == "HIGH"

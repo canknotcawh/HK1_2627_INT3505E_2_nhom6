@@ -47,7 +47,9 @@ class SuspectRankItem(BaseModel):
     email: str
     full_name: str
     user_status: str
+    # Re(w) on 0-100; raw_score is the unscaled sum shown per group in breakdown
     deterministic_score: float
+    raw_score: float
     max_session_score: float
     suspicious_session_count: int
     score_risk_level: RiskLevel
@@ -55,6 +57,8 @@ class SuspectRankItem(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     ai_above_score: bool
     breakdown: dict[str, float]
+    raw_counts: dict[str, int]
+    capped_counts: dict[str, int]
     detected_combinations: list[str]
     reasoning: str
 

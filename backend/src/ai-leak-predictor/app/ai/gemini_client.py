@@ -16,7 +16,7 @@ from app.ai.schemas import (
     SuspectRankItem,
     WindowInfo,
 )
-from app.config import DEFAULT_GROUP_WEIGHTS, Settings
+from app.config import Settings
 from app.scoring.sessionizer import AggregationResult, UserRiskCandidate
 
 SYSTEM_INSTRUCTION = """Bạn là chuyên gia phân tích an toàn thông tin cho hệ thống thư viện số LMS.
@@ -30,7 +30,7 @@ Quy tắc bắt buộc:
 1. Chỉ sử dụng các user_alias có trong dữ liệu đầu vào; tuyệt đối không tự bịa thêm alias hay sự kiện không có thật.
 2. Đưa mỗi ứng viên vào judgments đúng một lần; thứ tự trong judgments không có ý nghĩa.
 3. Với mỗi người, cho risk_level, confidence và reasoning. Khi đánh giá, xét:
-   - Tổng điểm (total_score) và điểm phiên cao nhất (max_session_score).
+   - Điểm Re(w) (total_score, thang 0-100) và điểm phiên cao nhất (max_session_score); công thức nằm trong scoring_rules, không tính lại.
    - Tổ hợp hành vi nguy hiểm trong cùng phiên (ví dụ: devtools + watermark-tamper, select-all + copy + print/save, screenshot + print).
    - Số phiên bất thường lặp lại, việc truy cập từ nhiều nhãn IP khác nhau, nhãn IP dùng chung giữa nhiều người dùng, và số lần rời khỏi trang (focus_lost_count).
    Nếu bằng chứng cho thấy rủi ro cao hơn điểm phản ánh (ví dụ điểm thấp nhưng tổ hợp hoặc mẫu truy cập bất thường), hãy nêu rõ điều đó trong reasoning.
@@ -103,10 +103,12 @@ def build_analysis_prompt(
                 "role": candidate.user.role,
                 "status": candidate.user.status,
                 "total_score": candidate.total_score,
+                "raw_score": candidate.raw_score,
                 "max_session_score": candidate.max_session_score,
                 "suspicious_session_count": candidate.suspicious_session_count,
                 "breakdown": candidate.breakdown,
                 "raw_counts_after_dedup": candidate.raw_counts,
+                "capped_counts": candidate.capped_counts,
                 "focus_lost_count": candidate.focus_lost_count,
                 "distinct_ip_count": len(candidate.ip_addresses),
                 "ip_labels": [ip_labels[ip] for ip in candidate.ip_addresses],
@@ -139,9 +141,14 @@ def build_analysis_prompt(
             "book_filter_applied": book_id is not None,
         },
         "scoring_rules": {
-            "weights": DEFAULT_GROUP_WEIGHTS,
+            "formula": (
+                "raw_score = tổng theo nhóm hành vi của min(số lần, trần) × hệ số, trần tính trên toàn bộ "
+                "khoảng thời gian của mỗi người; total_score = raw_score / max_raw_score × 100"
+            ),
+            "weights": settings.group_weights,
+            "caps": settings.group_caps,
+            "max_raw_score": settings.max_raw_score,
             "dedup_seconds": settings.dedup_seconds,
-            "event_cap_per_group_per_session": settings.event_cap,
             "session_gap_minutes": settings.session_gap_minutes,
         },
         "total_candidates_evaluated": aggregation.total_candidates_evaluated,
@@ -177,8 +184,19 @@ class GeminiLeakAnalyzer:
                 window=window,
                 total_candidates_evaluated=aggregation.total_candidates_evaluated,
                 model=self._settings.gemini_model,
-                summary="Không phát hiện hành vi đáng ngờ nào của tài khoản đã xác thực trong khoảng thời gian đã chọn.",
+                summary="Không có tài khoản đã xác thực nào đọc sách trong khoảng thời gian đã chọn.",
                 ranked_suspects=[],
+            )
+        if all(candidate.raw_score <= 0 for candidate in aggregation.candidates):
+            # Nothing for Gemini to weigh: list the readers without spending a call
+            return LeakAnalysisResponse(
+                window=window,
+                total_candidates_evaluated=aggregation.total_candidates_evaluated,
+                model=self._settings.gemini_model,
+                summary="Không phát hiện hành vi đáng ngờ nào của tài khoản đã xác thực trong khoảng thời gian đã chọn.",
+                ranked_suspects=_merge_judgments(
+                    aggregation.candidates, AiLeakAssessmentOutput(summary="", judgments=[]), self._settings
+                ),
             )
 
         if not self._settings.gemini_api_key.strip():
@@ -307,7 +325,7 @@ def _to_rank_item(
 ) -> SuspectRankItem:
     score_level = settings.score_risk_level(candidate.total_score)
     if judgment is None:
-        # Gemini skipped this user: show no AI verdict rather than inventing one
+        # No AI verdict for this user (skipped by Gemini or not sent): never invent one
         return SuspectRankItem(
             rank=rank,
             user_id=candidate.user.user_id,
@@ -315,6 +333,7 @@ def _to_rank_item(
             full_name=candidate.user.full_name,
             user_status=candidate.user.status,
             deterministic_score=candidate.total_score,
+            raw_score=candidate.raw_score,
             max_session_score=candidate.max_session_score,
             suspicious_session_count=candidate.suspicious_session_count,
             score_risk_level=score_level,
@@ -322,6 +341,8 @@ def _to_rank_item(
             confidence=None,
             ai_above_score=False,
             breakdown=candidate.breakdown,
+            raw_counts=candidate.raw_counts,
+            capped_counts=candidate.capped_counts,
             detected_combinations=[],
             reasoning="AI không trả nhận định cho người này.",
         )
@@ -332,6 +353,7 @@ def _to_rank_item(
         full_name=candidate.user.full_name,
         user_status=candidate.user.status,
         deterministic_score=candidate.total_score,
+        raw_score=candidate.raw_score,
         max_session_score=candidate.max_session_score,
         suspicious_session_count=candidate.suspicious_session_count,
         score_risk_level=score_level,
@@ -339,6 +361,8 @@ def _to_rank_item(
         confidence=judgment.confidence,
         ai_above_score=RISK_LEVEL_ORDER[judgment.risk_level] > RISK_LEVEL_ORDER[score_level],
         breakdown=candidate.breakdown,
+        raw_counts=candidate.raw_counts,
+        capped_counts=candidate.capped_counts,
         detected_combinations=[
             restore_user_aliases(item, by_alias) for item in judgment.detected_combinations
         ],

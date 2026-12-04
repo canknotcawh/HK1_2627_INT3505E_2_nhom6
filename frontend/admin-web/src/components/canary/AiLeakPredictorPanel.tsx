@@ -25,7 +25,8 @@ const groupLabels: Record<string, string> = {
   screenshot: "Chụp màn hình",
   "select-all": "Chọn tất cả",
   copy: "Sao chép",
-  devtools: "DevTools",
+  devtools: "Mở DevTools",
+  "devtools-shortcut": "Phím DevTools",
   "watermark-tamper": "Gỡ watermark",
 };
 
@@ -46,8 +47,8 @@ export default function AiLeakPredictorPanel({
   const topKInputId = useId();
   const scopeBookId = useId();
 
-  const [lookbackDays, setLookbackDays] = useState("7");
-  const [topK, setTopK] = useState("15");
+  const [lookbackDays, setLookbackDays] = useState("30");
+  const [topK, setTopK] = useState("10");
   const [filterByBook, setFilterByBook] = useState(Boolean(bookId));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +63,8 @@ export default function AiLeakPredictorPanel({
     setNotice(null);
 
     try {
-      const days = Math.max(1, Number(lookbackDays) || 7);
-      const limit = Math.min(100, Math.max(1, Number(topK) || 15));
+      const days = Math.max(1, Number(lookbackDays) || 30);
+      const limit = Math.min(100, Math.max(1, Number(topK) || 10));
       const now = new Date();
       const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
@@ -281,7 +282,7 @@ export default function AiLeakPredictorPanel({
                         </td>
                         <td className="px-3 py-3 text-xs text-neutral-700 whitespace-nowrap">
                           <div>
-                            Tổng: <strong className="text-gray-900">{suspect.deterministic_score}</strong>
+                            Re(w): <strong className="text-gray-900">{suspect.deterministic_score}</strong>/100
                           </div>
                           <div>Phiên cao nhất: {suspect.max_session_score}</div>
                           <div className="text-neutral-500">

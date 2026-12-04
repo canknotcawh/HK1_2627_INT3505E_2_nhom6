@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * Tham số phân tích rò rỉ, giữ nguyên hợp đồng snake_case của ai-leak-predictor vì
- * endpoint admin chỉ là proxy. Mọi trường đều tùy chọn (mặc định 7 ngày gần nhất, top 15).
+ * endpoint admin chỉ là proxy. Mọi trường đều tùy chọn (mặc định 30 ngày gần nhất, top 10).
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record LeakAnalysisRequest(
