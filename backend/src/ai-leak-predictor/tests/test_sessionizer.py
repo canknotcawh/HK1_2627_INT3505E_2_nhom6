@@ -54,7 +54,7 @@ def test_security_event_within_active_token_joins_canary_session():
             book_id=None,
             ip_address="10.0.0.2",
         ),
-        # Focus lost inside same session -> auxiliary count only, not in risk score
+        # Focus lost inside same session -> blur, weight 0.5
         RawSecurityEvent(
             event_id="sec-2",
             user_id="u1",
@@ -69,11 +69,11 @@ def test_security_event_within_active_token_joins_canary_session():
 
     assert result.total_candidates_evaluated == 1
     candidate = result.candidates[0]
-    assert candidate.raw_score == 7.0
-    assert candidate.total_score == 10.4  # 7 / 67 * 100
-    assert candidate.max_session_score == 7.0
+    assert candidate.raw_score == 7.5
+    assert candidate.total_score == 10.9  # 7.5 / 69 * 100
+    assert candidate.max_session_score == 7.5
     assert candidate.suspicious_session_count == 1
-    assert candidate.breakdown == {"devtools": 4.0, "print": 3.0}
+    assert candidate.breakdown == {"blur": 0.5, "devtools": 4.0, "print": 3.0}
     assert candidate.focus_lost_count == 1
     assert candidate.ip_addresses == ("10.0.0.1", "10.0.0.2")
     assert candidate.book_ids == ("book-1",)
@@ -116,7 +116,7 @@ def test_unattached_security_events_split_by_30_minute_gap():
     candidate = result.candidates[0]
     assert candidate.suspicious_session_count == 2
     assert candidate.raw_score == 17.0
-    assert candidate.total_score == 25.4
+    assert candidate.total_score == 24.6
     assert candidate.max_session_score == 9.0
     assert candidate.breakdown == {
         "devtools": 4.0,
@@ -196,7 +196,7 @@ def test_reader_without_suspicious_actions_stays_last_with_zero_score():
         TokenWindow("t1", "u1", "b1", "B1", T0, T0 + timedelta(minutes=30)),
         TokenWindow("t2", "u2", "b1", "B1", T0, T0 + timedelta(minutes=30)),
     ]
-    canary_events = [RawCanaryEvent("t2", "u2", "b1", "B1", T0, "SUSPICIOUS", "right-click")]
+    canary_events = [RawCanaryEvent("t2", "u2", "b1", "B1", T0, "SUSPICIOUS", "screenshot-key")]
     security_events = [
         RawSecurityEvent("s1", "u3", T0, "PREVIEW_FOCUS_LOST", "blur"),
         RawSecurityEvent("s2", "u3", T0 + timedelta(seconds=10), "PREVIEW_FOCUS_LOST", "blur"),
@@ -204,14 +204,27 @@ def test_reader_without_suspicious_actions_stays_last_with_zero_score():
 
     result = aggregate_user_risks(users, tokens, canary_events, security_events)
 
-    assert result.total_candidates_evaluated == 3
-    assert result.candidates[0].user.user_id == "u2"
-    zero = {c.user.user_id: c for c in result.candidates[1:]}
-    assert set(zero) == {"u1", "u3"}
-    assert all(c.total_score == 0.0 and c.raw_score == 0.0 for c in zero.values())
-    assert zero["u1"].book_ids == ("b1",)
-    assert zero["u1"].sessions == ()
-    assert zero["u3"].focus_lost_count == 2
+    assert [c.user.user_id for c in result.candidates] == ["u2", "u3", "u1"]
+    u2, u3, u1 = result.candidates
+    assert u2.raw_score == 5.0
+    # Leaving the window counts as blur (0.5 each)
+    assert (u3.raw_score, u3.focus_lost_count) == (1.0, 2)
+    assert (u1.raw_score, u1.total_score) == (0.0, 0.0)
+    assert u1.book_ids == ("b1",)
+    assert u1.sessions == ()
+
+
+def test_pdf_preview_session_is_labelled_and_takes_security_events():
+    users = {"u1": _user("u1")}
+    tokens = [TokenWindow("preview:abc123def456", "u1", "b1", "B1", T0, T0 + timedelta(minutes=10))]
+    canary_events = [RawCanaryEvent("preview:abc123def456", "u1", "b1", "B1", T0 + timedelta(minutes=1), "SUSPICIOUS", "copy")]
+    security_events = [RawSecurityEvent("s1", "u1", T0 + timedelta(minutes=2), "WATERMARK_TAMPERED", "removed", book_id="b1")]
+
+    result = aggregate_user_risks(users, tokens, canary_events, security_events, book_id="b1")
+
+    session = result.candidates[0].sessions[0]
+    assert session.source_kind == "pdf_preview"
+    assert session.breakdown == {"copy": 2.0, "watermark-tamper": 8.0}
 
 
 def test_caps_apply_per_user_across_sessions():

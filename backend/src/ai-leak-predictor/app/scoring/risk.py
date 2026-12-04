@@ -44,17 +44,28 @@ def weigh_counts(
     )
 
 
+# A snip or screenshot overlay steals focus: a blur this close to a screenshot is already explained
+EXPLAINED_BLUR_SECONDS = 5.0
+
+
 def count_events(
     events: Iterable[tuple[float, str]],
     dedup_seconds: float = 2.0,
 ) -> dict[str, int]:
     # Count events per action group, skipping repeats of the same group within dedup_seconds
+    resolved = sorted(
+        (ts, group)
+        for ts, kind in events
+        if (group := resolve_action_group(kind)) is not None
+    )
+    screenshot_times = [ts for ts, group in resolved if group == "screenshot"]
     last_seen: dict[str, float] = {}
     raw_counts: Counter[str] = Counter()
 
-    for ts, kind in sorted(events, key=lambda item: item[0]):
-        group = resolve_action_group(kind)
-        if group is None:
+    for ts, group in resolved:
+        if group == "blur" and any(
+            abs(ts - shot) <= EXPLAINED_BLUR_SECONDS for shot in screenshot_times
+        ):
             continue
         if group in last_seen and ts - last_seen[group] < dedup_seconds:
             continue

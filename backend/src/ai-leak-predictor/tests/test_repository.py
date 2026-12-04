@@ -99,13 +99,16 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
                     "ACTIVE",
                 )
             ],
+            # 4-5. no PDF preview sessions without a canary token
+            [],
+            [],
         ]
     )
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
 
     data = repo.fetch_window(T0, T0 + timedelta(hours=1), book_id=str(book_uuid))
 
-    assert len(cursor.executed) == 3
+    assert len(cursor.executed) == 5
     token_sql, token_params = cursor.executed[0]
     canary_sql, _ = cursor.executed[1]
     security_sql, _ = cursor.executed[2]
@@ -133,12 +136,12 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
     )
     assert agg.total_candidates_evaluated == 1
     assert agg.candidates[0].raw_score == 7.0
-    assert agg.candidates[0].total_score == 10.4
+    assert agg.candidates[0].total_score == 10.1  # 7 / 69 * 100
     assert agg.candidates[0].breakdown == {"devtools": 4.0, "print": 3.0}
 
 
 def test_fetch_window_without_book_id_omits_book_clauses():
-    cursor = _FakeCursor(responses=[[], [], []])
+    cursor = _FakeCursor(responses=[[], [], [], [], []])
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
 
     data = repo.fetch_window(T0, T0 + timedelta(days=7))
@@ -164,3 +167,43 @@ def test_fetch_window_rejects_reversed_time_range():
 
     with pytest.raises(ValueError):
         repo.fetch_window(T0 + timedelta(hours=1), T0)
+
+
+def test_pdf_preview_without_canary_is_read_as_its_own_session():
+    user_uuid = UUID("11111111-1111-1111-1111-111111111111")
+    book_uuid = UUID("33333333-3333-3333-3333-333333333333")
+    profile = ("reader@lms.local", "Tran Thi B", "USER", "ACTIVE")
+    cursor = _FakeCursor(
+        responses=[
+            [],
+            [],
+            [],
+            # 4. book_preview_session without canary token
+            [("a1b2c3d4e5f6", user_uuid, book_uuid, "Clean Code", T0, T0 + timedelta(minutes=10), *profile)],
+            # 5. book_preview_event (SUSPICIOUS)
+            [
+                ("a1b2c3d4e5f6", user_uuid, book_uuid, "Clean Code", T0 + timedelta(minutes=1), "SUSPICIOUS", "screenshot-key", *profile),
+                ("a1b2c3d4e5f6", user_uuid, book_uuid, "Clean Code", T0 + timedelta(minutes=2), "SUSPICIOUS", "copy", *profile),
+            ],
+        ]
+    )
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    data = repo.fetch_window(T0, T0 + timedelta(hours=1), book_id=str(book_uuid))
+
+    session_sql, _ = cursor.executed[3]
+    event_sql, _ = cursor.executed[4]
+    for sql in (session_sql, event_sql):
+        # Sessions with a canary token are already mirrored into canary_reading_event
+        assert "p.canary_token_id IS NULL" in sql
+        assert "p.book_id = %(book_id)s" in sql
+    assert "e.event_type = 'SUSPICIOUS'" in event_sql
+    assert data.tokens[0].token_id == "preview:a1b2c3d4e5f6"
+    assert data.canary_events[0].detail == "screenshot-key"
+
+    agg = aggregate_user_risks(
+        data.users, data.tokens, data.canary_events, data.security_events, book_id=str(book_uuid)
+    )
+    candidate = agg.candidates[0]
+    assert candidate.breakdown == {"copy": 2.0, "screenshot": 5.0}
+    assert candidate.sessions[0].source_kind == "pdf_preview"

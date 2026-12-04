@@ -7,6 +7,7 @@ from uuid import UUID
 from app.config import Settings
 from app.db.connection import open_readonly_connection
 from app.scoring.sessionizer import (
+    PREVIEW_TOKEN_PREFIX,
     RawCanaryEvent,
     RawSecurityEvent,
     TokenWindow,
@@ -101,7 +102,8 @@ class LeakEventRepository:
         window_to: datetime,
         book_id: str | None = None,
     ) -> FetchedWindowData:
-        # Fetch tokens, suspicious canary events, and authenticated security events
+        # Fetch tokens, suspicious canary events, PDF preview sessions without a canary token,
+        # and authenticated security events
         start = _ensure_utc(window_from)
         end = _ensure_utc(window_to)
         if start > end:
@@ -125,11 +127,17 @@ class LeakEventRepository:
                 security_events = self._fetch_security_events(
                     cur, params, book_uuid is not None, users
                 )
+                preview_sessions = self._fetch_preview_sessions(
+                    cur, params, book_uuid is not None, users
+                )
+                preview_events = self._fetch_preview_events(
+                    cur, params, book_uuid is not None, users
+                )
 
         return FetchedWindowData(
             users=users,
-            tokens=tuple(tokens),
-            canary_events=tuple(canary_events),
+            tokens=(*tokens, *preview_sessions),
+            canary_events=(*canary_events, *preview_events),
             security_events=tuple(security_events),
         )
 
@@ -291,6 +299,105 @@ class LeakEventRepository:
                     book_id=str(row_book_id) if row_book_id is not None else None,
                     book_title=book_title,
                     ip_address=ip_address,
+                )
+            )
+        return result
+
+    def _fetch_preview_sessions(
+        self,
+        cur: CursorProtocol,
+        params: dict[str, Any],
+        has_book_filter: bool,
+        users: dict[str, UserProfile],
+    ) -> list[TokenWindow]:
+        book_clause = "AND p.book_id = %(book_id)s" if has_book_filter else ""
+        sql = f"""
+            SELECT p.fingerprint, p.user_id, p.book_id, b.title, p.created_at, p.expires_at,
+                   u.email, u.full_name, u.role, u.status
+            FROM book_preview_session p
+            JOIN app_user u ON u.id = p.user_id
+            JOIN book b ON b.id = p.book_id
+            WHERE p.canary_token_id IS NULL
+              AND p.expires_at >= %(window_from)s
+              AND p.created_at <= %(window_to)s
+              {book_clause}
+            ORDER BY p.created_at ASC
+        """
+        cur.execute(sql, params)
+        result: list[TokenWindow] = []
+        for (
+            fingerprint,
+            user_id,
+            row_book_id,
+            book_title,
+            created_at,
+            expires_at,
+            email,
+            full_name,
+            role,
+            status,
+        ) in cur.fetchall():
+            uid = _upsert_user(users, user_id, email, full_name, role, status)
+            result.append(
+                TokenWindow(
+                    token_id=f"{PREVIEW_TOKEN_PREFIX}{fingerprint}",
+                    user_id=uid,
+                    book_id=str(row_book_id),
+                    book_title=book_title,
+                    issued_at=_ensure_utc(created_at),
+                    expires_at=_ensure_utc(expires_at),
+                )
+            )
+        return result
+
+    def _fetch_preview_events(
+        self,
+        cur: CursorProtocol,
+        params: dict[str, Any],
+        has_book_filter: bool,
+        users: dict[str, UserProfile],
+    ) -> list[RawCanaryEvent]:
+        book_clause = "AND p.book_id = %(book_id)s" if has_book_filter else ""
+        sql = f"""
+            SELECT p.fingerprint, p.user_id, p.book_id, b.title,
+                   e.created_at, e.event_type, e.reason,
+                   u.email, u.full_name, u.role, u.status
+            FROM book_preview_event e
+            JOIN book_preview_session p ON p.fingerprint = e.session_id
+            JOIN app_user u ON u.id = p.user_id
+            JOIN book b ON b.id = p.book_id
+            WHERE e.event_type = 'SUSPICIOUS'
+              AND p.canary_token_id IS NULL
+              AND e.created_at >= %(window_from)s
+              AND e.created_at <= %(window_to)s
+              {book_clause}
+            ORDER BY e.created_at ASC
+        """
+        cur.execute(sql, params)
+        result: list[RawCanaryEvent] = []
+        for (
+            fingerprint,
+            user_id,
+            row_book_id,
+            book_title,
+            created_at,
+            event_type,
+            reason,
+            email,
+            full_name,
+            role,
+            status,
+        ) in cur.fetchall():
+            uid = _upsert_user(users, user_id, email, full_name, role, status)
+            result.append(
+                RawCanaryEvent(
+                    token_id=f"{PREVIEW_TOKEN_PREFIX}{fingerprint}",
+                    user_id=uid,
+                    book_id=str(row_book_id),
+                    book_title=book_title,
+                    occurred_at=_ensure_utc(created_at),
+                    event=event_type,
+                    detail=reason or None,
                 )
             )
         return result

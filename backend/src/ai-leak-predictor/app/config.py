@@ -14,6 +14,7 @@ ACTION_GROUPS: tuple[str, ...] = (
     "save",
     "devtools-shortcut",
     "right-click",
+    "blur",
 )
 
 # Re(w) weight and per-user cap of each action group
@@ -28,6 +29,7 @@ DEFAULT_GROUP_WEIGHTS: dict[str, float] = {
     "save": 2.0,
     "devtools-shortcut": 1.0,
     "right-click": 1.0,
+    "blur": 0.5,
 }
 DEFAULT_GROUP_CAPS: dict[str, int] = {
     "watermark-tamper": 2,
@@ -39,6 +41,7 @@ DEFAULT_GROUP_CAPS: dict[str, int] = {
     "save": 2,
     "devtools-shortcut": 3,
     "right-click": 3,
+    "blur": 4,
 }
 
 

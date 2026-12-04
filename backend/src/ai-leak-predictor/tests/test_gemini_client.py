@@ -260,7 +260,7 @@ def test_prompt_carries_re_w_formula_weights_and_caps():
     settings = Settings(_env_file=None)
     agg = AggregationResult(
         total_candidates_evaluated=1,
-        candidates=(_candidate("u1", 10.4, 7.0, raw_score=7.0),),
+        candidates=(_candidate("u1", 10.1, 7.0, raw_score=7.0),),
     )
 
     prompt = build_analysis_prompt(T0, T1, None, agg, settings)
@@ -269,9 +269,9 @@ def test_prompt_carries_re_w_formula_weights_and_caps():
     rules = payload["scoring_rules"]
     assert rules["weights"]["watermark-tamper"] == 8.0
     assert rules["caps"]["screenshot"] == 3
-    assert rules["max_raw_score"] == 67.0
+    assert rules["max_raw_score"] == 69.0
     assert "min(số lần, trần)" in rules["formula"]
-    assert payload["candidates"][0]["total_score"] == 10.4
+    assert payload["candidates"][0]["total_score"] == 10.1
     assert payload["candidates"][0]["raw_score"] == 7.0
 
 

@@ -67,17 +67,20 @@ admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-predictions/analyze �
 
 ### 1.3. Điểm Re(w)
 
-`Re(w) = Σ min(số lần, trần) × hệ số`, trần tính trên toàn bộ khoảng thời gian của mỗi người (nhiều phiên ngắn không cộng dồn vượt trần). Điểm trả về `deterministic_score = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm (mặc định 67). Bảng theo `LEAK_GUIDE.md` mục 5.2:
+`Re(w) = Σ min(số lần, trần) × hệ số`, trần tính trên toàn bộ khoảng thời gian của mỗi người (nhiều phiên ngắn không cộng dồn vượt trần). Điểm trả về `deterministic_score = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm (mặc định 69). Bảng theo `LEAK_GUIDE.md` mục 5.2:
 
 | Nhóm | Nguồn | Hệ số | Trần |
 |---|---|---|---|
 | `watermark-tamper` | `WATERMARK_TAMPERED` | 8 | 2 |
-| `screenshot` | PrtSc, Snipping Tool (`SCREENSHOT_ATTEMPT`, `screenshot-key`) | 5 | 3 |
+| `screenshot` | PrtSc, Snipping Tool khi Win+Shift kèm mất focus (`SCREENSHOT_ATTEMPT`, `screenshot-key`). Chỉ giữ Win+Shift thì không tính | 5 | 3 |
 | `devtools` | `DEVTOOLS_DETECTED` | 4 | 2 |
 | `print` | Ctrl+P, `PRINT_ATTEMPT` | 3 | 2 |
 | `copy` / `select-all` | Ctrl+C, copy / Ctrl+A | 2 | 3 |
 | `save` | Ctrl+S, Ctrl+U | 2 | 2 |
 | `devtools-shortcut` / `right-click` | F12, Ctrl+Shift+I/J/C / chuột phải | 1 | 3 |
+| `blur` | Rời cửa sổ (`PREVIEW_FOCUS_LOST`). Không tính nếu cách lần chụp màn hình không quá 5 giây | 0,5 | 4 |
+
+Nguồn sự kiện: `canary_reading_event` (bỏ qua các dòng LMS sao chép từ `security_event_log`, dạng `SCREENSHOT_ATTEMPT: ...`), `security_event_log`, và `book_preview_event` của các phiên đọc thử PDF **không** gắn canary token (phiên có canary token đã được LMS sao sang `canary_reading_event`). Nhờ vậy mỗi hành vi chỉ được đếm một lần.
 
 Người đọc sách trong phạm vi nhưng không có hành vi đáng ngờ vẫn có trong kết quả với điểm 0, xếp cuối. Nếu mọi người đều 0 điểm thì không gọi Gemini.
 

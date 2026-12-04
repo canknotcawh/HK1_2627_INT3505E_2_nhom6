@@ -60,7 +60,7 @@ class ScoredSession:
     # Risk evaluation for a single canary-token or time-gap session
 
     session_id: str
-    source_kind: str  # "canary_token" | "security_gap"
+    source_kind: str  # "canary_token" | "pdf_preview" | "security_gap"
     started_at: datetime
     ended_at: datetime
     score: float
@@ -125,7 +125,7 @@ class _SessionBuffer:
             self.ips.add(ip_address.strip())
         if focus_lost:
             self.focus_lost_count += 1
-        elif group is not None:
+        if group is not None:
             self.events.append((timestamp.timestamp(), group))
 
 
@@ -233,7 +233,7 @@ def _evaluate_user(
             token_meta = tokens_by_id.get(ev.token_id)
             buf = _SessionBuffer(
                 session_id=f"token:{ev.token_id}",
-                source_kind="canary_token",
+                source_kind=_source_kind(ev.token_id),
                 book_id=token_meta.book_id if token_meta else ev.book_id,
                 book_title=token_meta.book_title if token_meta else ev.book_title,
             )
@@ -247,7 +247,7 @@ def _evaluate_user(
             if buf is None:
                 buf = _SessionBuffer(
                     session_id=f"token:{matched_token.token_id}",
-                    source_kind="canary_token",
+                    source_kind=_source_kind(matched_token.token_id),
                     book_id=matched_token.book_id,
                     book_title=matched_token.book_title,
                 )
@@ -347,13 +347,19 @@ def _find_matching_token(
     return max(candidates, key=lambda token: token.issued_at)
 
 
+PREVIEW_TOKEN_PREFIX = "preview:"
+
+
+def _source_kind(token_id: str) -> str:
+    # PDF preview sessions without a canary token stand in as tokens named "preview:<fingerprint>"
+    return "pdf_preview" if token_id.startswith(PREVIEW_TOKEN_PREFIX) else "canary_token"
+
+
 def _append_security_event(buf: _SessionBuffer, sec: RawSecurityEvent) -> None:
-    if is_auxiliary_focus_lost(sec.event_type):
-        buf.add_event(sec.created_at, None, sec.ip_address, focus_lost=True)
-        return
+    focus_lost = is_auxiliary_focus_lost(sec.event_type)
     group = map_security_event(sec.event_type, sec.details)
-    if group is not None:
-        buf.add_event(sec.created_at, group, sec.ip_address)
+    if focus_lost or group is not None:
+        buf.add_event(sec.created_at, group, sec.ip_address, focus_lost=focus_lost)
 
 
 def _build_gap_buffers(
@@ -373,7 +379,7 @@ def _build_gap_buffers(
 
     for ev in sorted_events:
         is_focus_lost = is_auxiliary_focus_lost(ev.event_type)
-        group = None if is_focus_lost else map_security_event(ev.event_type, ev.details)
+        group = map_security_event(ev.event_type, ev.details)
         if not is_focus_lost and group is None:
             continue
 

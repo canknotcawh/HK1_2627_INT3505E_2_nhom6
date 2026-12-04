@@ -28,6 +28,7 @@ const groupLabels: Record<string, string> = {
   devtools: "Mở DevTools",
   "devtools-shortcut": "Phím DevTools",
   "watermark-tamper": "Gỡ watermark",
+  blur: "Rời cửa sổ",
 };
 
 function formatDateTime(value: string) {

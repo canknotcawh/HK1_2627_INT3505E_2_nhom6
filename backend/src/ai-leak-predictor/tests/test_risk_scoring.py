@@ -57,11 +57,42 @@ def test_map_canary_ignores_non_suspicious_and_unknown(event: str, detail: str |
         ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+J", "devtools-shortcut"),
         ("SHORTCUT_BLOCKED", "Blocked shortcut: Ctrl/Cmd+Shift+C", "devtools-shortcut"),
         ("SHORTCUT_BLOCKED", "Blocked shortcut: unknown", None),
-        ("PREVIEW_FOCUS_LOST", "Window blur", None),
+        ("PREVIEW_FOCUS_LOST", "Window blur", "blur"),
+        ("SCREENSHOT_ATTEMPT", "Win+Shift rồi mất focus: nghi dùng Snipping Tool (Win+Shift+S)", "screenshot"),
+        ("SCREENSHOT_ATTEMPT", "Screenshot shortcut detected: Win/Cmd+Shift+S", "screenshot"),
+        # Holding Win/Cmd+Shift alone is not a screenshot
+        ("SCREENSHOT_ATTEMPT", "Win/Cmd+Shift được giữ cùng lúc (có thể là Win+Shift+S)", None),
     ],
 )
 def test_map_security_event(event_type: str, details: str, expected_group: str | None):
     assert map_security_event(event_type, details) == expected_group
+
+
+@pytest.mark.parametrize(
+    "detail",
+    [
+        "SCREENSHOT_ATTEMPT: Screenshot key detected: PrintScreen",
+        "SHORTCUT_BLOCKED: Blocked shortcut: Ctrl/Cmd+P",
+        "CONTEXT_MENU_BLOCKED",
+    ],
+)
+def test_canary_copies_of_security_events_are_not_scored_twice(detail: str):
+    assert map_canary_event("SUSPICIOUS", detail) is None
+
+
+def test_blur_next_to_a_screenshot_is_explained_and_not_counted():
+    events = [
+        (0.0, "screenshot"),
+        (1.5, "blur"),     # snip overlay took focus -> explained
+        (30.0, "blur"),    # unexplained
+        (31.0, "blur"),    # same blur, deduped
+        (60.0, "blur"),
+    ]
+
+    assessment = assess_risk(events)
+
+    assert assessment.raw_counts == {"blur": 2, "screenshot": 1}
+    assert assessment.breakdown == {"blur": 1.0, "screenshot": 5.0}
 
 
 def test_auxiliary_focus_lost_helper():

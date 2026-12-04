@@ -19,7 +19,7 @@ def test_default_settings():
     assert settings.session_gap_minutes == 30
     assert set(DEFAULT_GROUP_WEIGHTS) == set(DEFAULT_GROUP_CAPS) == set(ACTION_GROUPS)
     assert settings.group_weights == DEFAULT_GROUP_WEIGHTS
-    assert settings.max_raw_score == 67.0
+    assert settings.max_raw_score == 69.0
 
 
 def test_action_weights_and_caps_override_only_given_groups():
@@ -28,7 +28,7 @@ def test_action_weights_and_caps_override_only_given_groups():
     assert settings.group_weights["screenshot"] == 6.0
     assert settings.group_weights["watermark-tamper"] == 8.0
     assert settings.group_caps["copy"] == 5
-    assert settings.max_raw_score == 67.0 + 3 + 4
+    assert settings.max_raw_score == 69.0 + 3 + 4
 
 
 def test_action_weights_from_env_json(monkeypatch: pytest.MonkeyPatch):
