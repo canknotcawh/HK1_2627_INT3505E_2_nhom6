@@ -1,9 +1,11 @@
 package com.soa.gr6.lms.service;
 
+import com.soa.gr6.lms.dto.CanaryTokenOwner;
 import com.soa.gr6.lms.dto.LeakAnalysisRequest;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.exception.LeakPredictionException;
+import com.soa.gr6.lms.repository.CanaryTokenRepository;
 import com.soa.gr6.lms.service.support.RateLimiter;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -18,12 +20,16 @@ import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class LeakPredictionServiceTest {
 
@@ -34,6 +40,7 @@ class LeakPredictionServiceTest {
     private final AtomicReference<String> receivedKey = new AtomicReference<>();
     private final AtomicReference<String> receivedBody = new AtomicReference<>();
     private final AtomicInteger calls = new AtomicInteger();
+    private final CanaryTokenRepository canaryTokens = mock(CanaryTokenRepository.class);
 
     @AfterEach
     void stopServer() {
@@ -61,7 +68,7 @@ class LeakPredictionServiceTest {
     }
 
     private LeakPredictionService service(String baseUrl, String key, int perMinute) {
-        return new LeakPredictionService(RestClient.builder(), new RateLimiter(), baseUrl, key,
+        return new LeakPredictionService(RestClient.builder(), new RateLimiter(), canaryTokens, baseUrl, key,
                 Duration.ofSeconds(1), Duration.ofSeconds(5), perMinute);
     }
 
@@ -82,6 +89,50 @@ class LeakPredictionServiceTest {
                 .contains("\"from\":\"2026-11-01T00:00:00Z\"")
                 .doesNotContain("\"to\"")
                 .doesNotContain("bookId");
+    }
+
+    @Test
+    void directMatchTokenIsSentAsItsReaderAndBook() throws IOException {
+        String baseUrl = startFakeAi(200, "{}");
+        UUID tokenId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID bookId = UUID.randomUUID();
+        when(canaryTokens.findOwnerById(tokenId)).thenReturn(Optional.of(new CanaryTokenOwner(userId, bookId)));
+
+        service(baseUrl, KEY, 5).analyze(new LeakAnalysisRequest(null, null, null, null, tokenId), ADMIN);
+
+        assertThat(receivedBody.get())
+                .contains("\"direct_match_user_ids\":[\"" + userId + "\"]")
+                .contains("\"book_id\":\"" + bookId + "\"")
+                // The token itself never leaves LMS
+                .doesNotContain(tokenId.toString())
+                .doesNotContain("direct_match_token_id");
+    }
+
+    @Test
+    void unknownDirectMatchTokenIs404WithoutCallingAi() throws IOException {
+        String baseUrl = startFakeAi(200, "{}");
+        when(canaryTokens.findOwnerById(any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service(baseUrl, KEY, 5)
+                .analyze(new LeakAnalysisRequest(null, null, null, null, UUID.randomUUID()), ADMIN))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CANARY_TOKEN_NOT_FOUND));
+        assertThat(calls.get()).isZero();
+    }
+
+    @Test
+    void directMatchTokenFromAnotherBookIsRejected() throws IOException {
+        String baseUrl = startFakeAi(200, "{}");
+        UUID tokenId = UUID.randomUUID();
+        when(canaryTokens.findOwnerById(tokenId))
+                .thenReturn(Optional.of(new CanaryTokenOwner(UUID.randomUUID(), UUID.randomUUID())));
+
+        assertThatThrownBy(() -> service(baseUrl, KEY, 5)
+                .analyze(new LeakAnalysisRequest(null, null, UUID.randomUUID(), null, tokenId), ADMIN))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+        assertThat(calls.get()).isZero();
     }
 
     @Test

@@ -4,7 +4,7 @@ from uuid import UUID
 
 import pytest
 
-from app.db import InvalidBookIdError, LeakEventRepository
+from app.db import InvalidBookIdError, InvalidUserIdError, LeakEventRepository
 from app.scoring import aggregate_user_risks
 
 T0 = datetime(2026, 11, 29, 10, 0, 0, tzinfo=UTC)
@@ -209,3 +209,34 @@ def test_pdf_preview_without_canary_is_read_as_its_own_session():
     candidate = agg.candidates[0]
     assert candidate.breakdown == {"copy": 2.0, "screenshot": 5.0}
     assert candidate.sessions[0].source_kind == "pdf_preview"
+
+
+def test_direct_match_user_profiles_are_loaded_even_without_activity():
+    user_uuid = UUID("55555555-5555-5555-5555-555555555555")
+    cursor = _FakeCursor(
+        responses=[[], [], [], [], [], [(user_uuid, "leaker@lms.local", "Le Van C", "USER", "ACTIVE")]]
+    )
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    data = repo.fetch_window(T0, T0 + timedelta(days=1), user_ids=[str(user_uuid).upper()])
+
+    user_sql, user_params = cursor.executed[5]
+    assert "FROM app_user u" in user_sql
+    assert user_params == {"user_ids": [user_uuid]}
+    assert data.users[str(user_uuid)].email == "leaker@lms.local"
+
+
+def test_fetch_window_skips_user_query_without_direct_matches():
+    cursor = _FakeCursor(responses=[[], [], [], [], []])
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    repo.fetch_window(T0, T0 + timedelta(days=1))
+
+    assert len(cursor.executed) == 5
+
+
+def test_fetch_window_rejects_invalid_direct_match_user_id():
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(_FakeCursor(responses=[])))
+
+    with pytest.raises(InvalidUserIdError):
+        repo.fetch_window(T0, T0 + timedelta(days=1), user_ids=["not-a-uuid"])

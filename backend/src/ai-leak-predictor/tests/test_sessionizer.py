@@ -304,3 +304,27 @@ def test_multi_ip_threshold_and_points_are_configurable():
     assert on.candidates[0].context_points == {"multi-ip": 5.0}
     assert off.candidates[0].context_points == {}
     assert off.candidates[0].raw_score == 0.0
+
+
+def test_direct_match_is_pinned_on_top_regardless_of_score_and_top_k():
+    users = {uid: _user(uid) for uid in ("u1", "u2", "u3", "u4")}
+    canary_events = [
+        RawCanaryEvent("t1", "u1", "b1", "B1", T0, "SUSPICIOUS", "screenshot-key"),
+        RawCanaryEvent("t2", "u2", "b1", "B1", T0, "SUSPICIOUS", "copy"),
+        RawCanaryEvent("t3", "u3", "b1", "B1", T0, "SUSPICIOUS", "right-click"),
+    ]
+
+    # u4 has no activity in the window but was identified from the leaked image
+    result = aggregate_user_risks(
+        users, [], canary_events, [], top_k=2, pinned_user_ids=["u3", "u4", "u3", "missing"]
+    )
+
+    assert [(c.user.user_id, c.direct_match) for c in result.candidates] == [
+        ("u3", True),
+        ("u4", True),
+        ("u1", False),
+        ("u2", False),
+    ]
+    assert result.candidates[0].breakdown == {"right-click": 1.0}
+    assert result.candidates[1].raw_score == 0.0
+    assert result.total_candidates_evaluated == 4

@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from app.ai.gemini_client import SYSTEM_INSTRUCTION
 from app.ai import (
     AiLeakAssessmentOutput,
     build_analysis_prompt,
@@ -274,6 +275,8 @@ def test_prompt_carries_re_w_formula_weights_and_caps():
     assert "3 địa chỉ IP" in rules["context_rules"]["multi-ip"]
     assert "min(số lần, trần)" in rules["formula"]
     assert payload["candidates"][0]["total_score"] == 10.1
+    assert payload["candidates"][0]["direct_match"] is False
+    assert "direct_match=true" in SYSTEM_INSTRUCTION
     assert payload["candidates"][0]["raw_score"] == 7.0
 
 

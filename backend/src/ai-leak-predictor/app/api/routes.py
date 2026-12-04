@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -13,7 +14,7 @@ from app.ai import (
     LeakAnalysisResponse,
 )
 from app.config import Settings
-from app.db import InvalidBookIdError, LeakEventRepository
+from app.db import InvalidBookIdError, InvalidUserIdError, LeakEventRepository
 from app.scoring import aggregate_user_risks
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,8 @@ class AnalyzeLeakRequest(BaseModel):
     to: datetime | None = None
     book_id: str | None = None
     top_k: int | None = Field(default=None, ge=1, le=100)
+    # Users identified straight from the code on the leaked image (resolved by LMS): pinned on top
+    direct_match_user_ids: list[str] = Field(default_factory=list, max_length=10)
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -74,8 +77,9 @@ def analyze_leaks(
             window_from=window_from,
             window_to=window_to,
             book_id=cleaned_book_id,
+            user_ids=body.direct_match_user_ids,
         )
-    except InvalidBookIdError as exc:
+    except (InvalidBookIdError, InvalidUserIdError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (psycopg.Error, OSError) as exc:
         logger.warning("LMS database unavailable: %s", exc)
@@ -94,6 +98,7 @@ def analyze_leaks(
         top_k=top_k,
         multi_ip_min=settings.context_multi_ip_min,
         multi_ip_points=settings.context_multi_ip_points,
+        pinned_user_ids=[str(UUID(uid.strip())) for uid in body.direct_match_user_ids],
     )
 
     try:

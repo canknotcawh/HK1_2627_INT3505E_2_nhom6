@@ -134,9 +134,12 @@ Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`use
   "from": "2026-11-23T00:00:00Z",
   "to": "2026-11-30T23:59:59Z",
   "book_id": null,
-  "top_k": 10
+  "top_k": 10,
+  "direct_match_user_ids": []
 }
 ```
+
+`direct_match_user_ids` (tối đa 10, UUID): người đọc xác định trực tiếp từ mã trên ảnh rò. LMS tra canary token (`direct_match_token_id` ở endpoint admin) ra người đọc rồi gửi id sang đây; token không rời LMS. Những người này đứng đầu kết quả với `direct_match: true`, không xếp theo điểm và không tính vào `top_k`, kể cả khi không có hoạt động nào trong khoảng thời gian.
 
 **Ví dụ gọi bằng PowerShell:**
 
@@ -163,6 +166,7 @@ Invoke-RestMethod -Method Post `
   "ranked_suspects": [
     {
       "rank": 1,
+      "direct_match": false,
       "user_id": "22222222-2222-2222-2222-222222222222",
       "email": "b@lms.local",
       "full_name": "Tran Thi B",

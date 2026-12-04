@@ -8,10 +8,14 @@ export type AnalyzeLeakPayload = {
   to?: string;
   book_id?: string | null;
   top_k?: number;
+  /** Canary token đọc được trên ảnh rò: người đọc của token được đặt lên đầu bảng */
+  direct_match_token_id?: string;
 };
 
 export type SuspectRankItem = {
   rank: number;
+  /** Xác định trực tiếp từ mã trên ảnh rò: đứng đầu bảng, không xếp theo điểm */
+  direct_match: boolean;
   user_id: string;
   email: string;
   full_name: string;

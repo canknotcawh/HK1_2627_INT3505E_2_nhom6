@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -18,6 +18,21 @@ from app.scoring.sessionizer import (
 class InvalidBookIdError(ValueError):
     # Raised when a book_id filter is not a valid UUID string
     pass
+
+
+class InvalidUserIdError(ValueError):
+    # Raised when a direct-match user id is not a valid UUID string
+    pass
+
+
+def _parse_user_uuids(user_ids: Sequence[str]) -> list[UUID]:
+    parsed: list[UUID] = []
+    for raw in user_ids:
+        try:
+            parsed.append(UUID(raw.strip()))
+        except (AttributeError, ValueError) as exc:
+            raise InvalidUserIdError(f"Invalid user id UUID: {raw!r}") from exc
+    return parsed
 
 
 class CursorProtocol(Protocol):
@@ -101,6 +116,7 @@ class LeakEventRepository:
         window_from: datetime,
         window_to: datetime,
         book_id: str | None = None,
+        user_ids: Sequence[str] = (),
     ) -> FetchedWindowData:
         # Fetch tokens, suspicious canary events, PDF preview sessions without a canary token,
         # and authenticated security events
@@ -110,6 +126,7 @@ class LeakEventRepository:
             raise ValueError("window_from must be earlier than or equal to window_to.")
 
         book_uuid = _parse_book_uuid(book_id)
+        user_uuids = _parse_user_uuids(user_ids)
         params: dict[str, Any] = {
             "window_from": start,
             "window_to": end,
@@ -133,6 +150,9 @@ class LeakEventRepository:
                 preview_events = self._fetch_preview_events(
                     cur, params, book_uuid is not None, users
                 )
+                if user_uuids:
+                    # Direct matches may have no activity in the window: load their profiles anyway
+                    self._fetch_users(cur, user_uuids, users)
 
         return FetchedWindowData(
             users=users,
@@ -400,3 +420,20 @@ class LeakEventRepository:
                 )
             )
         return result
+
+    def _fetch_users(
+        self,
+        cur: CursorProtocol,
+        user_uuids: list[UUID],
+        users: dict[str, UserProfile],
+    ) -> None:
+        cur.execute(
+            """
+            SELECT u.id, u.email, u.full_name, u.role, u.status
+            FROM app_user u
+            WHERE u.id = ANY(%(user_ids)s)
+            """,
+            {"user_ids": user_uuids},
+        )
+        for user_id, email, full_name, role, status in cur.fetchall():
+            _upsert_user(users, user_id, email, full_name, role, status)

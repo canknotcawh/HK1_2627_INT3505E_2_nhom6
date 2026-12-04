@@ -2,6 +2,7 @@ package com.soa.gr6.lms.repository;
 
 import com.soa.gr6.lms.domain.CanaryToken;
 import com.soa.gr6.lms.dto.CanaryGroupRow;
+import com.soa.gr6.lms.dto.CanaryTokenOwner;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +17,10 @@ import java.util.UUID;
 public interface CanaryTokenRepository extends JpaRepository<CanaryToken, UUID> {
 
     Optional<CanaryToken> findByTokenHash(String tokenHash);
+
+    /** Chỉ lấy id người đọc và sách, không nạp entity: dùng khi điều tra leak từ mã trên ảnh */
+    @Query("select new com.soa.gr6.lms.dto.CanaryTokenOwner(t.user.id, t.book.id) from CanaryToken t where t.id = :id")
+    Optional<CanaryTokenOwner> findOwnerById(@Param("id") UUID id);
 
     List<CanaryToken> findTop20ByTokenPrefixStartingWithOrderByIssuedAtDesc(String prefix);
 

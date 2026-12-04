@@ -260,3 +260,47 @@ def test_health_stays_public_without_internal_api_key():
 
     assert response.status_code == 200
     assert response.json()["internal_api_key_configured"] is True
+
+
+def test_analyze_pins_direct_match_user_without_calling_gemini_for_zero_scores():
+    u1 = UUID("11111111-1111-1111-1111-111111111111")
+    u9 = UUID("99999999-9999-9999-9999-999999999999")
+    tok1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    book_id = UUID("33333333-3333-3333-3333-333333333333")
+    db_rows = [
+        [(tok1, u1, book_id, "Clean Code", T0, T0 + timedelta(minutes=30), "a@lms.local", "A", "USER", "ACTIVE")],
+        [],
+        [],
+        [],
+        [],
+        [(u9, "leaker@lms.local", "Le Van C", "USER", "ACTIVE")],
+    ]
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
+    client = TestClient(
+        create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
+    )
+
+    response = client.post(
+        "/api/v1/leak-predictions/analyze",
+        json={"book_id": str(book_id), "direct_match_user_ids": [str(u9)]},
+    )
+
+    assert response.status_code == 200
+    suspects = response.json()["ranked_suspects"]
+    assert [(item["rank"], item["email"], item["direct_match"]) for item in suspects] == [
+        (1, "leaker@lms.local", True),
+        (2, "a@lms.local", False),
+    ]
+
+
+def test_analyze_rejects_invalid_direct_match_user_id():
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([]))
+    client = TestClient(
+        create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
+    )
+
+    response = client.post("/api/v1/leak-predictions/analyze", json={"direct_match_user_ids": ["nope"]})
+
+    assert response.status_code == 422

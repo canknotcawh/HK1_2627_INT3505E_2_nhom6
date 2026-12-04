@@ -1,9 +1,13 @@
 package com.soa.gr6.lms.service;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.soa.gr6.lms.dto.CanaryTokenOwner;
 import com.soa.gr6.lms.dto.LeakAnalysisRequest;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.exception.LeakPredictionException;
+import com.soa.gr6.lms.repository.CanaryTokenRepository;
 import com.soa.gr6.lms.service.support.RateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +22,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /* Cổng tới microservice ai-leak-predictor (FastAPI) */
@@ -32,10 +38,12 @@ public class LeakPredictionService {
     private final RestClient restClient;
     private final String internalApiKey;
     private final RateLimiter rateLimiter;
+    private final CanaryTokenRepository canaryTokens;
     private final int analyzePerMinute;
 
     public LeakPredictionService(RestClient.Builder restClientBuilder,
                                  RateLimiter rateLimiter,
+                                 CanaryTokenRepository canaryTokens,
                                  @Value("${app.ai-leak.base-url:http://127.0.0.1:6767}") String baseUrl,
                                  @Value("${app.ai-leak.internal-api-key:}") String internalApiKey,
                                  @Value("${app.ai-leak.connect-timeout:2s}") Duration connectTimeout,
@@ -47,6 +55,7 @@ public class LeakPredictionService {
         this.restClient = restClientBuilder.baseUrl(baseUrl).requestFactory(factory).build();
         this.internalApiKey = internalApiKey == null ? "" : internalApiKey.strip();
         this.rateLimiter = rateLimiter;
+        this.canaryTokens = canaryTokens;
         this.analyzePerMinute = analyzePerMinute;
     }
 
@@ -62,15 +71,17 @@ public class LeakPredictionService {
                     "AI leak predictor is not configured (set AI_LEAK_INTERNAL_API_KEY)");
         }
 
-        log.info("Leak analysis requested by admin {} (from={}, to={}, bookId={}, topK={})",
-                adminId, body.from(), body.to(), body.bookId(), body.topK());
+        AnalyzeBody forward = resolveDirectMatch(body);
+
+        log.info("Leak analysis requested by admin {} (from={}, to={}, bookId={}, topK={}, directMatchToken={})",
+                adminId, body.from(), body.to(), forward.bookId(), body.topK(), body.directMatchTokenId());
         try {
             return restClient.post()
                     .uri(ANALYZE_PATH)
                     .header(INTERNAL_API_KEY_HEADER, internalApiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
-                    .body(body)
+                    .body(forward)
                     .exchange((req, res) -> {
                         if (res.getStatusCode().is2xxSuccessful()) {
                             return res.bodyTo(String.class);
@@ -82,6 +93,32 @@ public class LeakPredictionService {
             throw new LeakPredictionException(HttpStatus.SERVICE_UNAVAILABLE, LeakPredictionException.UNREACHABLE,
                     "AI leak predictor is unreachable or timed out");
         }
+    }
+
+    /**
+     * Đổi canary token đọc được trên ảnh rò thành người đọc cần đặt lên đầu bảng. Token thuộc sách khác với
+     * sách đang lọc là yêu cầu mâu thuẫn; chưa chọn sách thì lấy sách của token.
+     */
+    private AnalyzeBody resolveDirectMatch(LeakAnalysisRequest body) {
+        if (body.directMatchTokenId() == null) {
+            return new AnalyzeBody(body.from(), body.to(), body.bookId(), body.topK(), null);
+        }
+        CanaryTokenOwner owner = canaryTokens.findOwnerById(body.directMatchTokenId())
+                .orElseThrow(() -> new ApiException(ErrorCode.CANARY_TOKEN_NOT_FOUND));
+        if (body.bookId() != null && !body.bookId().equals(owner.bookId())) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+        return new AnalyzeBody(body.from(), body.to(), owner.bookId(), body.topK(), List.of(owner.userId()));
+    }
+
+    /** Body gửi sang ai-leak-predictor: token đã được đổi thành id người đọc. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record AnalyzeBody(
+            @JsonProperty("from") Instant from,
+            @JsonProperty("to") Instant to,
+            @JsonProperty("book_id") UUID bookId,
+            @JsonProperty("top_k") Integer topK,
+            @JsonProperty("direct_match_user_ids") List<UUID> directMatchUserIds) {
     }
 
     private static LeakPredictionException toException(HttpStatusCode status, String detail) {

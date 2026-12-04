@@ -22,7 +22,7 @@ from app.scoring.sessionizer import AggregationResult, UserRiskCandidate
 SYSTEM_INSTRUCTION = """Bạn là chuyên gia phân tích an toàn thông tin cho hệ thống thư viện số LMS.
 Nhiệm vụ của bạn là đọc hồ sơ hành vi đã được chấm điểm sẵn cho từng tài khoản người dùng đã xác thực, rồi đưa ra nhận định độc lập về nguy cơ người đó đang tìm cách tải lậu hoặc rò rỉ tài liệu PDF.
 
-Thứ hạng do hệ thống quyết định theo điểm đã tính, bạn không xếp hạng và không đổi thứ tự. Nhận định của bạn được hiển thị cạnh điểm để người điều tra so sánh, nên hãy đánh giá từng người theo bằng chứng của chính họ thay vì chỉ lặp lại điểm.
+Thứ hạng do hệ thống quyết định theo điểm đã tính, bạn không xếp hạng và không đổi thứ tự. Ứng viên có direct_match=true đã được xác định trực tiếp từ mã trên ảnh rò (đúng phiên, đúng người); với họ, chỉ nhận xét hành vi, không cần lập luận vì sao họ bị nghi. Nhận định của bạn được hiển thị cạnh điểm để người điều tra so sánh, nên hãy đánh giá từng người theo bằng chứng của chính họ thay vì chỉ lặp lại điểm.
 
 Dữ liệu đã được ẩn danh: người dùng được gọi bằng alias (U1, U2, ...), phiên bằng nhãn (S1, S2, ...) và địa chỉ IP bằng nhãn (IP-A, IP-B, ...). Cùng một nhãn IP nghĩa là cùng một địa chỉ IP, kể cả giữa các người dùng khác nhau.
 
@@ -100,6 +100,7 @@ def build_analysis_prompt(
         candidates_payload.append(
             {
                 "user_alias": user_alias(index),
+                "direct_match": candidate.direct_match,
                 "role": candidate.user.role,
                 "status": candidate.user.status,
                 "total_score": candidate.total_score,
@@ -336,6 +337,7 @@ def _to_rank_item(
         # No AI verdict for this user (skipped by Gemini or not sent): never invent one
         return SuspectRankItem(
             rank=rank,
+            direct_match=candidate.direct_match,
             user_id=candidate.user.user_id,
             email=candidate.user.email,
             full_name=candidate.user.full_name,
@@ -357,6 +359,7 @@ def _to_rank_item(
         )
     return SuspectRankItem(
         rank=rank,
+        direct_match=candidate.direct_match,
         user_id=candidate.user.user_id,
         email=candidate.user.email,
         full_name=candidate.user.full_name,

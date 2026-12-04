@@ -42,7 +42,9 @@ class WindowInfo(BaseModel):
 
 class SuspectRankItem(BaseModel):
     # rank and score_risk_level come from code; risk_level, confidence and reasoning come from the AI
+    # direct_match rows were identified from the leaked image and sit on top regardless of score
     rank: int = Field(ge=1)
+    direct_match: bool = False
     user_id: str
     email: str
     full_name: str

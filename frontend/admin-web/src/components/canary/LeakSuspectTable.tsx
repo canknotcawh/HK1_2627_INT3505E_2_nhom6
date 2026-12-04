@@ -134,7 +134,14 @@ export function LeakSuspectTable({
                 key={suspect.user_id}
                 className={`align-top hover:bg-neutral-50/70 ${suspect.ai_above_score ? "bg-amber-50/40" : ""}`}
               >
-                <th scope="row" className="px-3 py-3 font-semibold text-gray-800">#{suspect.rank}</th>
+                <th scope="row" className="px-3 py-3 font-semibold text-gray-800">
+                  #{suspect.rank}
+                  {suspect.direct_match && (
+                    <span className="mt-1 block w-max rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
+                      Khớp trực tiếp
+                    </span>
+                  )}
+                </th>
                 <td className="px-3 py-3">
                   <div className="font-medium text-gray-800">{suspect.full_name}</div>
                   <div className="text-xs text-neutral-500">{suspect.email}</div>
@@ -205,6 +212,7 @@ export function LeakSuspectTable({
       </table>
       <p className="border-t border-gray-100 px-3 py-2 text-[11px] text-neutral-500">
         Thứ hạng và điểm Re(w) do hệ thống tính theo công thức cố định; AI chỉ nhận định bên cạnh và không đổi thứ tự.
+        Dòng "Khớp trực tiếp" là người xác định được từ mã trên ảnh rò, luôn đứng đầu dù điểm thấp.
         * {CONFIDENCE_NOTE}
       </p>
     </div>

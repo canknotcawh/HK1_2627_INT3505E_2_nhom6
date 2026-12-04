@@ -74,6 +74,19 @@ class AdminLeakPredictionControllerWebTest {
     }
 
     @Test
+    void bindsDirectMatchTokenId() throws Exception {
+        UUID tokenId = UUID.randomUUID();
+        when(service.analyze(any(), eq(adminId))).thenReturn("{}");
+
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"direct_match_token_id\":\"" + tokenId + "\"}"))
+                .andExpect(status().isOk());
+
+        verify(service).analyze(argThat((LeakAnalysisRequest r) -> tokenId.equals(r.directMatchTokenId())),
+                eq(adminId));
+    }
+
+    @Test
     void rejectsOutOfRangeTopKWithoutCallingAi() throws Exception {
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content("{\"top_k\":500}"))
                 .andExpect(status().isBadRequest())

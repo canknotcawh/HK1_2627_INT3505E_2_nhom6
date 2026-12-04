@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from app.scoring.mapping import (
@@ -94,6 +94,8 @@ class UserRiskCandidate:
     book_ids: tuple[str, ...]
     book_titles: tuple[str, ...]
     sessions: tuple[ScoredSession, ...]
+    # Identified straight from the code on the leaked image: pinned on top, not ranked by score
+    direct_match: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +147,7 @@ def aggregate_user_risks(
     top_k: int = 10,
     multi_ip_min: int = 3,
     multi_ip_points: float = 3.0,
+    pinned_user_ids: Sequence[str] = (),
 ) -> AggregationResult:
     # Score every reader in scope with Re(w) and rank top-K; readers without suspicious actions
     # stay in the list with score 0 so they rank last instead of disappearing
@@ -173,8 +176,10 @@ def aggregate_user_risks(
             continue
         security_by_user[ev.user_id].append(ev)
 
-    all_user_ids = set(tokens_by_user) | set(canary_by_user) | set(security_by_user)
+    pinned = [uid for uid in dict.fromkeys(pinned_user_ids) if uid in users]
+    all_user_ids = set(tokens_by_user) | set(canary_by_user) | set(security_by_user) | set(pinned)
     scored_candidates: list[UserRiskCandidate] = []
+    pinned_candidates: dict[str, UserRiskCandidate] = {}
 
     for user_id in all_user_ids:
         profile = users.get(user_id)
@@ -195,6 +200,10 @@ def aggregate_user_risks(
             multi_ip_min=multi_ip_min,
             multi_ip_points=multi_ip_points,
         )
+        if user_id in pinned:
+            # Kept whatever their score; the behaviour profile is still shown
+            pinned_candidates[user_id] = replace(candidate, direct_match=True)
+            continue
         # A reader is in scope if they hold a token for it, read it, or left any event that survived the filters
         if (
             user_id in tokens_by_user
@@ -213,8 +222,11 @@ def aggregate_user_risks(
         )
     )
     return AggregationResult(
-        total_candidates_evaluated=len(scored_candidates),
-        candidates=tuple(scored_candidates[:top_k]),
+        total_candidates_evaluated=len(scored_candidates) + len(pinned_candidates),
+        candidates=(
+            *(pinned_candidates[uid] for uid in pinned),
+            *scored_candidates[:top_k],
+        ),
     )
 
 
