@@ -30,6 +30,7 @@ public enum ErrorCode {
     BOOK_FILE_NOT_AVAILABLE(HttpStatus.CONFLICT, "this book has no PDF for the requested purpose"),
     LOAN_REQUIRED(HttpStatus.FORBIDDEN, "an active loan is required to read this book"),
     CANARY_TOKEN_NOT_FOUND(HttpStatus.NOT_FOUND, "reading link not found"),
+    LEAK_INVESTIGATION_NOT_FOUND(HttpStatus.NOT_FOUND, "leak investigation not found"),
     CANARY_TOKEN_EXPIRED(HttpStatus.GONE, "reading link has expired"),
     CANARY_TOKEN_REVOKED(HttpStatus.GONE, "reading link has been revoked"),
     CANARY_FILE_UNAVAILABLE(HttpStatus.GONE, "the stored PDF is no longer available"),
