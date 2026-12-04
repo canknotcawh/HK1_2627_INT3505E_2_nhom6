@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { CanaryCodeLookup } from "./leak/CanaryCodeLookup";
 import { ImageDropzone } from "./leak/ImageDropzone";
+import { InvestigationHistory } from "./leak/InvestigationHistory";
 import { LinkedFingerprint, TokenSessions } from "./leak/LinkedLookups";
 import { RecentSessions } from "./leak/RecentSessions";
 import { AnalysisResult, LeakTraceResult, LegacyTraceResult } from "./leak/TraceResults";
@@ -43,6 +44,7 @@ export default function PreviewLogsPage() {
       </section>
 
       {linkedTokenId && <TokenSessions tokenId={linkedTokenId} />}
+      <InvestigationHistory />
       <RecentSessions />
     </div>
   );

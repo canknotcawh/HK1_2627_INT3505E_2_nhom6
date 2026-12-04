@@ -106,8 +106,9 @@ export function LeakSuspectTable({
   suspects: SuspectRankItem[];
   bookId: string | null;
   labelledBy: string;
-  revokingUserId: string | null;
-  onRevoke: (suspect: SuspectRankItem) => void;
+  revokingUserId?: string | null;
+  /** Bỏ trống thì bảng chỉ để xem (ví dụ kết quả cũ trong lịch sử): không có nút thu hồi. */
+  onRevoke?: (suspect: SuspectRankItem) => void;
 }) {
   return (
     <div tabIndex={0} role="region" aria-labelledby={labelledBy} className="overflow-x-auto">
@@ -192,7 +193,7 @@ export function LeakSuspectTable({
                     >
                       <ExternalLink className="size-3" /> Hồ sơ
                     </Link>
-                    <button
+                    {onRevoke && <button
                       type="button"
                       disabled={revokingUserId === suspect.user_id}
                       onClick={() => onRevoke(suspect)}
@@ -202,7 +203,7 @@ export function LeakSuspectTable({
                         ? <LoaderCircle className="size-3 animate-spin" />
                         : <ShieldOff className="size-3" />}
                       Thu hồi token
-                    </button>
+                    </button>}
                   </div>
                 </td>
               </tr>

@@ -67,6 +67,49 @@ export async function analyzeLeakPredictions(
     payload,
     { timeout: ANALYZE_TIMEOUT_MS },
   );
+  investigationSaved.dispatchEvent(new Event("saved"));
+  return response.data;
+}
+
+/** Một lần điều tra đã lưu (camelCase); `result` chỉ có khi xem chi tiết, là nguyên phản hồi của /analyze */
+export type LeakInvestigation = {
+  id: string;
+  createdAt: string;
+  adminId?: string;
+  adminEmail?: string;
+  bookId?: string;
+  bookTitle?: string;
+  directMatchTokenId?: string;
+  windowFrom: string;
+  windowTo: string;
+  model: string;
+  candidateCount: number;
+  suspectCount: number;
+  topSuspectUserId?: string;
+  topSuspectEmail?: string;
+  topSuspectScore?: number;
+  summary: string;
+  result?: LeakAnalysisResponse;
+};
+
+export type LeakInvestigationPage = {
+  content: LeakInvestigation[];
+  page: { size: number; number: number; totalElements: number; totalPages: number };
+};
+
+/** Phát sau mỗi lần phân tích thành công (backend đã lưu vào lịch sử) để danh sách lịch sử tự tải lại */
+export const investigationSaved = new EventTarget();
+
+export async function listLeakInvestigations(page: number, signal?: AbortSignal): Promise<LeakInvestigationPage> {
+  const response = await apiClient.get<LeakInvestigationPage>("/admin/leak-predictions/investigations", {
+    params: { page },
+    signal,
+  });
+  return response.data;
+}
+
+export async function getLeakInvestigation(id: string, signal?: AbortSignal): Promise<LeakInvestigation> {
+  const response = await apiClient.get<LeakInvestigation>(`/admin/leak-predictions/investigations/${id}`, { signal });
   return response.data;
 }
 
