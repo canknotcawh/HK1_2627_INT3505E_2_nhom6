@@ -204,8 +204,7 @@ class LeakEventRepository:
             JOIN canary_token t ON t.id = e.token_id
             JOIN app_user u ON u.id = t.user_id
             JOIN book b ON b.id = t.book_id
-            WHERE e.event = 'SUSPICIOUS'
-              AND e.occurred_at >= %(window_from)s
+            WHERE e.occurred_at >= %(window_from)s
               AND e.occurred_at <= %(window_to)s
               {book_clause}
             ORDER BY e.occurred_at ASC

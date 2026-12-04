@@ -92,6 +92,8 @@ def analyze_leaks(
         dedup_seconds=settings.dedup_seconds,
         session_gap_minutes=settings.session_gap_minutes,
         top_k=top_k,
+        multi_ip_min=settings.context_multi_ip_min,
+        multi_ip_points=settings.context_multi_ip_points,
     )
 
     try:

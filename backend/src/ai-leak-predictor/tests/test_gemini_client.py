@@ -37,6 +37,7 @@ def _candidate(
         ),
         total_score=total_score,
         raw_score=total_score if raw_score is None else raw_score,
+        context_points={},
         max_session_score=max_score,
         suspicious_session_count=1,
         breakdown={"devtools": 1.0, "print": 1.0},
@@ -269,7 +270,8 @@ def test_prompt_carries_re_w_formula_weights_and_caps():
     rules = payload["scoring_rules"]
     assert rules["weights"]["watermark-tamper"] == 8.0
     assert rules["caps"]["screenshot"] == 3
-    assert rules["max_raw_score"] == 69.0
+    assert rules["max_raw_score"] == 72.0
+    assert "3 địa chỉ IP" in rules["context_rules"]["multi-ip"]
     assert "min(số lần, trần)" in rules["formula"]
     assert payload["candidates"][0]["total_score"] == 10.1
     assert payload["candidates"][0]["raw_score"] == 7.0

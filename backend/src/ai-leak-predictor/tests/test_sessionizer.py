@@ -70,7 +70,8 @@ def test_security_event_within_active_token_joins_canary_session():
     assert result.total_candidates_evaluated == 1
     candidate = result.candidates[0]
     assert candidate.raw_score == 7.5
-    assert candidate.total_score == 10.9  # 7.5 / 69 * 100
+    assert candidate.total_score == 10.4  # 7.5 / 72 * 100
+    assert candidate.context_points == {}  # only 2 IPs
     assert candidate.max_session_score == 7.5
     assert candidate.suspicious_session_count == 1
     assert candidate.breakdown == {"blur": 0.5, "devtools": 4.0, "print": 3.0}
@@ -116,7 +117,7 @@ def test_unattached_security_events_split_by_30_minute_gap():
     candidate = result.candidates[0]
     assert candidate.suspicious_session_count == 2
     assert candidate.raw_score == 17.0
-    assert candidate.total_score == 24.6
+    assert candidate.total_score == 23.6
     assert candidate.max_session_score == 9.0
     assert candidate.breakdown == {
         "devtools": 4.0,
@@ -259,4 +260,47 @@ def test_custom_weights_and_caps_change_scale():
     )
 
     assert result.candidates[0].raw_score == 1.0
-    assert result.candidates[0].total_score == 25.0
+    # max = copy 1x1 + print 3x1 + multi-ip 3
+    assert result.candidates[0].total_score == 14.3
+
+
+def test_reading_from_three_ips_adds_context_points():
+    users = {"u1": _user("u1"), "u2": _user("u2")}
+    tokens = [
+        TokenWindow("t1", "u1", "b1", "B1", T0, T0 + timedelta(hours=3)),
+        TokenWindow("t2", "u2", "b1", "B1", T0, T0 + timedelta(hours=3)),
+    ]
+    canary_events = [
+        # Plain reads are not scored but their IPs count
+        RawCanaryEvent("t1", "u1", "b1", "B1", T0, "OPEN", None, "10.0.0.1"),
+        RawCanaryEvent("t1", "u1", "b1", "B1", T0 + timedelta(hours=1), "RELOAD", None, "10.0.0.2"),
+        RawCanaryEvent("t1", "u1", "b1", "B1", T0 + timedelta(hours=2), "OPEN", None, " 10.0.0.3 "),
+        RawCanaryEvent("t2", "u2", "b1", "B1", T0, "OPEN", None, "10.0.0.1"),
+        RawCanaryEvent("t2", "u2", "b1", "B1", T0 + timedelta(hours=1), "OPEN", None, "10.0.0.2"),
+    ]
+
+    result = aggregate_user_risks(users, tokens, canary_events, [])
+
+    u1, u2 = result.candidates
+    assert u1.user.user_id == "u1"
+    assert u1.breakdown == {}
+    assert u1.context_points == {"multi-ip": 3.0}
+    assert u1.raw_score == 3.0
+    assert u1.total_score == 4.2  # 3 / 72 * 100
+    assert u1.ip_addresses == ("10.0.0.1", "10.0.0.2", "10.0.0.3")
+    assert (u2.context_points, u2.raw_score) == ({}, 0.0)
+
+
+def test_multi_ip_threshold_and_points_are_configurable():
+    users = {"u1": _user("u1")}
+    canary_events = [
+        RawCanaryEvent("t1", "u1", "b1", "B1", T0, "OPEN", None, "10.0.0.1"),
+        RawCanaryEvent("t1", "u1", "b1", "B1", T0 + timedelta(minutes=1), "OPEN", None, "10.0.0.2"),
+    ]
+
+    on = aggregate_user_risks(users, [], canary_events, [], multi_ip_min=2, multi_ip_points=5.0)
+    off = aggregate_user_risks(users, [], canary_events, [], multi_ip_min=2, multi_ip_points=0.0)
+
+    assert on.candidates[0].context_points == {"multi-ip": 5.0}
+    assert off.candidates[0].context_points == {}
+    assert off.candidates[0].raw_score == 0.0

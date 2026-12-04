@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     dedup_seconds: int = Field(default=2, ge=0)
     session_gap_minutes: int = Field(default=30, ge=1)
 
+    # Context points: reading from at least N distinct IPs adds points to Re(w)
+    context_multi_ip_min: int = Field(default=3, ge=2)
+    context_multi_ip_points: float = Field(default=3.0, ge=0)
+
     # Partial overrides of DEFAULT_GROUP_WEIGHTS / DEFAULT_GROUP_CAPS
     action_weights: dict[str, float] = Field(default_factory=dict)
     action_caps: dict[str, int] = Field(default_factory=dict)
@@ -112,10 +116,11 @@ class Settings(BaseSettings):
 
     @property
     def max_raw_score(self) -> float:
-        # Highest reachable Re(w): every group at its cap; the 0-100 scale divides by this
+        # Highest reachable Re(w): every group at its cap plus every context point; 0-100 divides by this
         weights = self.group_weights
         caps = self.group_caps
-        return sum(weights[group] * caps[group] for group in ACTION_GROUPS)
+        actions = sum(weights[group] * caps[group] for group in ACTION_GROUPS)
+        return actions + self.context_multi_ip_points
 
     def score_risk_level(self, score: float) -> str:
         # Code-side risk band of a total score, compared against the AI verdict

@@ -104,6 +104,7 @@ def build_analysis_prompt(
                 "status": candidate.user.status,
                 "total_score": candidate.total_score,
                 "raw_score": candidate.raw_score,
+                "context_points": candidate.context_points,
                 "max_session_score": candidate.max_session_score,
                 "suspicious_session_count": candidate.suspicious_session_count,
                 "breakdown": candidate.breakdown,
@@ -143,8 +144,15 @@ def build_analysis_prompt(
         "scoring_rules": {
             "formula": (
                 "raw_score = tổng theo nhóm hành vi của min(số lần, trần) × hệ số, trần tính trên toàn bộ "
-                "khoảng thời gian của mỗi người; total_score = raw_score / max_raw_score × 100"
+                "khoảng thời gian của mỗi người, cộng điểm ngữ cảnh (context_points); "
+                "total_score = raw_score / max_raw_score × 100"
             ),
+            "context_rules": {
+                "multi-ip": (
+                    f"+{settings.context_multi_ip_points:g} khi đọc từ ít nhất "
+                    f"{settings.context_multi_ip_min} địa chỉ IP khác nhau"
+                ),
+            },
             "weights": settings.group_weights,
             "caps": settings.group_caps,
             "max_raw_score": settings.max_raw_score,
@@ -341,6 +349,7 @@ def _to_rank_item(
             confidence=None,
             ai_above_score=False,
             breakdown=candidate.breakdown,
+            context_points=candidate.context_points,
             raw_counts=candidate.raw_counts,
             capped_counts=candidate.capped_counts,
             detected_combinations=[],
@@ -361,6 +370,7 @@ def _to_rank_item(
         confidence=judgment.confidence,
         ai_above_score=RISK_LEVEL_ORDER[judgment.risk_level] > RISK_LEVEL_ORDER[score_level],
         breakdown=candidate.breakdown,
+        context_points=candidate.context_points,
         raw_counts=candidate.raw_counts,
         capped_counts=candidate.capped_counts,
         detected_combinations=[

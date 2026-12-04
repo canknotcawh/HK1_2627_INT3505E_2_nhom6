@@ -76,12 +76,14 @@ class ScoredSession:
 @dataclass(frozen=True, slots=True)
 class UserRiskCandidate:
     # Aggregated risk profile for one authenticated user.
-    # raw_score is Re(w) with caps applied per user over the whole window; total_score is it on 0-100.
+    # raw_score is Re(w) with caps applied per user over the whole window plus context points;
+    # total_score is it on 0-100.
     # breakdown / raw_counts / capped_counts are per user; each session keeps its own evidence.
 
     user: UserProfile
     total_score: float
     raw_score: float
+    context_points: dict[str, float]
     max_session_score: float
     suspicious_session_count: int
     breakdown: dict[str, float]
@@ -141,12 +143,14 @@ def aggregate_user_risks(
     dedup_seconds: float = 2.0,
     session_gap_minutes: int = 30,
     top_k: int = 10,
+    multi_ip_min: int = 3,
+    multi_ip_points: float = 3.0,
 ) -> AggregationResult:
     # Score every reader in scope with Re(w) and rank top-K; readers without suspicious actions
     # stay in the list with score 0 so they rank last instead of disappearing
     resolved_weights = DEFAULT_GROUP_WEIGHTS if weights is None else weights
     resolved_caps = DEFAULT_GROUP_CAPS if caps is None else caps
-    max_raw_score = sum(
+    max_raw_score = multi_ip_points + sum(
         weight * resolved_caps.get(group, 1) for group, weight in resolved_weights.items()
     )
     tokens_by_user: dict[str, list[TokenWindow]] = defaultdict(list)
@@ -188,9 +192,16 @@ def aggregate_user_risks(
             max_raw_score=max_raw_score,
             dedup_seconds=dedup_seconds,
             session_gap_minutes=session_gap_minutes,
+            multi_ip_min=multi_ip_min,
+            multi_ip_points=multi_ip_points,
         )
-        # A reader is in scope if they hold a token for it or left any event that survived the filters
-        if user_id in tokens_by_user or candidate.sessions or candidate.focus_lost_count > 0:
+        # A reader is in scope if they hold a token for it, read it, or left any event that survived the filters
+        if (
+            user_id in tokens_by_user
+            or user_id in canary_by_user
+            or candidate.sessions
+            or candidate.focus_lost_count > 0
+        ):
             scored_candidates.append(candidate)
 
     scored_candidates.sort(
@@ -220,14 +231,15 @@ def _evaluate_user(
     max_raw_score: float,
     dedup_seconds: float,
     session_gap_minutes: int,
+    multi_ip_min: int,
+    multi_ip_points: float,
 ) -> UserRiskCandidate:
     token_buffers: dict[str, _SessionBuffer] = {}
     unattached_security: list[RawSecurityEvent] = []
 
+    # Every reading event is kept (OPEN/CLOSE/RELOAD too) for its IP; only mapped ones are scored
     for ev in canary_events:
         group = map_canary_event(ev.event, ev.detail)
-        if group is None:
-            continue
         buf = token_buffers.get(ev.token_id)
         if buf is None:
             token_meta = tokens_by_id.get(ev.token_id)
@@ -308,14 +320,19 @@ def _evaluate_user(
 
     # Caps apply to the user's whole window, so many short sessions cannot inflate the score
     user_assessment = weigh_counts(merged_raw, weights=weights, caps=caps)
+    context_points: dict[str, float] = {}
+    if multi_ip_points > 0 and len(ips) >= multi_ip_min:
+        context_points["multi-ip"] = float(multi_ip_points)
+    raw_score = round(user_assessment.score + sum(context_points.values()), 4)
     total_score = 0.0
     if max_raw_score > 0:
-        total_score = round(min(user_assessment.score / max_raw_score * 100, 100.0), 1)
+        total_score = round(min(raw_score / max_raw_score * 100, 100.0), 1)
 
     return UserRiskCandidate(
         user=profile,
         total_score=total_score,
-        raw_score=user_assessment.score,
+        raw_score=raw_score,
+        context_points=context_points,
         max_session_score=max((session.score for session in suspicious_sessions), default=0.0),
         suspicious_session_count=len(suspicious_sessions),
         breakdown=user_assessment.breakdown,

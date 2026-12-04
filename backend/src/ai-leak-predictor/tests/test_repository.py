@@ -117,7 +117,9 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
     assert "t.expires_at >= %(window_from)s" in token_sql
     assert "t.book_id = %(book_id)s" in token_sql
     assert token_params["book_id"] == book_uuid
-    assert "e.event = 'SUSPICIOUS'" in canary_sql
+    # Every reading event is fetched (not only SUSPICIOUS) so their IPs count toward context points
+    assert "FROM canary_reading_event e" in canary_sql
+    assert "e.event = 'SUSPICIOUS'" not in canary_sql
     assert "JOIN app_user u" in security_sql
     assert "(s.book_id IS NULL OR s.book_id = %(book_id)s)" in security_sql
 
@@ -136,7 +138,7 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
     )
     assert agg.total_candidates_evaluated == 1
     assert agg.candidates[0].raw_score == 7.0
-    assert agg.candidates[0].total_score == 10.1  # 7 / 69 * 100
+    assert agg.candidates[0].total_score == 9.7  # 7 / 72 * 100
     assert agg.candidates[0].breakdown == {"devtools": 4.0, "print": 3.0}
 
 

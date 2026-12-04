@@ -36,6 +36,7 @@ Các biến quan trọng trong `.env`:
 | `DEFAULT_TOP_K` | `10` | Số người tối đa trong kết quả (và gửi cho Gemini) |
 | `DEDUP_SECONDS` | `2` | Khử trùng lặp cùng nhóm hành vi trong `N` giây |
 | `SESSION_GAP_MINUTES` | `30` | Khoảng nghỉ tách phiên cho `security_event_log` ngoài token |
+| `CONTEXT_MULTI_IP_MIN` / `CONTEXT_MULTI_IP_POINTS` | `3` / `3` | Điểm ngữ cảnh: đọc từ ít nhất `N` IP khác nhau thì cộng thêm điểm (đặt `0` để tắt) |
 | `ACTION_WEIGHTS` / `ACTION_CAPS` | *(trống)* | JSON ghi đè hệ số / trần của một số nhóm, ví dụ `{"screenshot": 6}` (xem mục 1.3) |
 | `SCORE_BAND_MEDIUM` / `SCORE_BAND_HIGH` / `SCORE_BAND_CRITICAL` | `10` / `25` / `50` | Ngưỡng dưới của các mức rủi ro trên thang Re(w) 0–100 (phải tăng dần); dưới `SCORE_BAND_MEDIUM` là `LOW`. Dùng để so với nhận định của AI |
 
@@ -67,7 +68,7 @@ admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-predictions/analyze �
 
 ### 1.3. Điểm Re(w)
 
-`Re(w) = Σ min(số lần, trần) × hệ số`, trần tính trên toàn bộ khoảng thời gian của mỗi người (nhiều phiên ngắn không cộng dồn vượt trần). Điểm trả về `deterministic_score = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm (mặc định 69). Bảng theo `LEAK_GUIDE.md` mục 5.2:
+`Re(w) = Σ min(số lần, trần) × hệ số + điểm ngữ cảnh`, trần tính trên toàn bộ khoảng thời gian của mỗi người (nhiều phiên ngắn không cộng dồn vượt trần). Điểm trả về `deterministic_score = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm cộng mọi điểm ngữ cảnh (mặc định 69 + 3 = 72). Bảng theo `LEAK_GUIDE.md` mục 5.2:
 
 | Nhóm | Nguồn | Hệ số | Trần |
 |---|---|---|---|
@@ -79,6 +80,14 @@ admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-predictions/analyze �
 | `save` | Ctrl+S, Ctrl+U | 2 | 2 |
 | `devtools-shortcut` / `right-click` | F12, Ctrl+Shift+I/J/C / chuột phải | 1 | 3 |
 | `blur` | Rời cửa sổ (`PREVIEW_FOCUS_LOST`). Không tính nếu cách lần chụp màn hình không quá 5 giây | 0,5 | 4 |
+
+Điểm ngữ cảnh (trả trong `context_points`, tách khỏi `breakdown`):
+
+| Khoản | Điểm | Điều kiện |
+|---|---|---|
+| `multi-ip` | +3 | Đọc từ ít nhất 3 IP khác nhau. IP lấy từ mọi sự kiện đọc (mở, đóng, tải lại, đáng ngờ) và `security_event_log`; không dùng `canary_access` vì bảng đó chỉ lưu IP đã băm |
+
+Các khoản ngữ cảnh khác trong `LEAK_GUIDE.md` (đã xem đúng trang trong ảnh rò, đọc gần thời điểm ảnh rò, đọc dồn nhiều trang) chưa có dữ liệu nên chưa tính.
 
 Nguồn sự kiện: `canary_reading_event` (bỏ qua các dòng LMS sao chép từ `security_event_log`, dạng `SCREENSHOT_ATTEMPT: ...`), `security_event_log`, và `book_preview_event` của các phiên đọc thử PDF **không** gắn canary token (phiên có canary token đã được LMS sao sang `canary_reading_event`). Nhờ vậy mỗi hành vi chỉ được đếm một lần.
 
@@ -158,11 +167,11 @@ Invoke-RestMethod -Method Post `
       "email": "b@lms.local",
       "full_name": "Tran Thi B",
       "user_status": "ACTIVE",
-      "deterministic_score": 10.4,
+      "deterministic_score": 9.7,
       "raw_score": 7.0,
       "max_session_score": 7.0,
       "suspicious_session_count": 1,
-      "score_risk_level": "MEDIUM",
+      "score_risk_level": "LOW",
       "risk_level": "HIGH",
       "confidence": 0.9,
       "ai_above_score": true,
@@ -170,6 +179,7 @@ Invoke-RestMethod -Method Post `
         "devtools": 4.0,
         "print": 3.0
       },
+      "context_points": {},
       "raw_counts": {
         "devtools": 1,
         "print": 1
@@ -187,7 +197,7 @@ Invoke-RestMethod -Method Post `
 }
 ```
 
-- `rank`, `deterministic_score` (Re(w) 0–100), `raw_score`, `breakdown` (điểm từng nhóm), `raw_counts`, `capped_counts` và `score_risk_level` do code tính: danh sách luôn xếp theo Re(w) giảm dần.
+- `rank`, `deterministic_score` (Re(w) 0–100), `raw_score`, `breakdown` (điểm từng nhóm), `context_points` (điểm ngữ cảnh), `raw_counts`, `capped_counts` và `score_risk_level` do code tính: danh sách luôn xếp theo Re(w) giảm dần.
 - `risk_level`, `confidence`, `detected_combinations`, `reasoning` là nhận định của Gemini. `confidence` là AI tự đánh giá, chưa hiệu chuẩn. Nếu Gemini bỏ sót một người, người đó vẫn giữ hạng, `risk_level` và `confidence` là `null`.
 - `ai_above_score` là `true` khi mức rủi ro AI đưa ra cao hơn `score_risk_level`: ca điểm thấp nhưng AI thấy bất thường, người điều tra nên xem kỹ.
 - Không có ai đọc sách trong phạm vi: trả về `ranked_suspects: []`. Có người đọc nhưng tất cả 0 điểm: trả danh sách đó, không gọi Gemini.

@@ -18,7 +18,7 @@ export type SuspectRankItem = {
   user_status: string;
   /** Re(w) trên thang 0-100. */
   deterministic_score: number;
-  /** Re(w) chưa quy đổi: tổng các khoản trong breakdown. */
+  /** Re(w) chưa quy đổi: tổng breakdown và context_points. */
   raw_score: number;
   max_session_score: number;
   suspicious_session_count: number;
@@ -30,6 +30,8 @@ export type SuspectRankItem = {
   /** AI đánh giá rủi ro cao hơn mức theo điểm. */
   ai_above_score: boolean;
   breakdown: Record<string, number>;
+  /** Điểm ngữ cảnh cộng vào Re(w), ví dụ { "multi-ip": 3 }. */
+  context_points: Record<string, number>;
   raw_counts: Record<string, number>;
   capped_counts: Record<string, number>;
   detected_combinations: string[];

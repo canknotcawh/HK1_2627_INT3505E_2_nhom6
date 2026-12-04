@@ -29,6 +29,7 @@ const groupLabels: Record<string, string> = {
   "devtools-shortcut": "Phím DevTools",
   "watermark-tamper": "Gỡ watermark",
   blur: "Rời cửa sổ",
+  "multi-ip": "Từ ≥3 IP",
 };
 
 function formatDateTime(value: string) {
@@ -292,7 +293,7 @@ export default function AiLeakPredictorPanel({
                         </td>
                         <td className="px-3 py-3 text-xs">
                           <div className="flex flex-wrap gap-1">
-                            {Object.entries(suspect.breakdown).map(([group, val]) => (
+                            {Object.entries({ ...suspect.breakdown, ...suspect.context_points }).map(([group, val]) => (
                               <span
                                 key={group}
                                 className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-700"
