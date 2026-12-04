@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Button } from "../../components/ui/button";
 import apiClient from "../../lib/api-client";
 import { actionErrorMessage } from "../../lib/http-errors";
+import { SuspectRanking } from "./SuspectRanking";
 import type { CanaryCodeToken } from "./types";
 
 /**
@@ -14,6 +15,7 @@ import type { CanaryCodeToken } from "./types";
 export function CanaryCodeLookup() {
   const [code, setCode] = useState("");
   const [tokens, setTokens] = useState<CanaryCodeToken[]>();
+  const [ranked, setRanked] = useState<CanaryCodeToken | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -25,6 +27,7 @@ export function CanaryCodeLookup() {
     }
     setBusy(true);
     setError("");
+    setRanked(null);
     try {
       const { data } = await apiClient.get<{ tokens: CanaryCodeToken[] }>("/admin/canary-tokens/lookup", {
         params: { value: code.trim() },
@@ -63,10 +66,19 @@ export function CanaryCodeLookup() {
               <div className="mt-1 flex gap-3">
                 <Link className="text-primary underline" to={`/admin/canary?tokenId=${token.id}`}>Hồ sơ hành vi</Link>
                 <Link className="text-primary underline" to={`/admin/logs?tokenId=${token.id}`}>Phiên preview</Link>
+                <button type="button" className="text-primary underline" aria-pressed={ranked?.id === token.id}
+                  onClick={() => setRanked(token)}>
+                  Xếp hạng nghi vấn
+                </button>
               </div>
             </li>
           ))}
         </ul>
+      )}
+      {ranked && tokens?.some(token => token.id === ranked.id) && (
+        <div className="mt-3">
+          <SuspectRanking bookId={ranked.book.id} bookTitle={ranked.book.title} directMatchTokenId={ranked.id} sessionFound />
+        </div>
       )}
     </section>
   );

@@ -1,15 +1,13 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Sparkles } from "lucide-react";
 import apiClient from "../lib/api-client";
 import { actionErrorMessage } from "../lib/http-errors";
-import AiLeakPredictorPanel from "../components/canary/AiLeakPredictorPanel";
 import { GroupsTab } from "./canary/GroupsTab";
 import { LookupTab } from "./canary/LookupTab";
 import { useTokenActivity } from "./canary/useTokenActivity";
 import type { TokenSummary } from "./canary/shared";
 
-type Tab = "groups" | "lookup" | "ai";
+type Tab = "groups" | "lookup";
 
 const tabClass = (active: boolean) =>
   `rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-[#e60023] text-white" : "border border-gray-200 text-gray-700"}`;
@@ -22,7 +20,7 @@ export default function CanaryManager() {
   const linkedQuery = searchParams.get("q") ?? "";
 
   const [tab, setTab] = useState<Tab>(linkedTokenId ? "lookup" : "groups");
-  // Liên kết `?q=` mở từ bảng điều tra (kể cả khi đang ở tab AI): chuyển sang danh sách đã lọc sẵn
+  // Liên kết `?q=` mở từ bảng xếp hạng nghi vấn (kể cả khi đang ở tab tra cứu): chuyển sang danh sách đã lọc sẵn
   const [seenQuery, setSeenQuery] = useState(linkedQuery);
   if (linkedQuery !== seenQuery) {
     setSeenQuery(linkedQuery);
@@ -74,19 +72,14 @@ export default function CanaryManager() {
         <button type="button" role="tab" aria-selected={tab === "lookup"} onClick={() => setTab("lookup")} className={tabClass(tab === "lookup")}>
           Tra cứu token
         </button>
-        <button type="button" role="tab" aria-selected={tab === "ai"} onClick={() => setTab("ai")} className={`inline-flex items-center gap-1.5 ${tabClass(tab === "ai")}`}>
-          <Sparkles className="size-4" /> Dự đoán AI (Tạm)
-        </button>
       </div>
 
       {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
-      {tab === "ai"
-        ? <AiLeakPredictorPanel bookId={bookId} />
-        : tab === "groups"
-          ? <GroupsTab key={linkedQuery} bookId={bookId} initialQuery={linkedQuery} activity={activity} busyId={busyId} onRevoke={revoke} />
-          : <LookupTab linkedTokenId={linkedTokenId} activity={activity} busyId={busyId} onRevoke={revoke} />}
+      {tab === "groups"
+        ? <GroupsTab key={linkedQuery} bookId={bookId} initialQuery={linkedQuery} activity={activity} busyId={busyId} onRevoke={revoke} />
+        : <LookupTab linkedTokenId={linkedTokenId} activity={activity} busyId={busyId} onRevoke={revoke} />}
     </section>
   );
 }
