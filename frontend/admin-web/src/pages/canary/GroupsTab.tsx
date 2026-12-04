@@ -9,8 +9,10 @@ import type { GroupSummary, TokenSummary } from "./shared";
 import type { TokenActivity } from "./useTokenActivity";
 
 /** Tab "Người đọc × PDF": mỗi dòng gom mọi token của một người đọc cho một cuốn sách. */
-export function GroupsTab({ bookId, activity, busyId, onRevoke }: {
+export function GroupsTab({ bookId, initialQuery = "", activity, busyId, onRevoke }: {
   bookId: string;
+  /** Từ khóa lọc sẵn khi mở từ liên kết `?q=` (ví dụ email từ bảng điều tra leak) */
+  initialQuery?: string;
   activity: TokenActivity;
   busyId: string | null;
   onRevoke: (token: TokenSummary) => Promise<boolean>;
@@ -19,7 +21,7 @@ export function GroupsTab({ bookId, activity, busyId, onRevoke }: {
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

@@ -1,6 +1,6 @@
 # Hướng Dẫn Chạy Dự Án LMS
 
-Tài liệu hướng dẫn cài đặt và khởi chạy dự án, bao gồm 2 phần: **Backend** (Spring Boot) và **Frontend** (React / npm).
+Tài liệu hướng dẫn cài đặt và khởi chạy dự án, bao gồm 3 phần: **Backend** (Spring Boot), **Frontend** (React / npm) và **AI Leak Predictor** (FastAPI / Python).
 
 ---
 
@@ -352,3 +352,42 @@ bộ ảnh này.
 | PNG `202957` | 5 | Xác minh trang 5 bằng SIFT |
 | PNG `203001`, `203007` | 6 | Phần văn bản nhìn thấy quá nhỏ để xác minh |
 | PNG `203012` | 5 và 6 | Chỉ phần thuộc trang 5 đủ bằng chứng hình học, xác minh trang 5 bằng SIFT |
+
+---
+
+## 6. Chạy AI Leak Predictor (`ai-leak-predictor`, cổng `6767`)
+
+Chi tiết đầy đủ xem tại [backend/src/ai-leak-predictor/README.md](backend/src/ai-leak-predictor/README.md).
+
+**Lần đầu cài đặt (chỉ làm 1 lần):**
+
+```powershell
+cd backend/src/ai-leak-predictor
+pip install -r requirements.txt
+copy .env.example .env   # mở .env và điền GEMINI_API_KEY (Linux/macOS dùng cp)
+```
+
+`.env.example` đã có sẵn `INTERNAL_API_KEY=dev-only-ai-leak-internal-key`, trùng khóa mặc định của
+backend ở profile `dev`, nên chạy dev không cần cấu hình thêm. Ngoài dev: đặt cùng một giá trị ngẫu
+nhiên cho `INTERNAL_API_KEY` (AI service) và `AI_LEAK_INTERNAL_API_KEY` (backend).
+
+**Các lần sau (đã cài xong — đảm bảo PostgreSQL ở mục 1 đang chạy):**
+
+Service đọc thẳng các bảng `book_preview_session`, `book_preview_event` (Flyway V18–V21) của LMS. DB còn ở phiên bản
+cũ thì chạy backend LMS một lần trước để Flyway nâng schema (tới V25), nếu không phân tích sẽ trả `503`.
+
+```powershell
+cd backend/src/ai-leak-predictor
+python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
+```
+
+- Service chỉ nghe `127.0.0.1` và không bật CORS: `admin-web` gọi qua backend tại
+  `POST /api/v1/admin/leak-predictions/analyze` (cần token ADMIN, giới hạn 5 lần/phút/admin);
+  backend chuyển tiếp sang `6767` kèm header `X-Internal-Api-Key`. Backend và AI service phải chạy
+  trên cùng máy (hoặc đặt `AI_LEAK_BASE_URL`).
+- Dùng trên giao diện: `admin-web` → **Truy vết rò rỉ** → ô **Xếp hạng nghi vấn** dưới mỗi kết quả truy vết (hoặc
+  ở token tìm được bằng mã CNR). Mỗi lần chạy được LMS lưu lại; mục **Lịch sử xếp hạng nghi vấn** cùng trang mở lại
+  kết quả cũ mà không cần AI service. Công thức và cách đọc bảng: `LEAK_GUIDE.md` mục 5.
+- Swagger UI: `http://localhost:6767/docs`
+- Health check: `GET http://localhost:6767/health`
+- Chạy test: `python -m pytest -v`

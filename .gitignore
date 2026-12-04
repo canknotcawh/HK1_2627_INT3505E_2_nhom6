@@ -58,3 +58,5 @@ backend/src/lms/data/
 
 # Local tooling venv for generating docs (scripts in .tools are tracked)
 .tools/docxvenv/
+
+__pycache__/

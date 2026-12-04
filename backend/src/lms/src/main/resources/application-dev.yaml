@@ -2,3 +2,6 @@ app:
   jwt:
     # Development only. Production must set JWT_SECRET and activate a non-dev profile.
     secret: ${JWT_SECRET:dev-only-change-me-32-bytes-minimum-secret}
+  ai-leak:
+    # Development only; trùng INTERNAL_API_KEY trong ai-leak-predictor/.env.example.
+    internal-api-key: ${AI_LEAK_INTERNAL_API_KEY:dev-only-ai-leak-internal-key}

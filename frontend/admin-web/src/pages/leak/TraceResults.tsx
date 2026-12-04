@@ -4,6 +4,7 @@ import { Button, buttonVariants } from "../../components/ui/button";
 import apiClient from "../../lib/api-client";
 import { LeakPageComparison, PageComparison } from "./Comparisons";
 import { ReaderName } from "./ReaderName";
+import { SuspectRanking } from "./SuspectRanking";
 import { dateTime, leakStatus, logPath, negativeColor, positiveColor } from "./types";
 import type { Analysis, LeakResult, PreviewLog } from "./types";
 
@@ -75,6 +76,7 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
   const confirmed = !negative && (result.status === "above_test_thresholds" || result.status === "qr_match");
   const cosineColor = negative ? negativeColor : confirmed && cosine != null && cosine > 0 ? positiveColor : "";
   const status = negative ? "Không đủ để kết luận" : leakStatus[result.status] ?? result.status;
+  const verifiedLog = confirmed && log?.fingerprint === top ? log : null;
 
   useEffect(() => {
     if (!confirmed || !top) return;
@@ -88,7 +90,7 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
   return (
     <section aria-labelledby="trace-result-heading" className={resultSection}>
       <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
-      <TraceDetails log={confirmed && log?.fingerprint === top ? log : null} recoveredCode={negative ? undefined : top}
+      <TraceDetails log={verifiedLog} recoveredCode={negative ? undefined : top}
         hideCode={negative} codeLabel={top && !confirmed ? "Top-1 tham khảo" : undefined}
         confidence={status} confidenceColor={result.status === "qr_match" && confirmed ? positiveColor : cosineColor}
         pageNumber={result.pageNumber} bookTitle={result.bookTitle} />
@@ -99,6 +101,8 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
         <div><dt className="text-muted-foreground">Thời gian</dt><dd>{(result.elapsedMs / 1000).toFixed(2)} giây</dd></div>
       </dl>
       <LeakPageComparison result={result} uploadedImage={uploadedImage} />
+      {result.bookId && <SuspectRanking bookId={result.bookId} bookTitle={result.bookTitle ?? verifiedLog?.bookTitle}
+        directMatchTokenId={verifiedLog?.canaryTokenId} sessionFound={verifiedLog !== null} />}
     </section>
   );
 }
@@ -130,6 +134,12 @@ export function AnalysisResult({ analysis, uploadedImage, onLegacyLookup, lookin
         )}
       </div>
       <PageComparison analysis={analysis} uploadedImage={uploadedImage} />
+      {analysis.session && (
+        <div className="px-4 py-5 sm:px-5">
+          <SuspectRanking bookId={analysis.session.bookId} bookTitle={analysis.session.bookTitle}
+            directMatchTokenId={analysis.session.canaryTokenId} sessionFound />
+        </div>
+      )}
     </section>
   );
 }
@@ -140,6 +150,7 @@ export function LegacyTraceResult({ log }: { log: PreviewLog }) {
     <section aria-labelledby="trace-result-heading" className={resultSection}>
       <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
       <TraceDetails log={log} />
+      <SuspectRanking bookId={log.bookId} bookTitle={log.bookTitle} directMatchTokenId={log.canaryTokenId} sessionFound />
     </section>
   );
 }
