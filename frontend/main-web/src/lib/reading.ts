@@ -23,11 +23,13 @@ type ReadingPurpose = "READ" | "PREVIEW";
 /** Hành vi của người đọc trên bản PDF, ghi nhận cho trang admin canary. */
 export type ReadingEventType = "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS";
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || `${window.location.protocol}//localhost:8080`).replace(/\/$/, "");
-
-/** URL tuyệt đối tới endpoint stream canary (link backend trả về là đường dẫn tương đối). */
+/**
+ * URL tuyệt đối tới endpoint stream canary (link backend trả về là đường dẫn tương đối).
+ * Dùng chung origin đã phân giải của apiClient: mở web từ điện thoại trong LAN thì API ở
+ * http://<ip-máy-chạy-backend>:8080, không phải localhost của chính điện thoại.
+ */
 export function readerFileUrl(url: string) {
-  return url.startsWith("http") ? url : `${apiBaseUrl}${url}`;
+  return url.startsWith("http") ? url : `${apiClient.defaults.baseURL ?? ""}${url}`;
 }
 
 /**
@@ -102,6 +104,15 @@ export async function getReadingAccess(bookId: string): Promise<ReadingAccess> {
 
 export async function requestReadingLink(bookId: string, purpose: ReadingPurpose): Promise<CanaryLink> {
   const response = await apiClient.post<CanaryLink>(`/api/v1/users/me/books/${bookId}/access`, { purpose });
+  return response.data;
+}
+
+/** Link canary cộng mã phiên và ma trận QR ("1" là ô tối) để vẽ lên lớp phủ bản đọc thử Google Books. */
+export type ExternalPreviewLink = CanaryLink & { fingerprint: string; qrRows: string[] };
+
+/** Canary cho bản đọc thử Google Books: link chỉ dùng để gửi sự kiện, không có PDF để tải. */
+export async function requestExternalPreviewLink(bookId: string): Promise<ExternalPreviewLink> {
+  const response = await apiClient.post<ExternalPreviewLink>(`/api/v1/users/me/books/${bookId}/external-preview`);
   return response.data;
 }
 

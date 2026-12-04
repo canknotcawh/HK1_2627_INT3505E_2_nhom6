@@ -1,174 +1,120 @@
-# API QUALITY SCORECARD — LMS (Phase 7)
+# API QUALITY SCORECARD — LMS
 
-- **Ngày:** 2026-11-09
-- **Nguồn:** Phase 0–6 + lần chạy Phase 7 (`clean verify`, random order, test độc lập)
-- **Nguyên tắc:** điểm được cho theo **bằng chứng test/đo lường**, không suy ra từ coverage. Thang mỗi trục 0–10, có trọng số.
-
----
+- **Cập nhật:** 2026-12-01, commit `8590be9` (+ sửa F-07, chưa commit)
+- **Phạm vi:** 75 operation / 68 path / 18 controller trên backend thật + PostgreSQL.
+- **Bằng chứng:** [API_TEST_RUN_LOG_2026-12-01.md](API_TEST_RUN_LOG_2026-12-01.md),
+  [API_TRACEABILITY_MATRIX.md](API_TRACEABILITY_MATRIX.md).
+- **Nguyên tắc:** điểm chỉ dựa trên bằng chứng đã chạy; phần chưa kiểm không được mặc định "đạt".
 
 ## 1. Điểm tổng hợp
 
-| # | Trục | Trọng số | Điểm | Điểm có trọng số | Kết luận |
+| # | Trục | Trọng số | Điểm | Có trọng số | Kết luận |
 |---|---|---:|---:|---:|---|
-| 1 | API inventory coverage | 10 | 9 | 9,0 | Đạt |
-| 2 | API functional test coverage | 20 | 14 | 14,0 | Chưa đạt |
-| 3 | Response contract compliance | 15 | 6 | 6,0 | **Không đạt** |
-| 4 | Database consistency | 15 | 10 | 10,0 | Chưa đạt |
-| 5 | Authentication/authorization | 15 | 11 | 11,0 | Chưa đạt |
-| 6 | E2E workflow coverage | 10 | 8 | 8,0 | Đạt có giới hạn |
-| 7 | Performance | 10 | 4 | 4,0 | **Không đạt** |
-| 8 | Reliability | 5 | 2 | 2,0 | **Không đạt** |
-| | **Tổng** | **100** | | **64,0/100** | **NOT READY** |
+| 1 | Kiểm kê API | 10 | 10 | 10,0 | Đạt |
+| 2 | Độ phủ kiểm thử chức năng | 20 | 17 | 17,0 | Đạt có điều kiện |
+| 3 | Tuân thủ hợp đồng response | 15 | 14 | 14,0 | Đạt có điều kiện |
+| 4 | Nhất quán dữ liệu | 15 | 13 | 13,0 | Đạt có điều kiện |
+| 5 | Xác thực / phân quyền | 15 | 13 | 13,0 | Đạt có điều kiện |
+| 6 | E2E | 10 | 9 | 9,0 | Đạt có điều kiện |
+| 7 | Hiệu năng | 10 | 4 | 4,0 | **Không đạt** (thiếu đo tải) |
+| 8 | Độ tin cậy | 5 | 4 | 4,0 | Đạt có điều kiện |
+| | **Tổng** | **100** | | **84,0/100** | **READY WITH RISKS** (≥ 80) |
 
-Ngưỡng đề xuất: `READY WITH RISKS` cần ≥ 80/100, không còn blocker/critical, và đạt mọi tiêu chí bắt buộc trong [`RELEASE_READINESS.md`](RELEASE_READINESS.md).
+> 0 assertion fail trong 183 dòng. Điểm bị trừ nằm ở quy ước 422/`Location` còn lệch, trục hiệu
+> năng chưa đo tải, và phần fault injection DB chưa làm (F-01, F-02, F-07 đã sửa).
+> Các mốc 64/100 (09/11, 39 API, 338 test) và 42/100 (18/11, DB 10.000 sách) thuộc revision và
+> môi trường khác — không dùng làm phép đo hồi quy.
 
-> Trọng số do QA Lead đặt cho bối cảnh đồ án/LMS, không phải chuẩn đã được khách hàng phê duyệt. Nếu thay đổi trọng số, kết luận NOT READY không đổi vì còn blocker DF-07 và critical CV-03.
+## 2. Căn cứ từng trục
 
----
+### 2.1 Kiểm kê API — 10/10
 
-## 2. Ma trận 39 endpoint
+- 18 controller, **75 mapping source = 75 operation OpenAPI = 75 operation có request thật**;
+  68 path; 0 operation lệch một chiều.
+- Mọi operation được gọi qua HTTP trên Tomcat, qua `SecurityFilterChain` thật (không MockMvc).
+- Ghi chú inventory: `UserController` viết đủ package cho `PatchMapping` nên script grep ngắn
+  đếm thiếu 1 (74).
 
-Ký hiệu mức phủ:
+### 2.2 Độ phủ kiểm thử chức năng — 17/20
 
-- **●** — có test HTTP qua filter chain thật + assertion nội dung/dữ liệu hoặc nhánh lỗi ở happy path.
-- **◐** — chỉ assert status/404/authz; **thiếu** assertion body happy path.
-- **Mock** — có test nhưng biên giới ngoài (Google) bị mock.
+182 assertion đạt / 0 fail trên đủ 75 operation: happy path + nhánh lỗi cho từng nhóm (auth, OTP,
+reset mật khẩu, mượn/trả/gia hạn, mất–thu hồi, đánh giá, PDF/canary, sự kiện bảo mật, quản trị
+sách/thể loại/file/người dùng, thống kê). Maven suite 279 test đạt; `RegistrationAtomicityTest`
+chạy riêng với `LMS_IT=true` trên PostgreSQL thật cũng đạt và đã được kiểm chứng ngược (bỏ
+`@Transactional` thì test fail).
 
-| Mã | Method & path | Module | Bằng chứng test | Mức phủ | Ghi chú |
-|---|---|---|---|---|---|
-| A1 | POST `/api/v1/public/auth/google` | M1 | `GoogleLoginTest` 11, `AuthApiTest` 3, `AccessControlTest` | Mock | Chưa có Google token thật |
-| A2 | POST `/api/v1/public/auth/refresh` | M1 | `AuthApiTest` 6, `ReaderOnboardingWorkflowTest`, `AccountRecoveryWorkflowTest`, `JwtSecurityTest` | ● | Rotation + reuse detection |
-| A3 | POST `/api/v1/public/auth/logout` | M1 | `AuthApiTest` 3, `ReaderOnboardingWorkflowTest` | ● | 204; AC-02 còn mở |
-| A4 | POST `/api/v1/public/auth/password-reset/request` | M1 | `AuthApiTest` 4, `AccountRecoveryWorkflowTest` | ● | Cooldown |
-| A5 | POST `/api/v1/public/auth/password-reset/confirm` | M1 | `AuthApiTest` 4, `AccountRecoveryWorkflowTest` | ● | DF-03 |
-| A6 | POST `/api/v1/public/auth/register` | M1 | `AuthApiTest` 8, `MailpitEmailWorkflowTest`, `InputSecurityTest` | ● | DF-01 |
-| A7 | POST `/api/v1/public/auth/login` | M1 | `AuthApiTest` 13, `InputSecurityTest` | ● | AC-04 |
-| E1 | POST `/api/v1/public/auth/email-verification/confirm` | M1 | `ReaderOnboardingWorkflowTest` 2, `MailpitEmailWorkflowTest`, `TransactionBoundaryTest` | ● | OTP + token |
-| E2 | POST `/api/v1/public/auth/email-verification/resend` | M1 | `ReaderOnboardingWorkflowTest`, `MailpitEmailWorkflowTest` | ● | CV-09 |
-| U1 | GET `/api/v1/users/me` | M1 | `AccessControlTest`, `InputSecurityTest`, `FrontendContractTest`, e2e | ● | |
-| U2 | PATCH `/api/v1/users/me` | M1 | `ReaderOnboardingWorkflowTest` WF-01, `ApiDatabaseConsistencyTest`, `InputSecurityTest` | ● | Trim + DB |
-| U3 | POST `/api/v1/users/me/password` | M1 | `ReaderOnboardingWorkflowTest` WF-04, `ApiDatabaseConsistencyTest` | ● | DF-03 |
-| P1 | GET `/api/v1/public/books` | M2 | `InputSecurityTest` 11, `FrontendContractTest`, `BorrowReturnWorkflowTest`, `ApiDatabaseConsistencyTest` | ● | CV-18/PB-01 |
-| P2 | GET `/api/v1/public/books/categories` | M2 | `AccessControlTest` (chỉ 200) | ◐ | Không assert nội dung/order/RETIRED |
-| P3 | GET `/api/v1/public/books/{bookId}` | M2 | `FrontendContractTest` WF-21, `BorrowReturnWorkflowTest` WF-12 | ● | CV-06 |
-| B1 | GET `/api/v1/admin/books` | M2 | `AccessControlTest` (200/401/403) | ◐ | Không assert page/filter |
-| B2 | POST `/api/v1/admin/books` | M2 | `ControllersWebTest`, `AccessControlTest`, `ApiDatabaseConsistencyTest`, `FrontendContractTest` | ● | CV-02, CV-05 |
-| B3 | PUT `/api/v1/admin/books/{bookId}` | M2 | `ControllersWebTest`, `ApiDatabaseConsistencyTest`, `FrontendContractTest` WF-22 | ● | CV-02, CV-07 |
-| B4 | PATCH `/api/v1/admin/books/{bookId}/copies` | M2 | `ControllersWebTest`, `ApiDatabaseConsistencyTest`, `ConcurrentUpdateTest` | ● | CV-04, DF-02, DF-06 |
-| B5 | POST `/api/v1/admin/books/{bookId}/retire` | M2 | `ControllersWebTest`, `BorrowReturnWorkflowTest` WF-11 | ● | |
-| B6 | POST `/api/v1/admin/books/{bookId}/activate` | M2 | `ControllersWebTest`, `BorrowReturnWorkflowTest` WF-11 | ● | |
-| L1 | GET `/api/v1/admin/loans` | M3 | `AccessControlTest`, `ControllersWebTest` | ◐ | Không assert nội dung page |
-| L2 | GET `/api/v1/admin/loans/{loanId}` | M3 | `ApiDatabaseConsistencyTest` (404), `AccessControlTest`, `ControllersWebTest` | ◐ | Thiếu body happy path |
-| L3 | GET `/api/v1/admin/users/{userId}/loans` | M3 | `BorrowReturnWorkflowTest` WF-10, `IdorTest` | ● | DF-04 |
-| L4 | POST `/api/v1/admin/loans/{loanId}/return` | M3 | `ApiDatabaseConsistencyTest`, `BorrowReturnWorkflowTest` | ● | Kho tăng đúng |
-| L5 | POST `/api/v1/admin/loans/{loanId}/reject-return` | M3 | `BorrowReturnWorkflowTest` WF-08 | ● | `due_at` giữ nguyên |
-| L6 | POST `/api/v1/admin/loans/{loanId}/lost` | M3 | `BorrowReturnWorkflowTest` WF-09 | ● | |
-| L7 | POST `/api/v1/admin/loans/{loanId}/recover` | M3 | `BorrowReturnWorkflowTest` WF-09 | ● | |
-| L8 | POST `/api/v1/admin/loans/mark-overdue` | M3 | `TransactionBoundaryTest` 2, `ControllersWebTest` | ● | `updated` khớp DB |
-| U4 | GET `/api/v1/users/me/loans` | M3 | `FrontendContractTest` WF-26, `InputSecurityTest`, `AccessControlTest` | ● | Clamp 100 |
-| U5 | POST `/api/v1/users/me/loans` | M3 | `BorrowReturnWorkflowTest` WF-07/10, `ConcurrentUpdateTest` | ● | Không oversell |
-| U6 | POST `/api/v1/users/me/loans/{loanId}/return` | M3 | `BorrowReturnWorkflowTest` WF-07/08 | ● | 2 bước |
-| U7 | POST `/api/v1/users/me/loans/{loanId}/renew` | M3 | `BorrowReturnWorkflowTest` WF-08, `ControllersWebTest` | ● | |
-| C1 | GET `/api/v1/admin/users` | M4 | `FrontendContractTest` WF-20, `AccountRecoveryWorkflowTest` | ● | 7 key `ManagedUser` |
-| C2 | GET `/api/v1/admin/users/{userId}` | M4 | `ApiDatabaseConsistencyTest` 404, `IdorTest` 403, `ControllersWebTest` 200 | ◐ | Thiếu body happy path |
-| C3 | POST `/api/v1/admin/users/{userId}/suspend` | M4 | `AccountRecoveryWorkflowTest` WF-15 | ● | 422 tự suspend |
-| C4 | POST `/api/v1/admin/users/{userId}/reactivate` | M4 | WF-15 | ● | |
-| C5 | POST `/api/v1/admin/users/{userId}/promote` | M4 | WF-16 | ● | |
-| C6 | POST `/api/v1/admin/users/{userId}/demote` | M4 | WF-16 | ● | 422 tự demote |
+Trừ 3 điểm: Google login chỉ kiểm `idToken` rác; chưa kiểm hết hạn theo thời gian (READ 30m /
+PREVIEW 15m / access 15m) và rate limit stream; chưa kiểm upload biên (> 50 MB, PDF hỏng) và
+tranh chấp đồng thời.
 
-**Tổng hợp ma trận:** ● 33, ◐ 5, Mock 1 → **39/39 endpoint có test HTTP**, **5 endpoint thiếu body happy path**, **1 endpoint phụ thuộc mock Google**.
+### 2.3 Tuân thủ hợp đồng response — 14/15
 
----
+Đã xác minh: envelope `ApiError` thống nhất cho lỗi nghiệp vụ và — sau khi sửa F-07 — cho cả lỗi
+kiểu/thiếu tham số query (`fieldErrors` = `invalid value` / `is required`); sau F-02, token một
+lần không hợp lệ ở **cả** reset mật khẩu và xác thực email trả cùng `400 EMAIL_VERIFICATION_INVALID`
+(trước đây reset trả 401); 28 mã lỗi thuộc 400/401/403/404/409/410/415/422/429/503; `Page` Spring
+trả trực tiếp 11 key; 204 cho `DELETE`, 202 cho `POST /security-events`, 201 cho tạo mới; header
+bảo mật mặc định; header stream PDF đầy đủ.
 
-## 3. Chi tiết từng trục
+Trừ 1 điểm: 422 dùng cho cả vi phạm domain và tự bảo vệ admin (khác quy ước 403/409); chưa kiểm
+`Location` cho 201 và chưa đối chiếu tự động từng field với `docs/api/openapi.yaml`.
 
-### 3.1 API inventory coverage — 9/10
+*(F-07 trước đây trừ 3 điểm ở trục này: lỗi chuyển đổi tham số query trả body mặc định của Spring.
+Đã sửa + có test hồi quy + 4 assertion trên server thật, nên hoàn lại 3 điểm.)*
 
-- 39 endpoint / 6 controller khớp `API_INVENTORY.md`; không có endpoint mồ côi.
-- 39/39 được gọi trong test HTTP thật (không còn endpoint chỉ tồn tại trên giấy).
-- Trừ 1 điểm vì 5 endpoint chỉ được assert status/404/authz và Phase 0 từng ghi 5 endpoint chưa test — khoảng trống đã thu hẹp nhưng chưa đóng hoàn toàn về chiều sâu.
+### 2.4 Nhất quán dữ liệu — 13/15
 
-### 3.2 Functional test coverage — 14/20
+Đã xác minh sau luồng thật: `available + đang mượn = total` trên cả 3 sách (`4=3+1`, `1=1+0`,
+`2=2+0`); 1 khoản mượn mở ↔ đúng 1 bản giảm; `rating_avg`/`rating_count` về 0 sau khi xoá đánh
+giá; file archive không còn trong danh sách active; gộp thể loại dồn liên kết, xoá thể loại rỗng
+thành công; Flyway + `ddl-auto: validate` chấp nhận schema tạo từ trống; `accesses`/`events` của
+canary phản ánh đúng lượt đọc.
 
-- 338 test, 37 class, 0 fail; 27 workflow E2E; 42 case DB; 31 test input; 59 test bảo mật.
-- Phủ đủ các luồng chính: đăng ký/xác minh, đăng nhập/refresh/logout, reset mật khẩu, mượn/trả/mất, quản trị sách, quản trị user.
-- Trừ 6 điểm:
-  - 5 endpoint thiếu assertion body happy path.
-  - Business rule Q1–Q12 (giới hạn sách đang mượn, có cho retire sách đang mượn, quy tắc renew…) **chưa được chủ sản phẩm chốt** nên không thể coi là "đúng".
-  - Không có báo cáo Phase 2 độc lập dù test tồn tại.
-  - Chưa có UI/browser test; hợp đồng frontend chỉ kiểm bằng key set.
+Trừ 2 điểm: chưa test đồng thời (oversell/lost update); chưa có snapshot trước/sau để chứng minh
+bảo toàn dữ liệu ngoài phạm vi thao tác.
 
-### 3.3 Response contract compliance — 6/15
+### 2.5 Xác thực / phân quyền — 13/15
 
-Đã chốt bằng test: key set login, `LoanDto` 11 field, `ManagedUser` 7 field, `BookResponse`, `Page` 4 field, `ApiError` cho nghiệp vụ.
+Đã xác minh trên server thật: 401 khi thiếu/sai token; 403 khi USER gọi `/api/v1/admin/**`; 403
+`ACCOUNT_DISABLED` cho access token của tài khoản vừa bị khoá; refresh xoay vòng, dùng lại token
+cũ → 401; logout → refresh 401; OTP dùng lại → 400; reset token dùng lại → 401; không lộ khoản
+mượn của người khác (404); sửa/xoá đánh giá người khác → 403; canary token thu hồi → 410; rate
+limit 429; CORS chặn origin lạ.
 
-Chưa đạt:
+Trừ 2 điểm: chưa kiểm rate limit cho `login`/`register`; chưa kiểm access token còn hiệu lực
+trong 15 phút sau đổi mật khẩu (chỉ xác nhận refresh session bị thu hồi); Swagger/OpenAPI public
+(F-06).
 
-| Mức | Vi phạm | Bằng chứng |
-|---|---|---|
-| CRITICAL | 400 sai kiểu/đường dẫn, 415, 500 không có `code` | CV-03; `InputSecurityTest` thấy body 415 rỗng |
-| HIGH | `previewUrl`/`readerUrl` nhận rồi bỏ | WF-21/22: response không có 2 field, DB không đổi |
-| HIGH | PATCH copies `{}` → 0/0 | CV-04; DTO dùng `int` primitive |
-| HIGH | `ggId` validate nhưng không ghi | CV-05; grep `updateGgId` không có usage |
-| MEDIUM | 403 ba nghĩa, `PageImpl` trực tiếp, sort mặc định ASC, message trộn ngôn ngữ… | CV-01/10/13/17 |
+### 2.6 E2E — 9/10
 
-Vì còn 1 CRITICAL và 2 HIGH mất dữ liệu, trục này không thể đạt.
+Luồng đầy đủ đăng ký → xác thực → mượn → trả hai bước → đánh giá → cấp link đọc → stream → thu
+hồi → quản trị, cùng nhánh mất/thu hồi sách và khoá/mở khoá tài khoản, đều kiểm payload và DB.
+Trừ 1 điểm: chưa chạy UI/browser thật.
 
-### 3.4 Database consistency — 10/15
+### 2.7 Hiệu năng — 4/10
 
-- 42/42 case Phase 3 PASS; số bản sách, trạng thái loan, `returned_at`, `due_at`, `borrow_count` được đối chiếu DB.
-- Borrow/return/lost/recover nguyên tử dưới test; 5 request đồng thời không oversell.
-- Trừ 5 điểm do:
-  - **DF-07:** Flyway không migrate được (blocker).
-  - **DF-01:** register commit user trước khi gửi mail.
-  - **DF-02:** lost update tồn kho (không `@Version`).
-  - **DF-05/DF-06:** PUT bỏ `totalCopies`; cho `totalCopies` nhỏ hơn số đang mượn.
+Chỉ smoke 10 request tuần tự/endpoint trên DB 3 sách (p50 2,6–8,3 ms). Không tải đồng thời,
+connection pool, query plan hay SLA ⇒ không thể kết luận đạt. Các vấn đề PB-01…PB-04 của lần đo
+cũ chưa được tái kiểm trên revision này.
 
-### 3.5 Authentication/authorization — 11/15
+### 2.8 Độ tin cậy — 4/5
 
-- 27 endpoint protected trả 401 khi thiếu token; 20 endpoint admin trả 403 với USER.
-- 10 test IDOR không lộ dữ liệu; admin 403 trước khi xử lý nghiệp vụ.
-- Không phát hiện bypass.
-- Trừ 4 điểm:
-  - AC-01/AC-02: access token còn hiệu lực 15 phút sau đổi mật khẩu/logout.
-  - AC-03: Swagger/OpenAPI public.
-  - AC-04: không rate limit login (1.238 lần/12 s).
-  - AC-08: 422 thay vì 403/409 cho tự bảo vệ admin.
+Điểm cộng: lỗi SMTP xử lý có kiểm soát (503 `EMAIL_VERIFICATION_DELIVERY_FAILED`, không treo) và
+**đăng ký đã nguyên tử** — SMTP lỗi thì user + challenge rollback, đăng ký lại cùng email trả 200
+(F-01, có test tích hợp + thí nghiệm tắt SMTP); rate limit bảo vệ endpoint cấp link; token thu hồi
+có hiệu lực ngay.
 
-### 3.6 E2E workflow coverage — 8/10
+Trừ 1 điểm: chưa fault injection DB, chưa kiểm timeout/Actuator health.
 
-- 27/27 workflow PASS, có bằng chứng DB; email thật qua Mailpit.
-- Trừ 2 điểm: chưa chạy browser thật, Google token thật, Tomcat/HTTP thật; chưa test mobile/accessibility.
-
-### 3.7 Performance — 4/10
-
-- Tích cực: 110.235 request, 0 lỗi 5xx; detail 1.651 RPS; login 102 RPS/P50 95 ms.
-- Không đạt:
-  - Search 6,9 RPS, P99 **5,47 s**, Seq Scan 10.000 dòng (PB-01).
-  - N+1 `2 + 2×size` statement/request (PB-02).
-  - Trang sâu 400: 47,1 RPS, sort tràn disk 3.272 kB (PB-03).
-  - Pool 10 connection, `pg_stat_activity.active` chạm trần (PB-04).
-  - Không có SLA để tuyên bố "đạt".
-
-### 3.8 Reliability — 2/5
-
-- DB down: 30 s timeout mỗi request rồi 500, không circuit breaker.
-- Không `statement_timeout`/`lock_timeout`; đo lock wait 5,12 s.
-- SMTP lỗi: 503 nhưng user vẫn commit (DF-01); không timeout SMTP.
-- Không Actuator health để giám sát.
-
----
-
-## 4. Điều kiện cải thiện điểm
+## 3. Việc cần làm để tăng điểm
 
 | Hành động | Trục tăng | Ước tính |
 |---|---|---|
-| Sửa DF-07 + test khởi động prod | DB + inventory | +3 |
-| Sửa CV-03 + CV-02/04/05/07 | Contract | +5 |
-| Sửa DF-01/02/05/06 + regression test | DB | +3 |
-| AC-03/AC-04 + quyết định AC-01/02 | Auth | +2 |
-| Assert body 5 endpoint + fix CV-14 | Functional | +3 |
-| Xử lý PB-01…PB-04 hoặc SLA chấp nhận | Performance | +3 |
-| Timeout DB/SMTP + map 503 | Reliability | +2 |
+| Ghi rõ `recover → RETURNED` (F-04); chuẩn hoá 422 và bổ sung `Location` cho 201 | Contract | +1 |
+| Thêm rate limit cho login/register; quyết định TTL access token sau đổi mật khẩu | Auth | +2 |
+| Test đồng thời mượn/trả + snapshot trước/sau cho catalog | DB | +1 |
+| Load test theo SLA + `EXPLAIN ANALYZE` cho tìm kiếm/trang sâu | Performance | +4 |
+| Fault injection DB/SMTP, timeout, Actuator health | Reliability | +1 |
+| Kiểm thử UI/browser và Google token thật | Functional, E2E | +2 |
 
-Mức tăng chỉ là ước lượng để lập kế hoạch; phải chạy lại và đo lại trước khi tuyên bố đạt.
+Ước tính chỉ để lập kế hoạch; phải chạy lại và đo lại trước khi tuyên bố đạt.

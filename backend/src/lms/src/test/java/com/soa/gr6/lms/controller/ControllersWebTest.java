@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,6 +14,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
@@ -33,7 +36,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.soa.gr6.lms.controller.publicapi.PublicBookController;
+import com.soa.gr6.lms.controller.publicapi.PublicBookPreviewController;
 import com.soa.gr6.lms.controller.admin.AdminBookController;
+import com.soa.gr6.lms.controller.admin.AdminBookPreviewController;
 import com.soa.gr6.lms.controller.admin.AdminLoanController;
 import com.soa.gr6.lms.controller.admin.AdminUserController;
 import com.soa.gr6.lms.controller.identity.AuthController;
@@ -44,6 +49,9 @@ import com.soa.gr6.lms.dto.AdminUserResponse;
 import com.soa.gr6.lms.dto.AuthResponse;
 import com.soa.gr6.lms.dto.AccessTokenResponse;
 import com.soa.gr6.lms.dto.BookResponse;
+import com.soa.gr6.lms.dto.BookPreviewLogResponse;
+import com.soa.gr6.lms.dto.BookPreviewAnalysisResponse;
+import com.soa.gr6.lms.dto.BookPreviewSessionResponse;
 import com.soa.gr6.lms.dto.LoanResponse;
 import com.soa.gr6.lms.dto.UserResponse;
 import com.soa.gr6.lms.exception.BookNotFoundException;
@@ -57,6 +65,7 @@ import com.soa.gr6.lms.exception.UserSuspendedException;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.AdminUserService;
 import com.soa.gr6.lms.service.BookService;
+import com.soa.gr6.lms.service.BookPreviewService;
 import com.soa.gr6.lms.service.LoanService;
 import com.soa.gr6.lms.service.identity.AuthService;
 import com.soa.gr6.lms.service.identity.UserService;
@@ -64,6 +73,7 @@ import com.soa.gr6.lms.service.identity.PasswordManagementService;
 
 class ControllersWebTest {
     private final BookService bookService = mock(BookService.class);
+    private final BookPreviewService previewService = mock(BookPreviewService.class);
     private final LoanService loanService = mock(LoanService.class);
     private final AdminUserService adminUserService = mock(AdminUserService.class);
     private final UserService userService = mock(UserService.class);
@@ -82,6 +92,9 @@ class ControllersWebTest {
                 new AuthenticatedUser(userId, "a@b.com", UserRole.USER), "n/a", List.of()));
         mvc = MockMvcBuilders.standaloneSetup(
                         new PublicBookController(bookService),
+                        new PublicBookPreviewController(previewService),
+                        new AdminBookPreviewController(previewService,
+                                mock(com.soa.gr6.lms.service.imple.DevV6PreviewService.class)),
                         new AdminBookController(bookService),
                         new AdminLoanController(loanService),
                         new AdminUserController(adminUserService),
@@ -132,6 +145,68 @@ class ControllersWebTest {
         mvc.perform(get("/api/v1/public/books/{id}", bookId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.availableCopies").value(3));
+    }
+
+    @Test
+    void previewSessionsRequireLoginAndBindSignedInReadersToTheirAccount() throws Exception {
+        var session = new BookPreviewSessionResponse("opaque-token", 2, Instant.now().plusSeconds(180),
+                new BookPreviewSessionResponse.DwtLayout(128, 34));
+        when(previewService.hasPdf(bookId)).thenReturn(true);
+        when(previewService.start(bookId, userId)).thenReturn(session);
+        when(previewService.page(bookId, 1, session.token())).thenReturn(new byte[]{1, 2, 3});
+        var base = "/api/v1/public/books/" + bookId + "/preview";
+
+        mvc.perform(get(base + "/source")).andExpect(status().isOk()).andExpect(jsonPath("$.hasPdf").value(true));
+        mvc.perform(post(base + "/sessions")).andExpect(status().isCreated())
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.pageCount").value(2))
+                .andExpect(jsonPath("$.dwtLayout.blockSize").value(128))
+                .andExpect(jsonPath("$.dwtLayout.footerHeight").value(34));
+        verify(previewService).start(bookId, userId);
+        SecurityContextHolder.clearContext();
+        // Đọc thử yêu cầu đăng nhập: khách không tạo được phiên và service không bao giờ được gọi.
+        mvc.perform(post(base + "/sessions")).andExpect(status().isUnauthorized());
+        verify(previewService, never()).start(bookId, null);
+        mvc.perform(get(base + "/pages/1").header("X-Preview-Token", session.token()))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    @Test
+    void adminTraceEndpointsAcceptCodesAndRawPngAndReturnTheSameLogShape() throws Exception {
+        var log = new BookPreviewLogResponse("a".repeat(12), bookId, "Preview book", UUID.randomUUID(),
+                "Nguyễn An", Instant.now(), Instant.now(), List.of(), null);
+        var imageMatch = new BookPreviewLogResponse(log.fingerprint(), log.bookId(), log.bookTitle(), log.userId(),
+                log.readerName(), log.createdAt(), log.expiresAt(), List.of(27), 80.0);
+        when(previewService.logs(0, null, null, null, null)).thenReturn(paged(log));
+        when(previewService.lookup(log.fingerprint())).thenReturn(log);
+        when(previewService.lookupImage(any())).thenReturn(imageMatch);
+        when(previewService.analyzeImage(any(), eq(null), eq(null))).thenReturn(new BookPreviewAnalysisResponse(
+                UUID.randomUUID(), BookPreviewAnalysisResponse.Status.QR_ONLY, List.of(log.fingerprint()),
+                List.of(), List.of(), List.of(), 1, BookPreviewAnalysisResponse.DwtStatus.CHECKED,
+                imageMatch, List.of(), null, null));
+        byte[] original = {1, 2, 3};
+        when(previewService.originalPage(log.fingerprint(), 27)).thenReturn(original);
+        var base = "/api/v1/admin/book-preview-logs";
+
+        mvc.perform(get(base)).andExpect(status().isOk()).andExpect(jsonPath("$.page.size").value(20))
+                .andExpect(jsonPath("$.content[0].fingerprint").value(log.fingerprint()))
+                .andExpect(jsonPath("$.content[0].readerName").value(log.readerName()));
+        mvc.perform(get(base + "/lookup").param("fingerprint", log.fingerprint()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bookId").value(bookId.toString()))
+                .andExpect(jsonPath("$.readerName").value(log.readerName()));
+        mvc.perform(post(base + "/lookup-image").contentType(MediaType.IMAGE_PNG).content(new byte[]{1, 2, 3}))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bookId").value(bookId.toString()))
+                .andExpect(jsonPath("$.readerName").value(log.readerName()))
+                .andExpect(jsonPath("$.pageNumbers[0]").value(27))
+                .andExpect(jsonPath("$.confidencePercent").value(80.0));
+        mvc.perform(post(base + "/analyze-image").contentType(MediaType.IMAGE_JPEG).content(new byte[]{1, 2, 3}))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.status").value("QR_ONLY"))
+                .andExpect(jsonPath("$.qrTokens[0]").value(log.fingerprint()))
+                .andExpect(jsonPath("$.dwtStatus").value("CHECKED"));
+        mvc.perform(get(base + "/original-page").param("fingerprint", log.fingerprint()).param("pageNumber", "27"))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(content().bytes(original));
     }
 
     @Test
@@ -463,6 +538,18 @@ class ControllersWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("If the account is eligible, password reset instructions will be sent."));
         verify(passwordManagementService).requestReset("a@b.com");
+    }
+
+    @Test
+    void invalidQueryParameterReturnsApiError() throws Exception {
+        mvc.perform(get("/api/v1/admin/loans").param("status", "BOGUS"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.status").value("invalid value"));
+        mvc.perform(get("/api/v1/admin/users").param("role", "BOGUS"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.role").value("invalid value"));
     }
 
     @Test

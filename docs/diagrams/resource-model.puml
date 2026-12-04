@@ -1,0 +1,213 @@
+@startuml
+title LMS — Resource model (sinh từ OpenAPI /v3/api-docs)
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+skinparam dpi 200
+skinparam defaultFontSize 13
+hide circle
+
+package "Xác thực" {
+    entity GoogleLoginRequest {
+        * idToken: String
+    }
+    entity PasswordLoginRequest {
+        * email: String
+        * password: String
+    }
+    entity RegisterRequest {
+        * email: String
+        * password: String
+        * fullName: String
+    }
+    entity RefreshRequest {
+        * refreshToken: String
+    }
+    entity LogoutRequest {
+        * refreshToken: String
+    }
+    entity PasswordResetRequest {
+        * email: String
+    }
+    entity PasswordResetConfirmRequest {
+        * token: String
+        * newPassword: String
+    }
+    entity EmailVerificationConfirmRequest {
+        email: String
+        code: String
+        token: String
+        validCombination: Boolean
+    }
+    entity EmailVerificationResendRequest {
+        * email: String
+    }
+    entity MessageResponse {
+        message: String
+    }
+    entity AccessTokenResponse {
+        accessToken: String
+        refreshToken: String
+    }
+    entity AuthResponse {
+        accessToken: String
+        refreshToken: String
+        user: UserResponse
+    }
+}
+
+package "Người dùng" {
+    entity UserResponse {
+        id: UUID
+        fullName: String
+        email: String
+        role: String
+    }
+    entity UpdateProfileRequest {
+        * fullName: String
+    }
+    entity ChangePasswordRequest {
+        * currentPassword: String
+        * newPassword: String
+    }
+    entity AdminUserResponse {
+        id: UUID
+        email: String
+        fullName: String
+        role: String
+        status: String
+        createdAt: Date
+        updatedAt: Date
+    }
+}
+
+package "Sách" {
+    entity BookRequest {
+        isbn13: String
+        * title: String
+        subtitle: String
+        description: String
+        language: String
+        publishedYear: Integer
+        pageCount: Integer
+        coverImageUrl: String
+        totalCopies: Integer
+        ggId: String
+        categories: List<String>
+    }
+    entity BookResponse {
+        id: UUID
+        isbn13: String
+        title: String
+        subtitle: String
+        description: String
+        language: String
+        publishedYear: Integer
+        pageCount: Integer
+        coverImageUrl: String
+        totalCopies: Integer
+        availableCopies: Integer
+        ratingAvg: BigDecimal
+        ratingCount: Integer
+        status: String
+        createdAt: Date
+        updatedAt: Date
+        authors: List<String>
+        categories: List<String>
+        ggId: String
+    }
+    entity CopyCountsRequest {
+        totalCopies: Integer
+        availableCopies: Integer
+    }
+}
+
+package "Thể loại" {
+    entity CategoryRequest {
+        * name: String
+    }
+    entity CategoryResponse {
+        id: UUID
+        name: String
+        bookCount: Long
+    }
+    entity CategoryMergeRequest {
+        * targetId: UUID
+    }
+}
+
+package "Mượn trả" {
+    entity BorrowRequest {
+        * bookId: UUID
+    }
+    entity LoanResponse {
+        id: UUID
+        bookId: UUID
+        bookTitle: String
+        userId: UUID
+        userEmail: String
+        userFullName: String
+        borrowedAt: Date
+        dueAt: Date
+        returnedAt: Date
+        status: String
+        renewedCount: Integer
+    }
+}
+
+package "Đánh giá" {
+    entity ReviewRequest {
+        * rating: Integer
+        comment: String
+    }
+    entity ReviewResponse {
+        id: UUID
+        bookId: UUID
+        userId: UUID
+        userName: String
+        rating: Integer
+        comment: String
+        status: String
+        createdAt: Date
+        updatedAt: Date
+    }
+    entity ReviewStatsResponse {
+        averageRating: BigDecimal
+        totalReviews: Long
+        ratingDistribution: Map
+    }
+    entity ReviewEligibilityResponse {
+        eligible: Boolean
+        alreadyReviewed: Boolean
+        reason: String
+    }
+}
+
+package "Thống kê admin" {
+    entity AdminStatsResponse {
+        totalUsers: Long
+        totalAdmins: Long
+        activeBooks: Long
+        totalCopies: Long
+        availableCopies: Long
+        loansByStatus: Map
+        loansPerDay: List<DailyLoans>
+        topCategories: List<NamedCount>
+        topBooks: List<NamedCount>
+    }
+    entity DailyLoans {
+        date: Date
+        borrowed: Long
+        returned: Long
+    }
+    entity NamedCount {
+        name: String
+        count: Long
+    }
+}
+
+@enduml

@@ -59,7 +59,8 @@ public class SecurityConfig {
                                 "/error",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
-                                "/swagger-ui.html").permitAll()
+                                "/swagger-ui.html",
+                                "/openapi/openapi.json").permitAll()
                         .requestMatchers("/api/v1/public/**").permitAll()
                         // Token trong path là credential; endpoint tự kiểm tra hạn/thu hồi/quyền đọc.
                         .requestMatchers("/api/v1/reader/**").permitAll()
@@ -100,11 +101,15 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
+            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins,
+            @Value("${app.cors.allowed-origin-patterns}") List<String> allowedOriginPatterns) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
+        // Thiết bị khác trong LAN (điện thoại) mở main-web bằng IP nội bộ của máy chạy backend,
+        // nên origin là http://<ip-lan>:5173 — không thể liệt kê trước trong allowed-origins.
+        config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Preview-Token", "Idempotency-Key"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);

@@ -1,0 +1,49 @@
+import { useSearchParams } from "react-router-dom";
+import { CanaryCodeLookup } from "./leak/CanaryCodeLookup";
+import { ImageDropzone } from "./leak/ImageDropzone";
+import { LinkedFingerprint, TokenSessions } from "./leak/LinkedLookups";
+import { RecentSessions } from "./leak/RecentSessions";
+import { AnalysisResult, LeakTraceResult, LegacyTraceResult } from "./leak/TraceResults";
+import { useImageLookup } from "./leak/useImageLookup";
+
+/** Truy vết rò rỉ: từ ảnh bị lộ (QR, V6 hoặc mã CNR) đến người đọc và hồ sơ hành vi của họ. */
+export default function PreviewLogsPage() {
+  const [query] = useSearchParams();
+  const linkedFingerprint = query.get("fingerprint") ?? "";
+  const linkedTokenId = query.get("tokenId") ?? "";
+  const lookup = useImageLookup();
+  const { evidence, leak, match, error, lookingUp } = lookup;
+
+  return (
+    <div className="mx-auto grid max-w-7xl gap-5">
+      <section className="overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="preview-lookup-heading">
+        <div className="border-b border-border p-4 sm:p-5">
+          <h1 id="preview-lookup-heading" className="text-xl font-semibold tracking-tight">Truy vết rò rỉ</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Hệ thống đọc QR trước. Nếu QR chưa xác định được phiên, hệ thống tự tìm trang và kiểm tra fingerprint V6.
+            Ảnh chỉ còn mã CNR thì tra mã ở bên dưới.
+          </p>
+        </div>
+        <div className="p-4 sm:p-5">
+          <ImageDropzone staged={lookup.staged} stagedUrl={lookup.stagedUrl} busy={lookingUp}
+            onStage={lookup.stageImage} onReject={lookup.setError} onClear={lookup.clearStaged}
+            onLookup={file => void lookup.lookup(file)} onPasteClipboard={() => void lookup.pasteFromClipboard()} />
+        </div>
+        {lookingUp && <p className="px-5 pb-4 text-sm text-muted-foreground" role="status">
+          {lookup.checkingV6 ? "Đang kiểm tra phiên V6. Chấm fingerprint có thể mất vài phút." : "Đang tra cứu…"}
+        </p>}
+        {error && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{error}</p>}
+        <CanaryCodeLookup />
+        {leak && <LeakTraceResult result={leak.result} uploadedImage={leak.uploadedImage} />}
+        {match && <LegacyTraceResult log={match} />}
+        {evidence && <AnalysisResult key={evidence.result.analysisId} analysis={evidence.result}
+          uploadedImage={evidence.uploadedImage} lookingUp={lookingUp}
+          onLegacyLookup={() => void lookup.lookupLegacy(evidence.uploadedImage)} />}
+        {linkedFingerprint && <LinkedFingerprint fingerprint={linkedFingerprint} />}
+      </section>
+
+      {linkedTokenId && <TokenSessions tokenId={linkedTokenId} />}
+      <RecentSessions />
+    </div>
+  );
+}

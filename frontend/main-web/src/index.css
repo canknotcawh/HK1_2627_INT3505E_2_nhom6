@@ -167,6 +167,93 @@
     white-space: nowrap;
 }
 
+.book-preview-dialog__label {
+    flex-shrink: 0;
+    border-radius: 4px;
+    background: #fff1f2;
+    color: #9f1239;
+    padding: 3px 6px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.book-preview-dialog__pdf-scroll {
+    min-height: 9rem;
+    max-height: calc(92dvh - 56px);
+    overflow: auto;
+    background: #f3f4f6;
+}
+
+.book-preview-dialog__pdf-scroll > .book-preview-dialog__message {
+    min-height: 9rem;
+}
+
+.book-preview-dialog__pdf-page + .book-preview-dialog__pdf-page {
+    margin-block-start: 8px;
+}
+
+.book-preview-dialog__pdf-page > .book-preview-dialog__message {
+    min-height: 92dvh;
+}
+
+.book-preview-dialog__image-frame {
+    position: relative;
+    width: min(100%, 40rem);
+    margin-inline: auto;
+}
+
+.book-preview-dialog__page-image {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.book-preview-dialog__dwt-grid {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    pointer-events: none;
+    background-color: rgb(14 116 144 / 2%);
+    background-image:
+        linear-gradient(to right, rgb(14 116 144 / 36%) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(14 116 144 / 36%) 1px, transparent 1px);
+    box-shadow: inset -1px -1px rgb(14 116 144 / 36%);
+    animation: book-preview-dwt-fade 4s ease-out forwards;
+}
+
+.book-preview-dialog__dwt-full-blocks {
+    position: absolute;
+    inset: 0 auto auto 0;
+    background: rgb(14 116 144 / 5%);
+}
+
+.book-preview-dialog__dwt-grid span {
+    position: relative;
+    display: inline-block;
+    margin: 8px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: #ecfeff;
+    color: #155e75;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+@keyframes book-preview-dwt-fade {
+    0%, 80% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .book-preview-dialog__dwt-grid {
+        animation-timing-function: steps(1, end);
+    }
+}
+
+.dark .book-preview-dialog__pdf-scroll {
+    background: #171923;
+}
+
 .book-preview-dialog__canvas {
     position: relative;
     width: 100%;
@@ -188,11 +275,12 @@
 .book-preview-dialog__expired {
     position: absolute;
     inset: 0;
+    z-index: 35;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    pointer-events: none;
+    background: #fff;
     text-align: center;
 }
 
@@ -621,6 +709,10 @@
 
 .dark .book-preview-dialog__message--overlay {
     background: oklch(0.24 0.035 265);
+}
+
+.dark .book-preview-dialog__expired {
+    background: rgb(15, 15, 22);
 }
 
 .dark .book-preview-dialog__expired span {

@@ -9,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
@@ -81,6 +82,11 @@ public class AuthService {
         return authResponse(user);
     }
 
+    /**
+     * Một transaction cho user + challenge + gửi mail: SMTP lỗi thì user cũng rollback, để client
+     * đăng ký lại bằng chính email đó thay vì nhận 409 cho tài khoản chưa xác thực.
+     */
+    @Transactional
     public void register(String email, String password, String fullName) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(normalizedEmail)) {

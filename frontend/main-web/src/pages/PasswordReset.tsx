@@ -36,7 +36,7 @@ export default function PasswordReset() {
             }
         } catch (submitError) {
             const code = isAxiosError<{ code?: string }>(submitError) ? submitError.response?.data?.code : undefined;
-            setError(code === "UNAUTHORIZED"
+            setError(code === "EMAIL_VERIFICATION_INVALID"
                 ? "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới."
                 : "Không thể xử lý yêu cầu. Vui lòng thử lại.");
         } finally {

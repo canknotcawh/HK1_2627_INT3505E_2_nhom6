@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { reportSecurityEvent } from "../../lib/security-events";
+import { isScreenshotShortcut, reportSecurityEvent } from "../../lib/security-events";
 
 export default function ShortcutBlock() {
   useEffect(() => {
@@ -12,13 +12,49 @@ export default function ShortcutBlock() {
       });
     };
 
+    // Win+Shift+S do hệ điều hành xử lý, trình duyệt thường không nhận được phím S.
+    // Chỉ còn thấy Win và Shift được giữ cùng lúc, rồi cửa sổ mất focus khi lớp phủ cắt màn hình bật lên.
+    let winShiftAt = 0;
+    const SNIP_WINDOW_MS = 2000;
+
+    const handleBlur = () => {
+      if (winShiftAt && Date.now() - winShiftAt < SNIP_WINDOW_MS) {
+        winShiftAt = 0;
+        reportSecurityEvent({
+          eventType: "SCREENSHOT_ATTEMPT",
+          severity: "HIGH",
+          details: "Win+Shift rồi mất focus: nghi dùng Snipping Tool (Win+Shift+S)",
+        });
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.key === "Meta" && e.shiftKey) || (e.key === "Shift" && e.metaKey)) {
+        winShiftAt = Date.now();
+        reportSecurityEvent({
+          eventType: "SCREENSHOT_ATTEMPT",
+          severity: "MEDIUM",
+          details: "Win/Cmd+Shift được giữ cùng lúc (có thể là Win+Shift+S)",
+        });
+        return;
+      }
+
       if (e.key === "F12") {
         e.preventDefault();
         reportSecurityEvent({
           eventType: "SHORTCUT_BLOCKED",
           severity: "MEDIUM",
           details: "Blocked shortcut: F12",
+        });
+        return;
+      }
+
+      if (isScreenshotShortcut(e)) {
+        e.preventDefault();
+        reportSecurityEvent({
+          eventType: "SCREENSHOT_ATTEMPT",
+          severity: "HIGH",
+          details: `Screenshot shortcut detected: Win/Cmd+Shift+${e.key.toUpperCase()}`,
         });
         return;
       }
@@ -56,16 +92,6 @@ export default function ShortcutBlock() {
         });
         return;
       }
-
-      if (e.metaKey && e.shiftKey && ["s", "S", "3", "4", "5"].includes(e.key)) {
-        e.preventDefault();
-        reportSecurityEvent({
-          eventType: "SCREENSHOT_ATTEMPT",
-          severity: "HIGH",
-          details: `Screenshot shortcut detected: Win/Cmd+Shift+${e.key.toUpperCase()}`,
-        });
-        return;
-      }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -93,12 +119,14 @@ export default function ShortcutBlock() {
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
     window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("blur", handleBlur);
 
     return () => {
       window.removeEventListener("contextmenu", handleContextMenu, { capture: true });
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
       window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("blur", handleBlur);
     };
   }, []);
 

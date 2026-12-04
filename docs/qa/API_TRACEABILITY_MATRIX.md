@@ -1,86 +1,139 @@
-# Ma trận đối chiếu API — source, OpenAPI và test HTTP
+# Ma trận đối chiếu API — source, OpenAPI và request thật
 
-- **OpenAPI runtime:** `http://localhost:8080/v3/api-docs` trả HTTP 200; 51 path, 57 operation.
-- **Môi trường test:** Java 25.0.5, Maven Wrapper của dự án.
+- **Cập nhật:** 2026-12-01, commit `8590be9`
+- **Backend:** Spring Boot 4.1.1 / Java 25 / Tomcat `:8080`, PostgreSQL 18.6
+- **OpenAPI runtime:** `GET /v3/api-docs` → HTTP 200, **68 path / 75 operation**
+- **Bộ kiểm thử:** [`tools/api_qa.sh`](tools/api_qa.sh) — gọi qua HTTP thật, không MockMvc
 
 ## Kết quả đối chiếu
 
 | Đối chiếu | Kết quả |
 |---|---:|
-| Mapping trong controller source | **57** |
-| Operation trong OpenAPI runtime | **57** trên 51 path |
+| Mapping trong 18 controller | **75** |
+| Operation trong OpenAPI runtime | **75** (68 path) |
 | Chỉ có trong source / chỉ có trong OpenAPI | **0 / 0** |
-| Operation có ít nhất một lời gọi MockMvc sau cập nhật | **57/57** |
-| Operation chưa thấy test HTTP | **0/57** |
-| Targeted controller test (`MissingControllerRoutesWebTest,ControllersWebTest`) | **39 chạy, 39 đạt, 0 lỗi** |
-| Toàn bộ Maven test suite (chạy ngoài sandbox, 18/11/2026) | **200 chạy, 0 failure, 0 error, 1 bỏ qua; BUILD SUCCESS** |
+| Operation có ít nhất một request HTTP thật trong lần chạy 01/12 | **75/75** |
+| Assertion đạt / fail | **181 / 0** (+2 INFO, 183 dòng) |
+| Maven test suite | **279 test, 0 failure, 0 error, 7 skip — BUILD SUCCESS** |
 
-## Danh sách 57 operation
+Phân bố method: `POST` 34, `GET` 30, `DELETE` 4, `PATCH` 4, `PUT` 3.
 
-Mỗi operation dưới đây có ít nhất một request MockMvc trong test source. Các test gọi controller qua `MockMvcBuilders.standaloneSetup` và mock service, nên không kiểm tra filter chain, connector HTTP thật hoặc database.
+## Kiểm kê theo controller
 
-| # | Method | Path | Controller | Test HTTP hiện có | Bằng chứng / ghi chú |
-|---:|---|---|---|---|---|
-| 1 | `DELETE` | `/api/v1/admin/categories/{id}` | `AdminCategoryController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 2 | `DELETE` | `/api/v1/admin/reviews/{reviewId}` | `AdminBookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 3 | `DELETE` | `/api/v1/reviews/{reviewId}` | `BookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 4 | `GET` | `/api/v1/admin/books` | `AdminBookController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 5 | `GET` | `/api/v1/admin/categories` | `AdminCategoryController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 6 | `GET` | `/api/v1/admin/loans` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 7 | `GET` | `/api/v1/admin/loans/{loanId}` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 8 | `GET` | `/api/v1/admin/reviews` | `AdminBookReviewController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 9 | `GET` | `/api/v1/admin/stats/overview` | `AdminStatsController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 10 | `GET` | `/api/v1/admin/users` | `AdminUserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 11 | `GET` | `/api/v1/admin/users/{userId}` | `AdminUserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 12 | `GET` | `/api/v1/admin/users/{userId}/loans` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 13 | `GET` | `/api/v1/books/{bookId}/reviews/eligibility` | `BookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 14 | `GET` | `/api/v1/books/{bookId}/reviews/me` | `BookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 15 | `GET` | `/api/v1/public/books` | `PublicBookController` | Có — `ControllersWebTest` | Đã sửa stub sang overload 4 tham số; targeted suite: pass. |
-| 16 | `GET` | `/api/v1/public/books/categories` | `PublicBookController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 17 | `GET` | `/api/v1/public/books/{bookId}` | `PublicBookController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 18 | `GET` | `/api/v1/public/books/{bookId}/reviews` | `PublicBookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 19 | `GET` | `/api/v1/public/books/{bookId}/reviews/stats` | `PublicBookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 20 | `GET` | `/api/v1/users/me` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 21 | `GET` | `/api/v1/users/me/loans` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 22 | `GET` | `/api/v1/users/me/reviews` | `BookReviewController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 23 | `PATCH` | `/api/v1/admin/books/{bookId}/copies` | `AdminBookController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 24 | `PATCH` | `/api/v1/admin/reviews/{reviewId}/hide` | `AdminBookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 25 | `PATCH` | `/api/v1/admin/reviews/{reviewId}/restore` | `AdminBookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 26 | `PATCH` | `/api/v1/users/me` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 27 | `POST` | `/api/v1/admin/books` | `AdminBookController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 28 | `POST` | `/api/v1/admin/books/{bookId}/activate` | `AdminBookController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 29 | `POST` | `/api/v1/admin/books/{bookId}/retire` | `AdminBookController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 30 | `POST` | `/api/v1/admin/categories` | `AdminCategoryController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 31 | `POST` | `/api/v1/admin/categories/{id}/merge` | `AdminCategoryController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 32 | `POST` | `/api/v1/admin/loans/mark-overdue` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 33 | `POST` | `/api/v1/admin/loans/{loanId}/lost` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 34 | `POST` | `/api/v1/admin/loans/{loanId}/recover` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 35 | `POST` | `/api/v1/admin/loans/{loanId}/reject-return` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 36 | `POST` | `/api/v1/admin/loans/{loanId}/return` | `AdminLoanController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 37 | `POST` | `/api/v1/admin/users/{userId}/demote` | `AdminUserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 38 | `POST` | `/api/v1/admin/users/{userId}/promote` | `AdminUserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 39 | `POST` | `/api/v1/admin/users/{userId}/reactivate` | `AdminUserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 40 | `POST` | `/api/v1/admin/users/{userId}/suspend` | `AdminUserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 41 | `POST` | `/api/v1/books/{bookId}/reviews` | `BookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
-| 42 | `POST` | `/api/v1/public/auth/email-verification/confirm` | `EmailVerificationController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 43 | `POST` | `/api/v1/public/auth/email-verification/resend` | `EmailVerificationController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 44 | `POST` | `/api/v1/public/auth/google` | `AuthController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 45 | `POST` | `/api/v1/public/auth/login` | `AuthController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 46 | `POST` | `/api/v1/public/auth/logout` | `AuthController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 47 | `POST` | `/api/v1/public/auth/password-reset/confirm` | `AuthController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 48 | `POST` | `/api/v1/public/auth/password-reset/request` | `AuthController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 49 | `POST` | `/api/v1/public/auth/refresh` | `AuthController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 50 | `POST` | `/api/v1/public/auth/register` | `AuthController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 51 | `POST` | `/api/v1/users/me/loans` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 52 | `POST` | `/api/v1/users/me/loans/{loanId}/renew` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 53 | `POST` | `/api/v1/users/me/loans/{loanId}/return` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 54 | `POST` | `/api/v1/users/me/password` | `UserController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 55 | `PUT` | `/api/v1/admin/books/{bookId}` | `AdminBookController` | Có — `ControllersWebTest` | MockMvc standalone; service được mock. |
-| 56 | `PUT` | `/api/v1/admin/categories/{id}` | `AdminCategoryController` | Có — `MissingControllerRoutesWebTest` | Targeted suite: pass; standalone MockMvc, service mock. |
-| 57 | `PUT` | `/api/v1/reviews/{reviewId}` | `BookReviewController` | Có — `BookReviewControllersWebTest` | MockMvc standalone; service được mock. |
+| Controller | Mapping |
+|---|---:|
+| `AdminLoanController` | 8 |
+| `AdminCanaryController` | 8 |
+| `AuthController` | 7 |
+| `UserController` | 7 |
+| `BookReviewController` | 6 |
+| `AdminUserController` | 6 |
+| `AdminBookController` | 6 |
+| `AdminCategoryController` | 5 |
+| `AdminBookReviewController` | 4 |
+| `AdminBookFileController` | 4 |
+| `PublicBookController` | 3 |
+| `ReadingAccessController` | 2 |
+| `ReaderFileController` | 2 |
+| `PublicBookReviewController` | 2 |
+| `EmailVerificationController` | 2 |
+| `SecurityEventController` | 1 |
+| `AdminStatsController` | 1 |
+| `AdminSecurityEventController` | 1 |
+| **Tổng** | **75** |
+
+## 75 operation và bằng chứng chạy thật
+
+Cột "Số request" là số lần operation được gọi trong bộ kiểm thử; "Mã HTTP đạt" là các mã đã
+trả về đúng như kỳ vọng của kịch bản. Tất cả đều chạy trên server thật với DB thật.
+
+| # | Method | Path | Số request | Mã HTTP đạt | Kịch bản biên (kèm mã) |
+|---:|---|---|---:|---|---|
+| 1 | `GET` | `/api/v1/admin/books` | 1 | 200 | — |
+| 2 | `POST` | `/api/v1/admin/books` | 5 | 201, 400 | sách 2 → 201; sách 3, không thể loại → 201; thiếu title → 400; totalCopies âm → 400 |
+| 3 | `PUT` | `/api/v1/admin/books/{bookId}` | 2 | 200, 404 | không tồn tại → 404 |
+| 4 | `POST` | `/api/v1/admin/books/{bookId}/activate` | 1 | 200 | — |
+| 5 | `PATCH` | `/api/v1/admin/books/{bookId}/copies` | 1 | 200 | — |
+| 6 | `GET` | `/api/v1/admin/books/{bookId}/files` | 1 | 200 | — |
+| 7 | `POST` | `/api/v1/admin/books/{bookId}/files` | 7 | 201, 415, 422 | FULL → 201; PREVIEW → 201; sách 2, FULL → 201; sách 2, PREVIEW → 201; sách 3, chỉ FULL → 201; sai content-type → 415; file không phải PDF hợp lệ → 422 |
+| 8 | `DELETE` | `/api/v1/admin/books/{bookId}/files/{fileId}` | 1 | 204 | — |
+| 9 | `GET` | `/api/v1/admin/books/{bookId}/files/{fileId}/content` | 1 | 200 | — |
+| 10 | `POST` | `/api/v1/admin/books/{bookId}/retire` | 1 | 200 | — |
+| 11 | `GET` | `/api/v1/admin/canary-tokens` | 1 | 200 | — |
+| 12 | `GET` | `/api/v1/admin/canary-tokens/groups` | 1 | 200 | — |
+| 13 | `GET` | `/api/v1/admin/canary-tokens/lookup` | 4 | 200, 400 | không khớp → 200; token đầy đủ → 200; chuỗi quá ngắn → 400; thiếu `value` → 400 `VALIDATION_FAILED` + `fieldErrors.value` |
+| 14 | `POST` | `/api/v1/admin/canary-tokens/revoke-for-user` | 1 | 200 | — |
+| 15 | `GET` | `/api/v1/admin/canary-tokens/{tokenId}` | 2 | 200, 404 | không tồn tại → 404 |
+| 16 | `GET` | `/api/v1/admin/canary-tokens/{tokenId}/accesses` | 1 | 200 | — |
+| 17 | `GET` | `/api/v1/admin/canary-tokens/{tokenId}/events` | 1 | 200 | — |
+| 18 | `POST` | `/api/v1/admin/canary-tokens/{tokenId}/revoke` | 1 | 200 | — |
+| 19 | `GET` | `/api/v1/admin/categories` | 1 | 200 | — |
+| 20 | `POST` | `/api/v1/admin/categories` | 4 | 201, 409 | trùng tên → 409; nguồn để gộp → 201; rỗng để xoá → 201 |
+| 21 | `DELETE` | `/api/v1/admin/categories/{id}` | 2 | 204, 404 | không tồn tại → 404 |
+| 22 | `PUT` | `/api/v1/admin/categories/{id}` | 1 | 200 | — |
+| 23 | `POST` | `/api/v1/admin/categories/{id}/merge` | 1 | 200 | — |
+| 24 | `GET` | `/api/v1/admin/loans` | 1 | 200 | — |
+| 25 | `POST` | `/api/v1/admin/loans/mark-overdue` | 1 | 200 | — |
+| 26 | `GET` | `/api/v1/admin/loans/{loanId}` | 2 | 200, 404 | không tồn tại → 404 |
+| 27 | `POST` | `/api/v1/admin/loans/{loanId}/lost` | 1 | 200 | — |
+| 28 | `POST` | `/api/v1/admin/loans/{loanId}/recover` | 1 | 200 | — |
+| 29 | `POST` | `/api/v1/admin/loans/{loanId}/reject-return` | 1 | 200 | — |
+| 30 | `POST` | `/api/v1/admin/loans/{loanId}/return` | 2 | 200, 409 | đã trả → 409 |
+| 31 | `GET` | `/api/v1/admin/reviews` | 1 | 200 | — |
+| 32 | `DELETE` | `/api/v1/admin/reviews/{reviewId}` | 1 | 204 | — |
+| 33 | `PATCH` | `/api/v1/admin/reviews/{reviewId}/hide` | 2 | 200, 404 | không tồn tại → 404 |
+| 34 | `PATCH` | `/api/v1/admin/reviews/{reviewId}/restore` | 1 | 200 | — |
+| 35 | `GET` | `/api/v1/admin/security-events` | 2 | 200, 400 | `severity=BOGUS` → 400 `VALIDATION_FAILED` |
+| 36 | `GET` | `/api/v1/admin/stats/overview` | 2 | 200, 403 | token USER → 403 |
+| 37 | `GET` | `/api/v1/admin/users` | 4 | 200, 401, 403 | invalid token → 401; no token → 401; token USER → 403 |
+| 38 | `GET` | `/api/v1/admin/users/{userId}` | 2 | 200, 404 | không tồn tại → 404 |
+| 39 | `POST` | `/api/v1/admin/users/{userId}/demote` | 2 | 200, 422 | tự hạ quyền → 422 |
+| 40 | `GET` | `/api/v1/admin/users/{userId}/loans` | 1 | 200 | — |
+| 41 | `POST` | `/api/v1/admin/users/{userId}/promote` | 1 | 200 | — |
+| 42 | `POST` | `/api/v1/admin/users/{userId}/reactivate` | 1 | 200 | — |
+| 43 | `POST` | `/api/v1/admin/users/{userId}/suspend` | 2 | 200, 422 | tự khoá → 422 |
+| 44 | `POST` | `/api/v1/books/{bookId}/reviews` | 4 | 201, 400, 409 | đã đánh giá → 409; rating ngoài 1..5 → 400; tạo lại sau khi admin xoá → 201 |
+| 45 | `GET` | `/api/v1/books/{bookId}/reviews/eligibility` | 1 | 200 | — |
+| 46 | `GET` | `/api/v1/books/{bookId}/reviews/me` | 3 | 200, 404 | chưa có → 404; sau khi tạo lại → 200 |
+| 47 | `POST` | `/api/v1/public/auth/email-verification/confirm` | 7 | 200, 400 | mã sai → 400; mã đúng → 200; dùng lại mã → 400 (kiểm cả `.code=EMAIL_VERIFICATION_INVALID`); qa.user1@lms.local → 200; qa.user2@lms.local → 200; qa.user3@lms.local → 200 |
+| 48 | `POST` | `/api/v1/public/auth/email-verification/resend` | 1 | 200 | — |
+| 49 | `POST` | `/api/v1/public/auth/google` | 1 | 401 | idToken rác → 401 |
+| 50 | `POST` | `/api/v1/public/auth/login` | 9 | 200, 400, 401, 403 | chưa xác thực email → 403; admin → 200; sai mật khẩu → 401; body rỗng → 400; user1 → 200; mật khẩu mới sau reset → 200; admin sau khi cấp quyền → 200; tài khoản bị khoá → 403; sau đổi mật khẩu → 200 |
+| 51 | `POST` | `/api/v1/public/auth/logout` | 1 | 204 | — |
+| 52 | `POST` | `/api/v1/public/auth/password-reset/confirm` | 2 | 200, 400 | token dùng lại → 400 `EMAIL_VERIFICATION_INVALID`, cùng mã với xác thực email |
+| 53 | `POST` | `/api/v1/public/auth/password-reset/request` | 2 | 200 | email không tồn tại → 200 |
+| 54 | `POST` | `/api/v1/public/auth/refresh` | 3 | 200, 401 | refresh token đã xoay → 401; sau logout → 401 |
+| 55 | `POST` | `/api/v1/public/auth/register` | 7 | 200, 400, 409 | admin → 200; email trùng → 409; mật khẩu yếu → 400; email sai → 400; qa.user1@lms.local → 200; qa.user2@lms.local → 200; qa.user3@lms.local → 200 |
+| 56 | `GET` | `/api/v1/public/books` | 2 | 200 | q+category+availability → 200 |
+| 57 | `GET` | `/api/v1/public/books/categories` | 1 | 200 | — |
+| 58 | `GET` | `/api/v1/public/books/{bookId}` | 2 | 200, 404 | unknown → 404 |
+| 59 | `GET` | `/api/v1/public/books/{bookId}/reviews` | 3 | 200, 404 | unknown → 404; sau khi ẩn → 200 |
+| 60 | `GET` | `/api/v1/public/books/{bookId}/reviews/stats` | 2 | 200, 404 | unknown → 404 |
+| 61 | `GET` | `/api/v1/reader/files/{token}` | 5 | 200, 206, 404, 410 | Range bytes=0-9 → 206; token lạ → 404; sau thu hồi → 410; thu hồi theo user → 410 |
+| 62 | `POST` | `/api/v1/reader/files/{token}/events` | 3 | 204, 400 | OPEN → 204; SUSPICIOUS → 204; event sai → 400 |
+| 63 | `DELETE` | `/api/v1/reviews/{reviewId}` | 2 | 204, 403 | không phải tác giả → 403; tác giả tự xoá → 204 |
+| 64 | `PUT` | `/api/v1/reviews/{reviewId}` | 2 | 200, 403 | không phải tác giả → 403 |
+| 65 | `POST` | `/api/v1/security-events` | 3 | 202, 400 | eventType sai → 400; thiếu eventType → 400 |
+| 66 | `GET` | `/api/v1/users/me` | 3 | 200, 401 | no token → 401; user3 → 200 |
+| 67 | `PATCH` | `/api/v1/users/me` | 2 | 200, 400 | tên rỗng → 400 |
+| 68 | `POST` | `/api/v1/users/me/books/{bookId}/access` | 6 | 200, 400, 403, 404, 409 | chưa mượn → 403; sách không có bản xem trước → 409; purpose sai → 400; sách không tồn tại → 404; READ → 200; PREVIEW → 200 |
+| 69 | `GET` | `/api/v1/users/me/books/{bookId}/reading-access` | 2 | 200 | có khoản mượn → 200 |
+| 70 | `GET` | `/api/v1/users/me/loans` | 2 | 200, 400 | `status=ACTIVE` → 200; `status=BOGUS` → 400 `VALIDATION_FAILED` + `fieldErrors.status` |
+| 71 | `POST` | `/api/v1/users/me/loans` | 6 | 201, 400, 404, 409 | sách đang mượn → 409; sách không tồn tại → 404; thiếu bookId → 400; sách 2 → 201; mượn lại sách 1 để đọc → 201 |
+| 72 | `POST` | `/api/v1/users/me/loans/{loanId}/renew` | 2 | 200, 409 | đang chờ trả → 409 |
+| 73 | `POST` | `/api/v1/users/me/loans/{loanId}/return` | 2 | 200, 404 | khoản mượn của người khác → 404 |
+| 74 | `POST` | `/api/v1/users/me/password` | 2 | 200, 400 | mật khẩu hiện tại sai → 400 |
+| 75 | `GET` | `/api/v1/users/me/reviews` | 1 | 200 | — |
 
 ## Cách tái lập
 
-Tải `/v3/api-docs`, đọc mapping annotation trên 12 controller (ghép class-level và method-level path), chuẩn hóa biến path thành `{}`, rồi so khớp theo `METHOD + PATH`. Với test inventory, chỉ tính request builder trong `MockMvc.perform`; test gọi service/repository không được tính là test HTTP.
+1. `GET /v3/api-docs` và đếm operation
+   (`jq '[.paths[] | keys[] | select(test("get|post|put|patch|delete"))] | length'`).
+2. Đọc annotation `@RequestMapping` (class) + `@GetMapping`/`@PostMapping`/… (method) trong
+   `backend/src/lms/src/main/java/com/soa/gr6/lms/controller`, chuẩn hóa biến path thành `{…}`.
+3. Chạy `bash docs/qa/tools/api_qa.sh` trên DB dev sạch; mỗi dòng trong `qa-results.tsv` là một
+   assertion `METHOD path` (biến thể nằm trong ngoặc, dòng `#` đánh dấu phase).
 
-Toàn suite trong sandbox từng không khởi tạo được Mockito inline mock maker vì JVM không cho self-attach. Khi chạy ngoài sandbox ngày 18/11/2026, `bash ./mvnw test` hoàn tất 200 test với 0 failure, 0 error và 1 skipped. Mockito phát cảnh báo dynamic agent loading trên Java 25.
+> Lưu ý inventory: `PatchMapping` trong `UserController` được viết đủ package
+> (`@org.springframework.web.bind.annotation.PatchMapping`), nên script chỉ grep `@PatchMapping`
+> sẽ đếm thiếu 1 operation (74 thay vì 75).

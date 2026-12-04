@@ -27,8 +27,14 @@ spring:
     port: ${MAIL_PORT:1025}
 
 app:
+  book-preview:
+    directory: ${APP_BOOK_PREVIEW_DIRECTORY:}
+    storage-directory: ${APP_BOOK_PREVIEW_STORAGE_DIRECTORY:./private/preview-forensics}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5175,http://localhost:3000}
+    # Cho phép origin là IP nội bộ khi mở web từ thiết bị khác trong LAN (điện thoại):
+    # http://10.11.116.193:5173, http://192.168.1.20:5175, ...
+    allowed-origin-patterns: "${APP_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*],http://10.*:[*],http://192.168.*:[*],http://172.*:[*]}"
   bootstrap-admin-emails: ${APP_BOOTSTRAP_ADMIN_EMAILS:}
   jwt:
     secret: ${JWT_SECRET:}
@@ -46,6 +52,8 @@ app:
   canary:
     read-ttl: ${CANARY_READ_TTL:30m}
     preview-ttl: ${CANARY_PREVIEW_TTL:15m}
+    external-preview-allowance: ${CANARY_EXTERNAL_PREVIEW_ALLOWANCE:30s}
+    external-preview-window: ${CANARY_EXTERNAL_PREVIEW_WINDOW:24h}
     max-ttl: ${CANARY_MAX_TTL:12h}
     retention: ${CANARY_RETENTION:180d}
     ip-pepper: ${CANARY_IP_PEPPER:}
@@ -80,6 +88,8 @@ app:
 spring.jpa.show-sql: false
 
 logging:
+  pattern:
+    level: "%5p %kvp"
   level:
     root: INFO
     com.soa.gr6.lms: INFO
@@ -87,3 +97,9 @@ logging:
     org.hibernate.orm.jdbc.bind: OFF
     org.hibernate.orm.jdbc.extract: OFF
     org.springframework.orm.jpa: WARN
+
+# Swagger UI hiển thị bản spec đã bổ sung ví dụ thành công/lỗi (sinh bởi .tools/enrich_openapi.py).
+# Spec thô của springdoc vẫn ở /v3/api-docs.
+springdoc:
+  swagger-ui:
+    url: /openapi/openapi.json

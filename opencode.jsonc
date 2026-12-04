@@ -1,0 +1,137 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "AGENTS.md"
+  ],
+  "skills": {
+    "paths": [
+      ".agents/skills"
+    ]
+  },
+  "providers": {
+    "wusrouter": {
+      "name": "WusRouter",
+      "env": [
+        "WUSROUTER_API_KEY"
+      ],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://wusrouter.com/v1"
+      },
+
+      "models": {
+        "zai-org/glm-5.3-flash:free": {
+          "name": "GLM 5.3 Flash Free",
+          "limit": {
+            "context": 1000000,
+            "output": 131000
+          }
+        },
+
+        "uncensored/deepseek-v4.1-flash:free": {
+          "name": "DeepSeek V4.1 Flash Free",
+          "limit": {
+            "context": 1000000,
+            "output": 944000
+          }
+        },
+
+        "wusrouter/qwen3.8-flash:free": {
+          "name": "Qwen3.8 Flash Free",
+          "limit": {
+            "context": 1000000,
+            "output": 131000
+          }
+        },
+
+        "wusrouter/qwen3-coder:free": {
+          "name": "Qwen3 Coder Free",
+          "limit": {
+            "context": 262000,
+            "output": 66000
+          }
+        },
+
+        "cohere/north-mini-code:free": {
+          "name": "North Mini Code Free",
+          "limit": {
+            "context": 256000,
+            "output": 64000
+          }
+        }
+      }
+    },
+    "Xingchin": {
+      "name": "Xingchin API",
+      "package": "@opencode/ai/providers/openai-compatible/responses",
+      "settings": {
+        "baseURL": "https://api.xingchiapi.com/v1",
+        "apiKey": "{env:XING_CHI_API_KEY}"
+      },
+      "body": {
+        "store": false
+      },
+      "models": {
+        "gpt-6": {
+          "name": "GPT-6 (Astra)",
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          },
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          }
+        },
+        "gpt-6-astra": {
+          "name": "GPT-6 Astra",
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          },
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          }
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT-6.1 Sol",
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          },
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
+          }
+        }
+      }
+    },
+    "aclabs": {
+      "name": "AC Labs",
+      "env": [
+        "ACLABS_API_KEY"
+      ],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://ollama.aclabs.app/v1",
+        "apiKey": "{env:ACLABS_API_KEY}"
+      },
+      "models": {
+        "qwen3.8:27b": {
+          "name": "Qwen 3.8 27B",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    }
+  }
+}
