@@ -4,31 +4,31 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 RiskLevel = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
-RecommendedAction = Literal["MONITOR", "WARN", "REVOKE_TOKENS", "SUSPEND_USER"]
+
+# Ascending severity, used to compare the code's score band with the AI verdict
+RISK_LEVEL_ORDER: dict[str, int] = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
 
 
 class AiSuspectJudgment(BaseModel):
-    # Structured per-user verdict returned by Gemini
+    # Structured per-user verdict returned by Gemini; it never decides the ranking
 
     user_alias: str = Field(description="Alias người dùng (ví dụ U1) đúng như trong danh sách ứng viên đầu vào.")
-    rank: int = Field(ge=1, description="Thứ hạng nghi ngờ (1 là nghi ngờ cao nhất).")
-    risk_level: RiskLevel = Field(description="Mức độ rủi ro tổng hợp.")
-    confidence: float = Field(ge=0.0, le=1.0, description="Độ tự tin từ 0.0 đến 1.0.")
+    risk_level: RiskLevel = Field(description="Mức độ rủi ro do AI tự đánh giá cho riêng người này.")
+    confidence: float = Field(ge=0.0, le=1.0, description="Độ tự tin của AI vào đánh giá này, từ 0.0 đến 1.0.")
     detected_combinations: list[str] = Field(
         default_factory=list,
         description="Các tổ hợp hoặc chuỗi hành vi bất thường phát hiện được bằng tiếng Việt.",
     )
     reasoning: str = Field(description="Giải thích ngắn gọn bằng tiếng Việt dựa trên bằng chứng.")
-    recommended_action: RecommendedAction = Field(description="Hành động khuyến nghị cho admin.")
 
 
-class AiLeakRankingOutput(BaseModel):
+class AiLeakAssessmentOutput(BaseModel):
     # Structured JSON schema enforced on Gemini interactions.create
 
     summary: str = Field(description="Tóm tắt ngắn gọn tình hình nghi ngờ bằng tiếng Việt.")
-    ranked_suspects: list[AiSuspectJudgment] = Field(
+    judgments: list[AiSuspectJudgment] = Field(
         default_factory=list,
-        description="Danh sách toàn bộ ứng viên đã được sắp xếp theo mức độ nghi ngờ giảm dần.",
+        description="Đánh giá riêng cho từng ứng viên, mỗi alias đúng một lần; thứ tự không có ý nghĩa.",
     )
 
 
@@ -41,6 +41,7 @@ class WindowInfo(BaseModel):
 
 
 class SuspectRankItem(BaseModel):
+    # rank and score_risk_level come from code; risk_level, confidence and reasoning come from the AI
     rank: int = Field(ge=1)
     user_id: str
     email: str
@@ -49,12 +50,13 @@ class SuspectRankItem(BaseModel):
     deterministic_score: float
     max_session_score: float
     suspicious_session_count: int
-    risk_level: RiskLevel
-    confidence: float = Field(ge=0.0, le=1.0)
+    score_risk_level: RiskLevel
+    risk_level: RiskLevel | None
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    ai_above_score: bool
     breakdown: dict[str, float]
     detected_combinations: list[str]
     reasoning: str
-    recommended_action: RecommendedAction
 
 
 class LeakAnalysisResponse(BaseModel):

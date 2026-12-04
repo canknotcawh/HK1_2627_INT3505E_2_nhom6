@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from app.ai import (
-    AiLeakRankingOutput,
+    AiLeakAssessmentOutput,
     build_analysis_prompt,
     GeminiConfigurationError,
     GeminiLeakAnalyzer,
@@ -103,25 +103,21 @@ def test_analyze_calls_gemini_with_structured_schema_and_merges_metrics():
     ai_json = json.dumps(
         {
             "summary": "Tài khoản U2 có mức độ nghi ngờ cao nhất.",
-            "ranked_suspects": [
+            "judgments": [
                 {
                     "user_alias": "U2",
-                    "rank": 1,
                     "risk_level": "HIGH",
                     "confidence": 0.91,
                     "detected_combinations": ["Mở DevTools kèm thử in PDF"],
                     "reasoning": "U2 có tổ hợp hành vi trích xuất có chủ đích ở phiên S1.",
-                    "recommended_action": "REVOKE_TOKENS",
                 },
-                # Unknown alias should be filtered out; omitted U1 should get fallback entry
+                # Unknown alias is dropped; U1 is omitted and must keep its place without an AI verdict
                 {
                     "user_alias": "U9",
-                    "rank": 2,
                     "risk_level": "LOW",
                     "confidence": 0.1,
                     "detected_combinations": [],
                     "reasoning": "Không tồn tại.",
-                    "recommended_action": "MONITOR",
                 },
             ],
         }
@@ -147,27 +143,93 @@ def test_analyze_calls_gemini_with_structured_schema_and_merges_metrics():
     assert call["response_format"] == {
         "type": "text",
         "mime_type": "application/json",
-        "schema": AiLeakRankingOutput.model_json_schema(),
+        "schema": AiLeakAssessmentOutput.model_json_schema(),
     }
 
     assert result.model == "gemini-4-hydrogen"
     # Aliases in model-written text are restored to real emails for the admin UI
     assert result.summary == "Tài khoản u2@lms.local có mức độ nghi ngờ cao nhất."
-    assert len(result.ranked_suspects) == 2
 
+    # Order follows the deterministic score, not the AI verdict
     first, second = result.ranked_suspects
-    assert first.rank == 1
-    assert first.user_id == "u2"
-    assert first.email == "u2@lms.local"
-    assert first.deterministic_score == 2.0
-    assert first.risk_level == "HIGH"
-    assert first.recommended_action == "REVOKE_TOKENS"
-    assert first.reasoning == "u2@lms.local có tổ hợp hành vi trích xuất có chủ đích ở phiên S1."
+    assert (first.rank, first.user_id, first.deterministic_score) == (1, "u1", 3.0)
+    assert first.score_risk_level == "MEDIUM"
+    assert first.risk_level is None
+    assert first.confidence is None
+    assert first.ai_above_score is False
+    assert first.detected_combinations == []
 
-    assert second.rank == 2
-    assert second.user_id == "u1"
-    assert second.deterministic_score == 3.0
-    assert second.recommended_action == "MONITOR"
+    assert (second.rank, second.user_id, second.deterministic_score) == (2, "u2", 2.0)
+    assert second.score_risk_level == "MEDIUM"
+    assert second.risk_level == "HIGH"
+    assert second.confidence == 0.91
+    assert second.ai_above_score is True
+    assert second.reasoning == "u2@lms.local có tổ hợp hành vi trích xuất có chủ đích ở phiên S1."
+
+
+def test_ai_cannot_reorder_and_first_verdict_per_alias_wins():
+    ai_json = json.dumps(
+        {
+            "summary": "OK",
+            "judgments": [
+                {"user_alias": "U3", "risk_level": "CRITICAL", "confidence": 0.9, "reasoning": "U3 rất đáng ngờ."},
+                {"user_alias": "u1", "risk_level": "LOW", "confidence": 0.8, "reasoning": "Bình thường."},
+                {"user_alias": "U1", "risk_level": "CRITICAL", "confidence": 0.2, "reasoning": "Trùng lặp."},
+                {"user_alias": "U2", "risk_level": "LOW", "confidence": 0.7, "reasoning": "Thấp."},
+            ],
+        }
+    )
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    analyzer = GeminiLeakAnalyzer(
+        settings, interaction_caller=lambda **_: SimpleNamespace(output_text=ai_json)
+    )
+    agg = AggregationResult(
+        total_candidates_evaluated=3,
+        candidates=(
+            _candidate("u1", 12.0, 6.0),
+            _candidate("u2", 6.0, 3.0),
+            _candidate("u3", 1.0, 1.0),
+        ),
+    )
+
+    result = analyzer.analyze(T0, T1, None, agg)
+
+    assert [(item.rank, item.user_id) for item in result.ranked_suspects] == [
+        (1, "u1"),
+        (2, "u2"),
+        (3, "u3"),
+    ]
+    u1, u2, u3 = result.ranked_suspects
+    assert (u1.score_risk_level, u1.risk_level, u1.confidence) == ("CRITICAL", "LOW", 0.8)
+    assert u1.ai_above_score is False
+    assert (u2.score_risk_level, u2.risk_level, u2.ai_above_score) == ("HIGH", "LOW", False)
+    assert (u3.score_risk_level, u3.risk_level, u3.ai_above_score) == ("LOW", "CRITICAL", True)
+
+
+def test_gemini_schema_has_no_rank_or_recommended_action():
+    judgment_props = AiLeakAssessmentOutput.model_json_schema()["$defs"]["AiSuspectJudgment"]["properties"]
+    assert "rank" not in judgment_props
+    assert "recommended_action" not in judgment_props
+    assert set(judgment_props) == {
+        "user_alias",
+        "risk_level",
+        "confidence",
+        "detected_combinations",
+        "reasoning",
+    }
+
+
+@pytest.mark.parametrize(
+    ("score", "expected"),
+    [(0.0, "LOW"), (1.99, "LOW"), (2.0, "MEDIUM"), (5.0, "HIGH"), (9.9, "HIGH"), (10.0, "CRITICAL")],
+)
+def test_score_risk_level_bands(score: float, expected: str):
+    assert Settings(_env_file=None).score_risk_level(score) == expected
+
+
+def test_score_bands_must_increase():
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, score_band_medium=5.0, score_band_high=5.0)
 
 
 def test_invalid_gemini_json_raises_service_error():
@@ -201,7 +263,7 @@ def test_default_client_stays_open_during_interactions_create(monkeypatch: pytes
                 output_text=json.dumps(
                     {
                         "summary": "OK",
-                        "ranked_suspects": [],
+                        "judgments": [],
                     }
                 )
             )
@@ -237,7 +299,7 @@ def test_falls_back_to_secondary_model_on_503(caplog: pytest.LogCaptureFixture):
         if kwargs["model"] in ("gemini-4-hydrogen", "gemini-3.8-flash"):
             raise RuntimeError("Error code: 503 - service_unavailable high demand")
         return SimpleNamespace(
-            output_text=json.dumps({"summary": "Fallback OK", "ranked_suspects": []})
+            output_text=json.dumps({"summary": "Fallback OK", "judgments": []})
         )
 
     settings = Settings(

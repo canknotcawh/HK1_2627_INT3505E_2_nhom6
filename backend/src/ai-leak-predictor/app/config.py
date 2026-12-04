@@ -1,7 +1,7 @@
 from functools import lru_cache
 from urllib.parse import quote_plus
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ACTION_GROUPS: tuple[str, ...] = (
@@ -50,6 +50,29 @@ class Settings(BaseSettings):
     dedup_seconds: int = Field(default=2, ge=0)
     event_cap: int = Field(default=3, ge=1)
     session_gap_minutes: int = Field(default=30, ge=1)
+
+    # Lower bounds of the MEDIUM / HIGH / CRITICAL bands on a user's total score; below MEDIUM is LOW
+    score_band_medium: float = Field(default=2.0, gt=0)
+    score_band_high: float = Field(default=5.0, gt=0)
+    score_band_critical: float = Field(default=10.0, gt=0)
+
+    @model_validator(mode="after")
+    def _check_score_bands(self) -> "Settings":
+        if not self.score_band_medium < self.score_band_high < self.score_band_critical:
+            raise ValueError(
+                "Score bands must increase: SCORE_BAND_MEDIUM < SCORE_BAND_HIGH < SCORE_BAND_CRITICAL."
+            )
+        return self
+
+    def score_risk_level(self, score: float) -> str:
+        # Code-side risk band of a total score, compared against the AI verdict
+        if score >= self.score_band_critical:
+            return "CRITICAL"
+        if score >= self.score_band_high:
+            return "HIGH"
+        if score >= self.score_band_medium:
+            return "MEDIUM"
+        return "LOW"
 
     @property
     def gemini_model_candidates(self) -> tuple[str, ...]:

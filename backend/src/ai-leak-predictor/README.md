@@ -1,6 +1,6 @@
 # AI Leak Predictor (`ai-leak-predictor`)
 
-Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, sau đó gọi Gemini API để xếp hạng ngữ cảnh và trả về JSON structured schema. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
+Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm rủi ro định lượng theo từng phiên bằng `risk_score`, xếp hạng theo điểm đó, rồi gọi Gemini API để bổ sung nhận định (mức rủi ro, độ tin cậy, lý do) cạnh điểm và trả về JSON structured schema. Gemini không đổi được thứ tự. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
 
 ## 1. Cài đặt & cấu hình lần đầu (chỉ làm 1 lần)
 
@@ -29,7 +29,7 @@ Các biến quan trọng trong `.env`:
 | `DB_HOST` / `DB_PORT` | `localhost` / `5433` | PostgreSQL của LMS |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `lms` / `lms` / `lms` | Thông tin kết nối DB (chỉ đọc) |
 | `GEMINI_API_KEY` | *(trống)* | API key lấy từ Google AI Studio |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini chính dùng để xếp hạng & giải thích |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini chính dùng để nhận định & giải thích |
 | `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.5-flash-lite` | Model dự phòng, thử lần lượt khi model trước bị quá tải (xem mục 1.1) |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Timeout cho mỗi lần gọi một model |
 | `DEFAULT_LOOKBACK_DAYS` | `7` | Cửa sổ mặc định khi không truyền `from` |
@@ -37,6 +37,7 @@ Các biến quan trọng trong `.env`:
 | `DEDUP_SECONDS` | `2` | Khử trùng lặp cùng nhóm hành vi trong `N` giây |
 | `EVENT_CAP` | `3` | Trần số lần tính điểm mỗi nhóm trong 1 phiên |
 | `SESSION_GAP_MINUTES` | `30` | Khoảng nghỉ tách phiên cho `security_event_log` ngoài token |
+| `SCORE_BAND_MEDIUM` / `SCORE_BAND_HIGH` / `SCORE_BAND_CRITICAL` | `2` / `5` / `10` | Ngưỡng dưới của các mức rủi ro theo tổng điểm (phải tăng dần); dưới `SCORE_BAND_MEDIUM` là `LOW`. Dùng để so với nhận định của AI |
 
 ### 1.1. Cơ chế model dự phòng
 
@@ -141,8 +142,10 @@ Invoke-RestMethod -Method Post `
       "deterministic_score": 2.0,
       "max_session_score": 2.0,
       "suspicious_session_count": 1,
+      "score_risk_level": "MEDIUM",
       "risk_level": "HIGH",
       "confidence": 0.9,
+      "ai_above_score": true,
       "breakdown": {
         "devtools": 1.0,
         "print": 1.0
@@ -150,13 +153,15 @@ Invoke-RestMethod -Method Post `
       "detected_combinations": [
         "Kết hợp mở DevTools và thử in PDF"
       ],
-      "reasoning": "Có tổ hợp hành vi trích xuất rõ ràng trong cùng phiên.",
-      "recommended_action": "REVOKE_TOKENS"
+      "reasoning": "Có tổ hợp hành vi trích xuất rõ ràng trong cùng phiên."
     }
   ]
 }
 ```
 
+- `rank`, `deterministic_score` và `score_risk_level` do code tính: danh sách luôn xếp theo điểm giảm dần.
+- `risk_level`, `confidence`, `detected_combinations`, `reasoning` là nhận định của Gemini. `confidence` là AI tự đánh giá, chưa hiệu chuẩn. Nếu Gemini bỏ sót một người, người đó vẫn giữ hạng, `risk_level` và `confidence` là `null`.
+- `ai_above_score` là `true` khi mức rủi ro AI đưa ra cao hơn `score_risk_level`: ca điểm thấp nhưng AI thấy bất thường, người điều tra nên xem kỹ.
 - Nếu không có user nào có `score > 0`: trả về `ranked_suspects: []` (không tốn lượt gọi Gemini).
 - Thiếu/sai `X-Internal-Api-Key`: `401`. Service chưa đặt `INTERNAL_API_KEY`: `503`.
 - Nếu `from > to` hoặc `book_id` không đúng định dạng UUID: trả `422` (qua LMS thành `400 VALIDATION_FAILED`).

@@ -7,23 +7,23 @@ from app.ai.gemini_client import (
     build_analysis_prompt,
 )
 from app.ai.schemas import (
-    AiLeakRankingOutput,
+    AiLeakAssessmentOutput,
     AiSuspectJudgment,
     LeakAnalysisResponse,
-    RecommendedAction,
+    RISK_LEVEL_ORDER,
     RiskLevel,
     SuspectRankItem,
     WindowInfo,
 )
 
 __all__ = [
-    "AiLeakRankingOutput",
+    "AiLeakAssessmentOutput",
     "AiSuspectJudgment",
     "GeminiConfigurationError",
     "GeminiLeakAnalyzer",
     "GeminiServiceError",
     "LeakAnalysisResponse",
-    "RecommendedAction",
+    "RISK_LEVEL_ORDER",
     "RiskLevel",
     "SuspectRankItem",
     "WindowInfo",

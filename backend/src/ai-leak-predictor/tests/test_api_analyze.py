@@ -77,25 +77,21 @@ def test_analyze_endpoint_end_to_end_pipeline():
     ai_json = json.dumps(
         {
             "summary": "U1 có dấu hiệu rủi ro cao nhất.",
-            "ranked_suspects": [
+            "judgments": [
                 {
                     # Candidates are aliased by deterministic order: u2 (score 2) -> U1, u1 -> U2
                     "user_alias": "U1",
-                    "rank": 1,
                     "risk_level": "HIGH",
                     "confidence": 0.9,
                     "detected_combinations": ["Kết hợp mở DevTools và thử in PDF"],
                     "reasoning": "Có tổ hợp hành vi trích xuất rõ ràng trong cùng phiên.",
-                    "recommended_action": "REVOKE_TOKENS",
                 },
                 {
                     "user_alias": "U2",
-                    "rank": 2,
                     "risk_level": "LOW",
                     "confidence": 0.4,
                     "detected_combinations": ["Thử copy nội dung"],
                     "reasoning": "Mới có một thao tác sao chép đơn lẻ.",
-                    "recommended_action": "MONITOR",
                 },
             ],
         }
@@ -131,7 +127,13 @@ def test_analyze_endpoint_end_to_end_pipeline():
     assert [item["user_id"] for item in body["ranked_suspects"]] == [str(u2), str(u1)]
     assert body["ranked_suspects"][0]["deterministic_score"] == 2.0
     assert body["ranked_suspects"][0]["breakdown"] == {"devtools": 1.0, "print": 1.0}
-    assert body["ranked_suspects"][0]["recommended_action"] == "REVOKE_TOKENS"
+    assert [item["rank"] for item in body["ranked_suspects"]] == [1, 2]
+    assert body["ranked_suspects"][0]["score_risk_level"] == "MEDIUM"
+    assert body["ranked_suspects"][0]["risk_level"] == "HIGH"
+    assert body["ranked_suspects"][0]["ai_above_score"] is True
+    assert body["ranked_suspects"][1]["score_risk_level"] == "LOW"
+    assert body["ranked_suspects"][1]["ai_above_score"] is False
+    assert "recommended_action" not in body["ranked_suspects"][0]
     assert body["summary"] == "b@lms.local có dấu hiệu rủi ro cao nhất."
 
     assert len(prompts) == 1

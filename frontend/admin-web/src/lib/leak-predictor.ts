@@ -2,7 +2,6 @@ import { isAxiosError } from "axios";
 import apiClient from "./api-client";
 
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-export type RecommendedAction = "MONITOR" | "WARN" | "REVOKE_TOKENS" | "SUSPEND_USER";
 
 export type AnalyzeLeakPayload = {
   from?: string;
@@ -20,12 +19,16 @@ export type SuspectRankItem = {
   deterministic_score: number;
   max_session_score: number;
   suspicious_session_count: number;
-  risk_level: RiskLevel;
-  confidence: number;
+  /** Mức rủi ro theo điểm, do code tính. */
+  score_risk_level: RiskLevel;
+  /** Nhận định của AI; null khi AI không trả nhận định cho người này. */
+  risk_level: RiskLevel | null;
+  confidence: number | null;
+  /** AI đánh giá rủi ro cao hơn mức theo điểm. */
+  ai_above_score: boolean;
   breakdown: Record<string, number>;
   detected_combinations: string[];
   reasoning: string;
-  recommended_action: RecommendedAction;
 };
 
 export type LeakAnalysisResponse = {

@@ -7,7 +7,6 @@ import {
   analyzeLeakPredictions,
   formatAiError,
   type LeakAnalysisResponse,
-  type RecommendedAction,
   type RiskLevel,
   type SuspectRankItem,
 } from "../../lib/leak-predictor";
@@ -17,20 +16,6 @@ const riskStyles: Record<RiskLevel, string> = {
   MEDIUM: "bg-amber-50 text-amber-800",
   HIGH: "bg-orange-50 text-orange-800",
   CRITICAL: "bg-red-50 text-red-700",
-};
-
-const actionStyles: Record<RecommendedAction, string> = {
-  MONITOR: "bg-neutral-100 text-neutral-700",
-  WARN: "bg-amber-50 text-amber-800",
-  REVOKE_TOKENS: "bg-orange-50 text-orange-800",
-  SUSPEND_USER: "bg-red-50 text-red-700",
-};
-
-const actionLabels: Record<RecommendedAction, string> = {
-  MONITOR: "Theo dõi thêm",
-  WARN: "Cảnh báo",
-  REVOKE_TOKENS: "Thu hồi token",
-  SUSPEND_USER: "Khóa tài khoản",
 };
 
 const groupLabels: Record<string, string> = {
@@ -260,7 +245,7 @@ export default function AiLeakPredictorPanel({
                       <th scope="col" className="px-3 py-3 font-medium">Rủi ro AI</th>
                       <th scope="col" className="px-3 py-3 font-medium">Điểm risk_score</th>
                       <th scope="col" className="px-3 py-3 font-medium">Hành vi & Lý giải</th>
-                      <th scope="col" className="px-3 py-3 text-right font-medium">Khuyến nghị</th>
+                      <th scope="col" className="px-3 py-3 text-right font-medium">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -277,14 +262,22 @@ export default function AiLeakPredictorPanel({
                           </span>
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <span
-                            className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${riskStyles[suspect.risk_level]}`}
-                          >
-                            {suspect.risk_level}
-                          </span>
-                          <div className="mt-1 text-xs text-neutral-500">
-                            Độ tin cậy: {Math.round(suspect.confidence * 100)}%
-                          </div>
+                          {suspect.risk_level ? (
+                            <>
+                              <span
+                                className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${riskStyles[suspect.risk_level]}`}
+                              >
+                                {suspect.risk_level}
+                              </span>
+                              {suspect.confidence !== null && (
+                                <div className="mt-1 text-xs text-neutral-500">
+                                  Độ tin cậy: {Math.round(suspect.confidence * 100)}%
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-xs text-neutral-500">Không có</span>
+                          )}
                         </td>
                         <td className="px-3 py-3 text-xs text-neutral-700 whitespace-nowrap">
                           <div>
@@ -317,11 +310,6 @@ export default function AiLeakPredictorPanel({
                         </td>
                         <td className="px-3 py-3 text-right">
                           <div className="flex flex-col items-end gap-2">
-                            <span
-                              className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${actionStyles[suspect.recommended_action]}`}
-                            >
-                              {actionLabels[suspect.recommended_action]}
-                            </span>
                             <div className="flex items-center gap-1.5">
                               <Link
                                 to={`/admin/users/${suspect.user_id}`}
