@@ -5,6 +5,9 @@
 - **OpenAPI runtime:** `GET /v3/api-docs` → HTTP 200, **68 path / 75 operation**
 - **Bộ kiểm thử:** [`tools/api_qa.sh`](tools/api_qa.sh) — gọi qua HTTP thật, không MockMvc
 
+> **Cập nhật 2026-12-04 (điều tra rò rỉ).** Các bảng bên dưới là lần chạy 01/12 và giữ nguyên. Từ đó backend có thêm
+> mapping; xem mục [Thay đổi sau lần chạy 01/12](#thay-đổi-sau-lần-chạy-0112).
+
 ## Kết quả đối chiếu
 
 | Đối chiếu | Kết quả |
@@ -124,6 +127,24 @@ trả về đúng như kỳ vọng của kịch bản. Tất cả đều chạy 
 | 73 | `POST` | `/api/v1/users/me/loans/{loanId}/return` | 2 | 200, 404 | khoản mượn của người khác → 404 |
 | 74 | `POST` | `/api/v1/users/me/password` | 2 | 200, 400 | mật khẩu hiện tại sai → 400 |
 | 75 | `GET` | `/api/v1/users/me/reviews` | 1 | 200 | — |
+
+## Thay đổi sau lần chạy 01/12
+
+OpenAPI runtime (`GET /v3/api-docs`, 2026-12-04): **93 path / 101 operation**. Tài liệu
+[`docs/api/openapi.json`](../api/openapi.json) có **71 path / 78 operation**: 75 operation cũ cộng 3 operation điều
+tra rò rỉ. 23 operation còn lại (`book-preview-logs`, `dev-v6`, `page-matching`, đọc thử công khai,
+`external-preview`) chưa có tài liệu; `.tools/enrich_openapi.py` liệt kê chúng trong `PENDING` và in cảnh báo mỗi lần
+sinh spec.
+
+| # | Method | Path | Bằng chứng | Mã HTTP đã kiểm | Kịch bản biên (kèm mã) |
+|---|---|---|---|---|---|
+| 76 | `POST` | `/api/v1/admin/leak-predictions/analyze` | MockMvc (`AdminLeakPredictionControllerWebTest`), giả lập AI qua HTTP (`LeakPredictionServiceTest`) | 200, 400, 404, 429, 502, 503 | `top_k=500` → 400 `VALIDATION_FAILED`; token khớp trực tiếp không tồn tại → 404 `CANARY_TOKEN_NOT_FOUND`; `book_id` khác sách của token → 400; quá 5 lần/phút → 429; AI từ chối khóa → 502; AI không chạy → 503; lưu lịch sử lỗi → vẫn 200, không có `Location` |
+| 77 | `GET` | `/api/v1/admin/leak-predictions/investigations` | MockMvc; SQL thật trên PostgreSQL (`LeakInvestigationServiceIntegrationTest`) | 200, 400 | lọc theo `bookId`, mới nhất trước; `page=-1` → 400 `VALIDATION_FAILED` |
+| 78 | `GET` | `/api/v1/admin/leak-predictions/investigations/{id}` | MockMvc; SQL thật trên PostgreSQL | 200, 404 | id không tồn tại → 404 `LEAK_INVESTIGATION_NOT_FOUND` |
+
+Ba operation này chưa có trong `api_qa.sh` (ca thành công của `/analyze` cần `ai-leak-predictor` và khóa Gemini), nên
+ví dụ thành công trong spec là ví dụ minh họa (⚠). Maven test suite ngày 04/12: **329 test, 0 failure, 0 error,
+11 skip**.
 
 ## Cách tái lập
 

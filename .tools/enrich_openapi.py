@@ -49,6 +49,7 @@ ERRORS = {
     "LOAN_NOT_FOUND": (404, "Loan not found: {loanId}"),
     "REVIEW_NOT_FOUND": (404, "Review not found: {reviewId}"),
     "CANARY_TOKEN_NOT_FOUND": (404, "reading link not found"),
+    "LEAK_INVESTIGATION_NOT_FOUND": (404, "leak investigation not found"),
     "EMAIL_ALREADY_REGISTERED": (409, "email is already registered"),
     "EMAIL_REGISTERED_WITH_PASSWORD": (
         409, "this email is already registered with a password; log in with email and password instead"),
@@ -87,12 +88,19 @@ ERRORS = {
     "RATE_LIMITED": (429, "too many requests; try again later"),
     "EMAIL_VERIFICATION_DELIVERY_FAILED": (
         503, "verification email could not be delivered; request a new email and try again"),
+    # Lỗi proxy sang ai-leak-predictor (LeakPredictionException); message 503 có thể là chi tiết do AI trả về.
+    "AI_SERVICE_AUTH_FAILED": (
+        502, "AI leak predictor rejected the internal API key; AI_LEAK_INTERNAL_API_KEY must match INTERNAL_API_KEY"),
+    "AI_SERVICE_ERROR": (502, "AI leak predictor returned HTTP 500"),
+    "AI_SERVICE_NOT_CONFIGURED": (503, "AI leak predictor is not configured (set AI_LEAK_INTERNAL_API_KEY)"),
+    "AI_SERVICE_UNREACHABLE": (503, "AI leak predictor is unreachable or timed out"),
+    "AI_ANALYSIS_UNAVAILABLE": (503, "AI analysis is temporarily unavailable"),
 }
 STATUS_TITLE = {
     400: "Yêu cầu không hợp lệ", 401: "Chưa xác thực", 403: "Bị từ chối", 404: "Không tìm thấy",
     409: "Xung đột trạng thái", 410: "Không còn hiệu lực", 413: "Tệp quá lớn",
     415: "Sai loại tệp", 422: "Vi phạm quy tắc nghiệp vụ", 429: "Vượt giới hạn tần suất",
-    503: "Dịch vụ tạm thời không khả dụng",
+    502: "Dịch vụ phía sau trả lỗi", 503: "Dịch vụ tạm thời không khả dụng",
 }
 
 # --------------------------------------------------------------------------- tag
@@ -115,6 +123,8 @@ TAGS = [
     ("Quản trị — Canary", "Danh sách/gom nhóm token, chi tiết, lịch sử đọc, sự kiện đọc, tra cứu, thu hồi."),
     ("Quản trị — Sự kiện bảo mật", "Xem và lọc nhật ký sự kiện bảo mật."),
     ("Quản trị — Kiểm duyệt đánh giá", "Xem toàn bộ đánh giá, ẩn/khôi phục/xóa."),
+    ("Quản trị — Điều tra rò rỉ",
+     "Xếp hạng nghi vấn theo điểm Re(w) kèm nhận định AI (chuyển tiếp sang ai-leak-predictor) và lịch sử các lần chạy."),
 ]
 
 AUTH, PUB, ME = "/api/v1/public/auth", "/api/v1/public/books", "/api/v1/users/me"
@@ -270,17 +280,80 @@ OPERATIONS = {
     ("patch", f"{ADM}/reviews/{{reviewId}}/hide"): (17, "Ẩn đánh giá", ["REVIEW_NOT_FOUND"], None),
     ("patch", f"{ADM}/reviews/{{reviewId}}/restore"): (17, "Khôi phục đánh giá", ["REVIEW_NOT_FOUND"], None),
     ("delete", f"{ADM}/reviews/{{reviewId}}"): (17, "Xóa đánh giá", ["REVIEW_NOT_FOUND"], None),
+
+    ("post", f"{ADM}/leak-predictions/analyze"): (18, "Xếp hạng nghi vấn rò rỉ (Re(w) + nhận định AI)",
+        ["CANARY_TOKEN_NOT_FOUND", "RATE_LIMITED", "AI_SERVICE_AUTH_FAILED", "AI_SERVICE_ERROR",
+         "AI_SERVICE_NOT_CONFIGURED", "AI_SERVICE_UNREACHABLE", "AI_ANALYSIS_UNAVAILABLE"],
+        "Body và phản hồi dùng snake_case, theo hợp đồng của ai-leak-predictor. Mọi trường tùy chọn: mặc định "
+        "30 ngày gần nhất, top 10. Thứ hạng do code tính theo Re(w) (thang 0–100); Gemini chỉ thêm `risk_level`, "
+        "`confidence`, `reasoning` và không đổi thứ tự. `direct_match_token_id` là canary token đọc được trên ảnh "
+        "rò: người đọc của token đứng đầu với `direct_match: true`; chưa có `book_id` thì lấy sách của token, "
+        "`book_id` khác sách của token trả `400`. Giới hạn mặc định 5 lần/phút/admin. Mỗi lần thành công được "
+        "lưu vào lịch sử, `Location` trỏ tới bản đã lưu (lưu thất bại thì vẫn trả kết quả, không có `Location`)."),
+    ("get", f"{ADM}/leak-predictions/investigations"): (18, "Lịch sử điều tra rò rỉ (phân trang)",
+        ["VALIDATION_FAILED"], "Mới nhất trước, 20 dòng mỗi trang. Danh sách không kèm `result`."),
+    ("get", f"{ADM}/leak-predictions/investigations/{{id}}"): (18, "Chi tiết một lần điều tra rò rỉ",
+        ["LEAK_INVESTIGATION_NOT_FOUND"], "`result` là nguyên phản hồi đã lưu của `/analyze`."),
+}
+
+# Endpoint có trong backend nhưng chưa viết tài liệu: bỏ khỏi spec, liệt kê khi chạy để không bị quên.
+# Thuộc các tính năng đọc thử PDF, watermark V6 và page-matching.
+PENDING = {
+    ("get", f"{ADM}/book-preview-logs"), ("get", f"{ADM}/book-preview-logs/by-canary"),
+    ("get", f"{ADM}/book-preview-logs/leak-reference"), ("get", f"{ADM}/book-preview-logs/lookup"),
+    ("get", f"{ADM}/book-preview-logs/original-page"), ("post", f"{ADM}/book-preview-logs/analyze-image"),
+    ("post", f"{ADM}/book-preview-logs/check-leak"), ("post", f"{ADM}/book-preview-logs/lookup-image"),
+    ("get", f"{ADM}/dev-v6/pages"), ("get", f"{ADM}/dev-v6/previews"), ("get", f"{ADM}/dev-v6/previews/{{session}}"),
+    ("post", f"{ADM}/dev-v6/previews"), ("post", f"{ADM}/dev-v6/trace"),
+    ("get", f"{ADM}/page-matching/pages/{{documentId}}/{{pageNumber}}"), ("post", f"{ADM}/page-matching/align"),
+    ("post", f"{ADM}/page-matching/decode-qr"), ("post", f"{ADM}/page-matching/identify"),
+    ("post", f"{ADM}/page-matching/preprocess/{{method}}/{{documentId}}/{{pageNumber}}"),
+    ("get", f"{PUB}/{{bookId}}/preview/pages/{{pageNumber}}"), ("get", f"{PUB}/{{bookId}}/preview/source"),
+    ("post", f"{PUB}/{{bookId}}/preview/events"), ("post", f"{PUB}/{{bookId}}/preview/sessions"),
+    ("post", f"{ME}/books/{{bookId}}/external-preview"),
 }
 
 # Hành vi sai đã quan sát được: tài liệu ghi đúng thực tế cho tới khi backend được sửa.
 # Hiện không còn: PUT sách đổi sang ISBN-13 của sách khác đã trả `409 ISBN13_ALREADY_EXISTS`.
 KNOWN_DEFECTS = {}
 # Ca thành công không tự động gọi được (cần Google ID token thật).
+_LEAK_SUSPECT = {
+    "rank": 1, "direct_match": True, "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "email": "reader@example.com", "full_name": "Nguyễn Văn A", "user_status": "ACTIVE",
+    "deterministic_score": 41.7, "raw_score": 30.0, "max_session_score": 22.0, "suspicious_session_count": 2,
+    "score_risk_level": "HIGH", "risk_level": "CRITICAL", "confidence": 0.8, "ai_above_score": True,
+    "breakdown": {"screenshot": 15.0, "devtools": 8.0, "copy": 4.0}, "context_points": {"multi-ip": 3.0},
+    "raw_counts": {"screenshot": 5, "devtools": 2, "copy": 2}, "capped_counts": {"screenshot": 3, "devtools": 2, "copy": 2},
+    "detected_combinations": ["Mở DevTools ngay trước khi chụp màn hình"],
+    "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau.",
+}
+_LEAK_RESULT = {
+    "window": {"from": "2026-11-01T00:00:00Z", "to": "2026-12-01T00:00:00Z",
+               "book_id": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f"},
+    "total_candidates_evaluated": 4, "model": "gemini-3.8-flash",
+    "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+    "ranked_suspects": [_LEAK_SUSPECT],
+}
+_LEAK_INVESTIGATION = {
+    "id": "5b0c8e1a-7f3d-4a2b-9c1d-2e3f4a5b6c7d", "createdAt": "2026-12-01T03:15:00Z",
+    "adminId": "1d2e3f4a-5b6c-7d8e-9f0a-1b2c3d4e5f6a", "adminEmail": "admin@example.com",
+    "bookId": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f", "bookTitle": "Clean Code",
+    "directMatchTokenId": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
+    "windowFrom": "2026-11-01T00:00:00Z", "windowTo": "2026-12-01T00:00:00Z", "model": "gemini-3.8-flash",
+    "candidateCount": 4, "suspectCount": 1, "topSuspectUserId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "topSuspectEmail": "reader@example.com", "topSuspectScore": 41.7,
+    "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+}
 ILLUSTRATIVE_SUCCESS = {
     ("post", f"{AUTH}/google"): {
         "accessToken": "<access-token>", "refreshToken": "<refresh-token>",
         "user": {"id": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "fullName": "Nguyễn Văn A",
                  "email": "reader@example.com", "role": "USER"}},
+    # Cần ai-leak-predictor và khóa Gemini nên chưa có trong lần thu minh chứng tự động.
+    ("post", f"{ADM}/leak-predictions/analyze"): _LEAK_RESULT,
+    ("get", f"{ADM}/leak-predictions/investigations"): {
+        "content": [_LEAK_INVESTIGATION], "page": {"size": 20, "number": 0, "totalElements": 1, "totalPages": 1}},
+    ("get", f"{ADM}/leak-predictions/investigations/{{id}}"): {**_LEAK_INVESTIGATION, "result": _LEAK_RESULT},
 }
 
 # --------------------------------------------------------------------------- phân trang
@@ -371,6 +444,77 @@ EXAMPLES = {
     "CanaryRevokeRequest": {"reason": "ADMIN"},
     "CanaryRevokeForUserRequest": {"userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6"},
     "SecurityEventRequest": {"eventType": "PRINT_ATTEMPT", "severity": "MEDIUM", "pageUrl": "/books/demo"},
+    "LeakAnalysisRequest": {"from": "2026-11-01T00:00:00Z", "to": "2026-12-01T00:00:00Z",
+                            "direct_match_token_id": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d", "top_k": 10},
+}
+# DTO ghi với @JsonInclude(NON_NULL): field null bị bỏ hẳn, nên chỉ những field luôn có mới là required.
+RESPONSE_REQUIRED = {
+    "LeakInvestigationResponse": ["id", "createdAt", "windowFrom", "windowTo", "model", "candidateCount",
+                                  "suspectCount", "summary"],
+}
+FIELD_DESCRIPTIONS = {
+    ("LeakAnalysisRequest", "from"): "Đầu cửa sổ dữ liệu; mặc định `to` trừ 30 ngày.",
+    ("LeakAnalysisRequest", "to"): "Cuối cửa sổ dữ liệu; mặc định thời điểm gọi.",
+    ("LeakAnalysisRequest", "book_id"): "Chỉ xét người đọc sách này; bỏ trống là mọi sách.",
+    ("LeakAnalysisRequest", "top_k"): "Số người xếp theo điểm, mặc định 10 (không tính người khớp trực tiếp).",
+    ("LeakAnalysisRequest", "direct_match_token_id"):
+        "Canary token đọc được trên ảnh rò. Token không tồn tại trả `404 CANARY_TOKEN_NOT_FOUND`.",
+    ("LeakInvestigationResponse", "bookId"): "Bỏ trống khi lần chạy xét mọi sách hoặc sách đã bị xóa.",
+    ("LeakInvestigationResponse", "topSuspectEmail"): "Email người đứng đầu tại thời điểm chạy.",
+    ("LeakInvestigationResponse", "topSuspectScore"): "Re(w) của người đứng đầu, thang 0–100.",
+    ("LeakInvestigationResponse", "result"): "Chỉ có ở API chi tiết.",
+}
+_RISK = {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}
+_POINTS = {"type": "object", "additionalProperties": {"type": "number"}}
+_COUNTS = {"type": "object", "additionalProperties": {"type": "integer"}}
+# Phản hồi của ai-leak-predictor: backend trả nguyên văn nên springdoc chỉ thấy kiểu `string`.
+LEAK_SCHEMAS = {
+    "LeakAnalysisResponse": {
+        "type": "object", "description": "Kết quả xếp hạng nghi vấn, nguyên văn từ ai-leak-predictor (snake_case).",
+        "required": ["window", "total_candidates_evaluated", "model", "summary", "ranked_suspects"],
+        "properties": {
+            "window": {"type": "object", "required": ["from", "to", "book_id"], "properties": {
+                "from": {"type": "string", "format": "date-time"},
+                "to": {"type": "string", "format": "date-time"},
+                "book_id": {"type": ["string", "null"], "format": "uuid"}}},
+            "total_candidates_evaluated": {"type": "integer", "description": "Số người đọc trong phạm vi."},
+            "model": {"type": "string", "description": "Model Gemini đã trả lời; không cần gọi AI (không ai trong phạm vi hoặc mọi người 0 điểm) thì là model cấu hình mặc định."},
+            "summary": {"type": "string"},
+            "ranked_suspects": {"type": "array", "items": {"$ref": "#/components/schemas/LeakSuspect"},
+                                "description": "Người khớp trực tiếp trước, sau đó theo Re(w) giảm dần."},
+        },
+    },
+    "LeakSuspect": {
+        "type": "object",
+        "required": ["rank", "direct_match", "user_id", "email", "full_name", "user_status", "deterministic_score",
+                     "raw_score", "max_session_score", "suspicious_session_count", "score_risk_level", "risk_level",
+                     "confidence", "ai_above_score", "breakdown", "context_points", "raw_counts", "capped_counts",
+                     "detected_combinations", "reasoning"],
+        "properties": {
+            "rank": {"type": "integer", "minimum": 1},
+            "direct_match": {"type": "boolean", "description": "Xác định từ mã trên ảnh rò, đứng đầu bất kể điểm."},
+            "user_id": {"type": "string", "format": "uuid"},
+            "email": {"type": "string"},
+            "full_name": {"type": "string"},
+            "user_status": {"type": "string"},
+            "deterministic_score": {"type": "number", "description": "Re(w) quy về thang 0–100."},
+            "raw_score": {"type": "number", "description": "Re(w) chưa quy đổi: tổng `breakdown` và `context_points`."},
+            "max_session_score": {"type": "number"},
+            "suspicious_session_count": {"type": "integer"},
+            "score_risk_level": {**_RISK, "description": "Mức rủi ro theo điểm, do code tính."},
+            "risk_level": {"type": ["string", "null"], "enum": _RISK["enum"] + [None],
+                           "description": "Nhận định của AI; `null` khi AI không trả lời cho người này."},
+            "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1,
+                           "description": "AI tự đánh giá, chưa hiệu chuẩn; không phải xác suất."},
+            "ai_above_score": {"type": "boolean", "description": "AI đánh giá rủi ro cao hơn mức theo điểm."},
+            "breakdown": {**_POINTS, "description": "Điểm từng nhóm hành vi sau trần."},
+            "context_points": {**_POINTS, "description": "Điểm ngữ cảnh, ví dụ `multi-ip`."},
+            "raw_counts": {**_COUNTS, "description": "Số lần thực tế của từng nhóm."},
+            "capped_counts": {**_COUNTS, "description": "Số lần được tính sau trần."},
+            "detected_combinations": {"type": "array", "items": {"type": "string"}},
+            "reasoning": {"type": "string"},
+        },
+    },
 }
 
 
@@ -441,6 +585,11 @@ def patch_parameters(method, path, op):
             p["description"] = "Canary token lấy từ `url` khi xin quyền đọc."
         elif name == "value":
             p["description"] = "Token đầy đủ, URL đọc, hoặc tiền tố token (≥ 6 ký tự)."
+        elif name == "page" and path == f"{ADM}/leak-predictions/investigations":
+            p["description"] = "Số trang, bắt đầu từ 0; số âm trả `400`."
+            p["schema"]["minimum"] = 0
+        elif name == "bookId" and path == f"{ADM}/leak-predictions/investigations":
+            p["description"] = "Chỉ lấy các lần chạy của sách này."
     return params
 
 
@@ -465,6 +614,10 @@ def patch_special(method, path, op):
         pdf_response(op, ranged=False)
     if (method, path) == ("get", "/api/v1/books/{bookId}/reviews/me"):
         op["responses"]["404"] = {"description": "Chưa có đánh giá cho sách này. Phản hồi không có body."}
+    if (method, path) == ("post", f"{ADM}/leak-predictions/analyze"):
+        op["responses"]["200"]["content"] = {"application/json": {"schema": ref("LeakAnalysisResponse")}}
+        op["responses"]["200"]["headers"] = {
+            "Location": text_header("`/api/v1/admin/leak-predictions/investigations/{id}` của bản đã lưu.")}
     if (method, path) == ("post", f"{ADM}/loans/mark-overdue"):
         op["responses"]["200"]["content"] = {"application/json": {"schema": {
             "type": "object", "required": ["updated"], "properties": {
@@ -550,6 +703,11 @@ def patch_schemas(schemas):
     verify["properties"]["code"]["pattern"] = "^[0-9]{6}$"
     for name, example in EXAMPLES.items():
         schemas[name]["example"] = example
+    for (name, field), text in FIELD_DESCRIPTIONS.items():
+        schemas[name]["properties"][field]["description"] = text
+    schemas.update(LEAK_SCHEMAS)
+    schemas["LeakInvestigationResponse"]["properties"]["result"] = {
+        **ref("LeakAnalysisResponse"), "description": FIELD_DESCRIPTIONS[("LeakInvestigationResponse", "result")]}
 
 
 def request_line(record):
@@ -693,15 +851,40 @@ def mark_response_fields_required(spec):
                     walk(response)
     for name in seen:
         schema = schemas[name]
-        if name.startswith("Page") or name == "SortObject" or "properties" not in schema:
+        if name.startswith("Page") or name == "SortObject" or "properties" not in schema or name in LEAK_SCHEMAS:
             continue
-        schema["required"] = list(schema["properties"])
+        schema["required"] = RESPONSE_REQUIRED.get(name, list(schema["properties"]))
+
+
+def drop_unused_schemas(spec):
+    """Bỏ schema chỉ endpoint PENDING dùng tới, để spec không có schema mồ côi."""
+    schemas = spec["components"]["schemas"]
+    used = {"ApiError", "SpringError"}
+
+    def walk(node):
+        if isinstance(node, dict):
+            target = node.get("$ref", "").rpartition("/")[2]
+            if target and target not in used:
+                used.add(target)
+                walk(schemas[target])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(spec["paths"])
+    for name in ("ApiError", "SpringError"):
+        walk(schemas[name])
+    for name in sorted(set(schemas) - used):
+        del schemas[name]
 
 
 def main():
     spec = load(SOURCE)
     actual = {(m, p) for p, item in spec["paths"].items() for m in item if m in METHODS}
-    undocumented, stale = sorted(actual - set(OPERATIONS)), sorted(set(OPERATIONS) - actual)
+    undocumented = sorted(actual - set(OPERATIONS) - PENDING)
+    stale = sorted((set(OPERATIONS) | PENDING) - actual)
     if undocumented or stale:
         sys.exit(f"OPERATIONS lệch với backend.\n  Chưa khai báo: {undocumented}\n  Không còn tồn tại: {stale}")
 
@@ -786,6 +969,10 @@ def main():
     spec["paths"] = paths
     mark_response_fields_required(spec)
     schemas.pop("Pageable", None)  # đã được tách thành page/size/sort
+    drop_unused_schemas(spec)
+    print(f"CẢNH BÁO: {len(PENDING)} endpoint chưa có tài liệu, không đưa vào spec:")
+    for method, path in sorted(PENDING, key=lambda op: (op[1], op[0])):
+        print("  ", method.upper(), path)
     spec = {k: spec[k] for k in ("openapi", "info", "servers", "tags", "paths", "components")}
     if EVIDENCE.exists():
         evidence = json.loads(EVIDENCE.read_text(encoding="utf-8"))

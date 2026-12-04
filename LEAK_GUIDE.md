@@ -152,55 +152,85 @@ Giữ file `.env`, token và ảnh chụp phiên local trong môi trường th�
 
 ---
 
-## 5. Thiết kế: liên kết leak với canary và xếp hạng nghi vấn (chưa triển khai phần chấm điểm)
+## 5. Điều tra rò rỉ: liên kết leak với canary và xếp hạng nghi vấn
 
 ### 5.1 Luồng điều tra
 
-1. **Có ảnh rò:** vào **Truy vết rò rỉ**, xác định cuốn sách, trang và mã phiên.
-2. **Sang trang Canary:** từ mã phiên (hoặc mã `CNR-xxxxxx` đọc trên ảnh) lấy người dùng và dòng thời gian hành vi
-   trên cuốn sách đó. Phiên preview PDF gắn `canary_token_id`; bản đọc thử Google Books có token riêng, mã in trên lớp phủ.
-3. **Xếp hạng nghi vấn:** backend tính điểm Re(w) cho từng người đã đọc cuốn sách, chọn top 10.
-   LLM chỉ diễn giải kết quả đã tính, không tự tính và không đổi thứ tự.
+1. **Có ảnh rò:** vào **Truy vết rò rỉ** (`/admin/logs`), tải ảnh lên. Hệ thống đọc QR, nếu không được thì chấm
+   fingerprint V6. Ảnh chỉ còn mã `CNR-xxxxxx` (bản PDF đầy đủ, Google Books) thì tra ở ô **Tra mã CNR trên ảnh**.
+2. **Xếp hạng nghi vấn:** mỗi kết quả truy vết có ô **Xếp hạng nghi vấn** cho đúng cuốn sách đó (mặc định 30 ngày,
+   top 10; giới hạn 5 lần/phút/admin). Với mã CNR, bấm **Xếp hạng nghi vấn** ở token tìm được.
+3. **Hành động từ bảng:** mỗi dòng có **Xem trên Canary** (mở danh sách người đọc × sách đã lọc sẵn), **Hồ sơ**, và
+   **Thu hồi token** (mọi token đang hoạt động của người đó cho sách này).
+4. **Xem lại:** mục **Lịch sử xếp hạng nghi vấn** ở cùng trang liệt kê mọi lần đã chạy; mở lại kết quả không tốn
+   lượt gọi AI (xem 5.4).
 
-Hai trường hợp:
+| Ảnh cho biết | Bảng xếp hạng |
+| --- | --- |
+| Phiên gắn canary token (QR, V6 đã xác nhận, mã CNR) | Người đọc của token đứng đầu với nhãn **Khớp trực tiếp**, bất kể điểm; những người đọc khác của sách xếp sau theo Re(w) |
+| Phiên đọc thử không gắn canary token | Không ghim được ai; xếp người đọc của sách theo Re(w) |
+| Chỉ biết sách (V6 chưa đủ ngưỡng, ảnh bị cắt) | Xếp mọi người đọc sách theo Re(w) |
 
-| Trường hợp | Ảnh cho biết | Việc cần làm |
-| --- | --- | --- |
-| Đọc được mã phiên (QR, V6, hoặc mã nhìn thấy) | Đúng phiên, đúng người | Không cần xếp hạng; chỉ xem hành vi của người đó |
-| Không đọc được (ảnh chụp điện thoại, bị cắt nhỏ) | Chỉ biết sách, có khi biết trang | Xếp hạng mọi người từng đọc sách, lấy top 10 |
+Token đọc được trên ảnh không rời LMS: backend tra ra người đọc rồi chỉ gửi id người đó sang `ai-leak-predictor`.
 
 ### 5.2 Công thức
 
-`Re(w) = Σ min(số lần, trần) × hệ số` cộng điểm ngữ cảnh, quy về thang 0 đến 100. Hệ số đặt trong cấu hình,
-không viết cứng trong code. Mỗi người hiển thị bảng từng khoản điểm và nguồn của nó.
+`Re(w) = Σ min(số lần, trần) × hệ số` cộng điểm ngữ cảnh, quy về thang 0–100:
+`điểm = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm cộng mọi điểm ngữ cảnh (mặc định
+69 + 3 = 72). Trần tính trên toàn bộ khoảng thời gian của mỗi người; hai sự kiện cùng loại cách nhau dưới 2 giây
+tính là một. Hệ số và trần mặc định nằm trong `ai-leak-predictor`, đổi được qua `ACTION_WEIGHTS`/`ACTION_CAPS` (JSON)
+trong `.env` của service. Bảng kết quả hiện từng khoản điểm của mỗi người.
 
-| Hành động | Hệ số | Trần số lần |
+| Hành động | Nhóm | Hệ số | Trần số lần |
+| --- | --- | --- | --- |
+| Sửa hoặc gỡ lớp mã hiển thị (`WATERMARK_TAMPERED`) | `watermark-tamper` | 8 | 2 |
+| PrtSc, Snipping Tool (Win+Shift kèm mất focus) | `screenshot` | 5 | 3 |
+| Mở DevTools (`DEVTOOLS_DETECTED`) | `devtools` | 4 | 2 |
+| In (Ctrl+P, `beforeprint`) | `print` | 3 | 2 |
+| Sao chép (Ctrl+C) | `copy` | 2 | 3 |
+| Chọn tất cả (Ctrl+A) | `select-all` | 2 | 3 |
+| Lưu trang, xem nguồn (Ctrl+S/U) | `save` | 2 | 2 |
+| F12, Ctrl+Shift+I/J/C | `devtools-shortcut` | 1 | 3 |
+| Chuột phải | `right-click` | 1 | 3 |
+| Rời cửa sổ (`PREVIEW_FOCUS_LOST`) | `blur` | 0,5 | 4 |
+
+Không tính: chỉ giữ Win+Shift mà không mất focus; lần rời cửa sổ cách lần chụp màn hình không quá 5 giây (đã được
+giải thích bởi lần chụp đó).
+
+| Điểm ngữ cảnh | Điểm | Trạng thái |
 | --- | --- | --- |
-| Sửa hoặc gỡ lớp mã hiển thị (`WATERMARK_TAMPERED`) | 8 | 2 |
-| PrtSc, Snipping Tool (Win+Shift có blur) | 5 | 3 |
-| Mở DevTools (`DEVTOOLS_DETECTED`) | 4 | 2 |
-| In (Ctrl+P, `beforeprint`) | 3 | 2 |
-| Sao chép, chọn tất cả (Ctrl+C/A) | 2 | 3 |
-| Lưu trang, xem nguồn (Ctrl+S/U) | 2 | 2 |
-| F12, Ctrl+Shift+I, chuột phải | 1 | 3 |
-| Rời cửa sổ không rõ lý do (blur) | 0,5 | 4 |
+| Từ 3 IP khác nhau trở lên | +3 | Đã tính (IP từ mọi sự kiện đọc và `security_event_log`) |
+| Đã xem đúng trang xuất hiện trong ảnh rò | +10 | Chưa tính: cần ghi sự kiện xem trang trong bản đọc |
+| Đọc gần thời điểm ảnh rò | +3 | Chưa tính: cần biết thời điểm ảnh |
+| Đọc dồn nhiều trang trong thời gian rất ngắn | +3 | Chưa tính: cần sự kiện xem trang |
 
-| Điểm ngữ cảnh | Điểm | Điều kiện dữ liệu |
-| --- | --- | --- |
-| Đã xem đúng trang xuất hiện trong ảnh rò | +10 | Cần ghi sự kiện xem trang trong bản đọc (chưa có) |
-| Từ 3 IP khác nhau trở lên | +3 | Đã có |
-| Đọc gần thời điểm ảnh rò | +3 | Cần biết thời điểm ảnh |
-| Đọc dồn nhiều trang trong thời gian rất ngắn | +3 | Cần sự kiện xem trang |
+Mức rủi ro theo điểm: dưới 10 là thấp, từ 10 trung bình, từ 25 cao, từ 50 rất cao. Người đọc không có hành vi đáng
+ngờ vẫn có trong bảng với 0 điểm, xếp cuối. Cùng điểm thì xếp theo điểm phiên cao nhất, rồi số phiên đáng ngờ.
 
-Người không có trang trùng và không có hành vi đáng ngờ vẫn xếp cuối danh sách, không bị loại.
+Nguồn sự kiện: `canary_reading_event` (bỏ các dòng sao chép từ `security_event_log`), `security_event_log`, và
+`book_preview_event` của phiên đọc thử không gắn canary token. Mỗi hành vi chỉ được đếm một lần.
 
-### 5.3 Vai trò của LLM
+### 5.3 Vai trò của AI
 
-LLM nhận công thức dạng văn bản, hành động và số lần của từng người, từng khoản điểm và tổng Re(w) đã tính sẵn, kèm
-chỉ dẫn không tính lại, không đổi thứ tự. Nó chỉ viết phần giải thích ("vì sao người này đứng đầu") và nêu điểm bất
-thường. Gửi sang LLM bằng mã ẩn danh, không gửi email.
+Gemini nhận công thức, hệ số, trần, số lần và từng khoản điểm đã tính sẵn của mỗi người, kèm chỉ dẫn không tính lại
+và không đổi thứ tự. Với mỗi người, nó trả mức rủi ro, độ tin cậy, các tổ hợp hành vi bất thường và lý do. Bảng đặt
+nhận định này cạnh điểm:
 
-### 5.4 Lưu ý
+- Dòng tô vàng **AI cho cao hơn điểm**: AI đánh giá rủi ro cao hơn mức theo điểm. Đây là ca nên xem kỹ.
+- **Tin cậy** là AI tự đánh giá, chưa hiệu chuẩn, không phải xác suất người đó làm rò rỉ.
+- Không có ai trong phạm vi, hoặc mọi người đều 0 điểm: không gọi Gemini.
+
+Dữ liệu gửi sang Gemini dùng mã ẩn danh (`U1`, `S1`, `IP-A`), không gửi email, họ tên hay IP thật.
+
+### 5.4 Lịch sử điều tra
+
+Mỗi lần xếp hạng thành công được LMS lưu vào bảng `leak_investigation` (Flyway V25): người chạy, sách, token khớp
+trực tiếp, khoảng thời gian, model, người đứng đầu và nguyên kết quả. API:
+`GET /api/v1/admin/leak-predictions/investigations?page=&bookId=` và `.../investigations/{id}`.
+Bảng trong lịch sử chỉ để xem, không có nút thu hồi token.
+
+### 5.5 Lưu ý
 
 - Kết quả là manh mối điều tra, không phải bằng chứng: người đọc bình thường cũng có thể bấm PrtSc.
 - Hành vi trong khung Google Books (khác origin) không bắt được; chỉ bắt các sự kiện ngoài khung.
+- Cần cả `ai-leak-predictor` đang chạy (xem `RUN_GUIDE.md` mục 6); xem lịch sử thì không cần.

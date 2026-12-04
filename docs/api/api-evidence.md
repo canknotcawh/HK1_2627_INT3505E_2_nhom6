@@ -2,8 +2,8 @@
 
 Thu lúc 2026-11-30T10:06:25Z từ backend chạy với database tạm. File này được sinh tự động bởi `.tools/enrich_openapi.py`, không sửa tay.
 
-- Số API: **75**; có ca thành công đã gọi thật: **74**.
-- Số ca (HTTP status + mã lỗi): **437**; đã gọi thật: **431**; chưa tái hiện được: **6**.
+- Số API: **78**; có ca thành công đã gọi thật: **74**.
+- Số ca (HTTP status + mã lỗi): **460**; đã gọi thật: **431**; chưa tái hiện được: **29**.
 - Token và mật khẩu đã được che; danh sách rút còn 2 phần tử. Phản hồi đầy đủ nằm trong `examples.json` và Swagger UI.
 
 ## Xác thực công khai
@@ -84,8 +84,8 @@ Yêu cầu gửi email đặt lại mật khẩu
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | Token lấy từ email | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"message": "Password has been reset. Please sign in again."}` |
+| 400 | EMAIL_VERIFICATION_INVALID | Token đặt lại sai hoặc đã dùng | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"status": 400, "code": "EMAIL_VERIFICATION_INVALID", "message": "verification code or link is invalid or expired", "timestamp": "2026-12-01T06:38:44.…` |
 | 400 | VALIDATION_FAILED | Thiếu trường bắt buộc | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-11-30T10:06:24.999155769Z", "fieldErrors": {"token"…` |
-| 400 | EMAIL_VERIFICATION_INVALID | Token đặt lại sai hoặc đã dùng | `POST /api/v1/public/auth/password-reset/confirm` | không gửi token | `{"status": 400, "code": "EMAIL_VERIFICATION_INVALID", "message": "verification code or link is invalid or expired", "timestamp": "2026-12-01T06:38:44.842300962Z"}` |
 | 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `POST /api/v1/public/auth/password-reset/confirm` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-01T06:38:44.869481106Z"}` |
 
 ### POST `/api/v1/public/auth/email-verification/confirm`
@@ -1003,3 +1003,49 @@ Xóa đánh giá
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `DELETE /api/v1/admin/reviews/00000000-0000-0000-0000-000000000000` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-11-30T10:06:25.398177429Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `DELETE /api/v1/admin/reviews/00000000-0000-0000-0000-000000000000` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-11-30T10:06:25.400188176Z"}` |
 | 404 | REVIEW_NOT_FOUND | Đánh giá không tồn tại | `DELETE /api/v1/admin/reviews/00000000-0000-0000-0000-000000000000` | token ADMIN | `{"status": 404, "code": "REVIEW_NOT_FOUND", "message": "Review not found: 00000000-0000-0000-0000-000000000000", "timestamp": "2026-11-30T10:06:24.849…` |
+
+## Quản trị — Điều tra rò rỉ
+
+### POST `/api/v1/admin/leak-predictions/analyze`
+
+Xếp hạng nghi vấn rò rỉ (Re(w) + nhận định AI)
+
+| HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
+|---|---|---|---|---|---|
+| 200 | — | ⚠ chưa tái hiện được | — | — | — |
+| 400 | VALIDATION_FAILED | ⚠ chưa tái hiện được | — | — | — |
+| 401 | UNAUTHORIZED | ⚠ chưa tái hiện được | — | — | — |
+| 403 | ACCOUNT_DISABLED | ⚠ chưa tái hiện được | — | — | — |
+| 403 | FORBIDDEN | ⚠ chưa tái hiện được | — | — | — |
+| 404 | CANARY_TOKEN_NOT_FOUND | ⚠ chưa tái hiện được | — | — | — |
+| 429 | RATE_LIMITED | ⚠ chưa tái hiện được | — | — | — |
+| 502 | AI_SERVICE_AUTH_FAILED | ⚠ chưa tái hiện được | — | — | — |
+| 502 | AI_SERVICE_ERROR | ⚠ chưa tái hiện được | — | — | — |
+| 503 | AI_ANALYSIS_UNAVAILABLE | ⚠ chưa tái hiện được | — | — | — |
+| 503 | AI_SERVICE_NOT_CONFIGURED | ⚠ chưa tái hiện được | — | — | — |
+| 503 | AI_SERVICE_UNREACHABLE | ⚠ chưa tái hiện được | — | — | — |
+
+### GET `/api/v1/admin/leak-predictions/investigations`
+
+Lịch sử điều tra rò rỉ (phân trang)
+
+| HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
+|---|---|---|---|---|---|
+| 200 | — | ⚠ chưa tái hiện được | — | — | — |
+| 400 | VALIDATION_FAILED | ⚠ chưa tái hiện được | — | — | — |
+| 401 | UNAUTHORIZED | ⚠ chưa tái hiện được | — | — | — |
+| 403 | ACCOUNT_DISABLED | ⚠ chưa tái hiện được | — | — | — |
+| 403 | FORBIDDEN | ⚠ chưa tái hiện được | — | — | — |
+
+### GET `/api/v1/admin/leak-predictions/investigations/{id}`
+
+Chi tiết một lần điều tra rò rỉ
+
+| HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
+|---|---|---|---|---|---|
+| 200 | — | ⚠ chưa tái hiện được | — | — | — |
+| 400 | — | ⚠ chưa tái hiện được | — | — | — |
+| 401 | UNAUTHORIZED | ⚠ chưa tái hiện được | — | — | — |
+| 403 | ACCOUNT_DISABLED | ⚠ chưa tái hiện được | — | — | — |
+| 403 | FORBIDDEN | ⚠ chưa tái hiện được | — | — | — |
+| 404 | LEAK_INVESTIGATION_NOT_FOUND | ⚠ chưa tái hiện được | — | — | — |

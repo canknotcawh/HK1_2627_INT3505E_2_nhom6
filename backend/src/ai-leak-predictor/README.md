@@ -123,7 +123,9 @@ Kiểm tra trạng thái service, model chính, danh sách model dự phòng và
 ```
 
 ### `POST /api/v1/leak-predictions/analyze`
-> Admin-web và người dùng gọi qua LMS: `POST http://localhost:8080/api/v1/admin/leak-predictions/analyze` (Bearer token admin), cùng body/response như dưới. Gọi thẳng cổng `6767` cần header `X-Internal-Api-Key`.
+> Admin-web (ô **Xếp hạng nghi vấn** trên trang **Truy vết rò rỉ**) gọi qua LMS: `POST http://localhost:8080/api/v1/admin/leak-predictions/analyze` (Bearer token admin), cùng body/response như dưới, nhưng nhận `direct_match_token_id` thay cho `direct_match_user_ids`. Gọi thẳng cổng `6767` cần header `X-Internal-Api-Key`.
+>
+> LMS lưu mỗi lần phân tích thành công vào bảng `leak_investigation` (Flyway V25) và trả header `Location`. Xem lại không cần service này: `GET /api/v1/admin/leak-predictions/investigations?page=&bookId=` và `GET .../investigations/{id}` (trường `result` là nguyên response bên dưới).
 
 Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`user_id IS NOT NULL`) trong cửa sổ thời gian.
 

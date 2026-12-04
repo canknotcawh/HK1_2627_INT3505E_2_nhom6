@@ -373,6 +373,9 @@ nhiên cho `INTERNAL_API_KEY` (AI service) và `AI_LEAK_INTERNAL_API_KEY` (backe
 
 **Các lần sau (đã cài xong — đảm bảo PostgreSQL ở mục 1 đang chạy):**
 
+Service đọc thẳng các bảng `book_preview_session`, `book_preview_event` (Flyway V18–V21) của LMS. DB còn ở phiên bản
+cũ thì chạy backend LMS một lần trước để Flyway nâng schema (tới V25), nếu không phân tích sẽ trả `503`.
+
 ```powershell
 cd backend/src/ai-leak-predictor
 python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
@@ -382,6 +385,9 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
   `POST /api/v1/admin/leak-predictions/analyze` (cần token ADMIN, giới hạn 5 lần/phút/admin);
   backend chuyển tiếp sang `6767` kèm header `X-Internal-Api-Key`. Backend và AI service phải chạy
   trên cùng máy (hoặc đặt `AI_LEAK_BASE_URL`).
+- Dùng trên giao diện: `admin-web` → **Truy vết rò rỉ** → ô **Xếp hạng nghi vấn** dưới mỗi kết quả truy vết (hoặc
+  ở token tìm được bằng mã CNR). Mỗi lần chạy được LMS lưu lại; mục **Lịch sử xếp hạng nghi vấn** cùng trang mở lại
+  kết quả cũ mà không cần AI service. Công thức và cách đọc bảng: `LEAK_GUIDE.md` mục 5.
 - Swagger UI: `http://localhost:6767/docs`
 - Health check: `GET http://localhost:6767/health`
 - Chạy test: `python -m pytest -v`

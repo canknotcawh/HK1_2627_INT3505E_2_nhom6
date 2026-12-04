@@ -83,6 +83,10 @@
     {
       "name": "Quản trị — Kiểm duyệt đánh giá",
       "description": "Xem toàn bộ đánh giá, ẩn/khôi phục/xóa."
+    },
+    {
+      "name": "Quản trị — Điều tra rò rỉ",
+      "description": "Xếp hạng nghi vấn theo điểm Re(w) kèm nhận định AI (chuyển tiếp sang ai-leak-predictor) và lịch sử các lần chạy."
     }
   ],
   "paths": {
@@ -926,6 +930,13 @@
                     "token": "<token trong email>",
                     "newPassword": "<mật khẩu mới>"
                   }
+                },
+                "loi_401_UNAUTHORIZED": {
+                  "summary": "❌ 401 — Gửi kèm Bearer token không hợp lệ",
+                  "value": {
+                    "token": "<token trong email>",
+                    "newPassword": "<mật khẩu mới>"
+                  }
                 }
               }
             }
@@ -960,16 +971,6 @@
                   "$ref": "#/components/schemas/ApiError"
                 },
                 "examples": {
-                  "EMAIL_VERIFICATION_INVALID": {
-                    "summary": "❌ EMAIL_VERIFICATION_INVALID — Token đặt lại sai hoặc đã dùng",
-                    "description": "Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 400",
-                    "value": {
-                      "status": 400,
-                      "code": "EMAIL_VERIFICATION_INVALID",
-                      "message": "verification code or link is invalid or expired",
-                      "timestamp": "2026-12-01T06:38:44.842300962Z"
-                    }
-                  },
                   "VALIDATION_FAILED": {
                     "summary": "❌ VALIDATION_FAILED — Thiếu trường bắt buộc",
                     "description": "Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 400",
@@ -982,6 +983,16 @@
                         "token": "must not be blank",
                         "newPassword": "must not be blank"
                       }
+                    }
+                  },
+                  "EMAIL_VERIFICATION_INVALID": {
+                    "summary": "❌ EMAIL_VERIFICATION_INVALID — Token đặt lại sai hoặc đã dùng",
+                    "description": "Đã gọi thật: `POST /api/v1/public/auth/password-reset/confirm` · không gửi token → HTTP 400",
+                    "value": {
+                      "status": 400,
+                      "code": "EMAIL_VERIFICATION_INVALID",
+                      "message": "verification code or link is invalid or expired",
+                      "timestamp": "2026-12-01T06:38:44.842300962Z"
                     }
                   }
                 }
@@ -13049,6 +13060,645 @@
           }
         }
       }
+    },
+    "/api/v1/admin/leak-predictions/analyze": {
+      "post": {
+        "tags": [
+          "Quản trị — Điều tra rò rỉ"
+        ],
+        "summary": "Xếp hạng nghi vấn rò rỉ (Re(w) + nhận định AI)",
+        "description": "Body và phản hồi dùng snake_case, theo hợp đồng của ai-leak-predictor. Mọi trường tùy chọn: mặc định 30 ngày gần nhất, top 10. Thứ hạng do code tính theo Re(w) (thang 0–100); Gemini chỉ thêm `risk_level`, `confidence`, `reasoning` và không đổi thứ tự. `direct_match_token_id` là canary token đọc được trên ảnh rò: người đọc của token đứng đầu với `direct_match: true`; chưa có `book_id` thì lấy sách của token, `book_id` khác sách của token trả `400`. Giới hạn mặc định 5 lần/phút/admin. Mỗi lần thành công được lưu vào lịch sử, `Location` trỏ tới bản đã lưu (lưu thất bại thì vẫn trả kết quả, không có `Location`).",
+        "operationId": "analyze",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeakAnalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeakAnalysisResponse"
+                },
+                "examples": {
+                  "minh_hoa": {
+                    "summary": "⚠ Ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "window": {
+                        "from": "2026-11-01T00:00:00Z",
+                        "to": "2026-12-01T00:00:00Z",
+                        "book_id": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f"
+                      },
+                      "total_candidates_evaluated": 4,
+                      "model": "gemini-3.8-flash",
+                      "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+                      "ranked_suspects": [
+                        {
+                          "rank": 1,
+                          "direct_match": true,
+                          "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                          "email": "reader@example.com",
+                          "full_name": "Nguyễn Văn A",
+                          "user_status": "ACTIVE",
+                          "deterministic_score": 41.7,
+                          "raw_score": 30.0,
+                          "max_session_score": 22.0,
+                          "suspicious_session_count": 2,
+                          "score_risk_level": "HIGH",
+                          "risk_level": "CRITICAL",
+                          "confidence": 0.8,
+                          "ai_above_score": true,
+                          "breakdown": {
+                            "screenshot": 15.0,
+                            "devtools": 8.0,
+                            "copy": 4.0
+                          },
+                          "context_points": {
+                            "multi-ip": 3.0
+                          },
+                          "raw_counts": {
+                            "screenshot": 5,
+                            "devtools": 2,
+                            "copy": 2
+                          },
+                          "capped_counts": {
+                            "screenshot": 3,
+                            "devtools": 2,
+                            "copy": 2
+                          },
+                          "detected_combinations": [
+                            "Mở DevTools ngay trước khi chụp màn hình"
+                          ],
+                          "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau."
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "`/api/v1/admin/leak-predictions/investigations/{id}` của bản đã lưu."
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "⚠ VALIDATION_FAILED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực. Mã: `UNAUTHORIZED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "⚠ UNAUTHORIZED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 401,
+                      "code": "UNAUTHORIZED",
+                      "message": "not authenticated or invalid token",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bị từ chối. Mã: `ACCOUNT_DISABLED`, `FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "ACCOUNT_DISABLED": {
+                    "summary": "⚠ ACCOUNT_DISABLED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 403,
+                      "code": "ACCOUNT_DISABLED",
+                      "message": "account is disabled",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "⚠ FORBIDDEN — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 403,
+                      "code": "FORBIDDEN",
+                      "message": "access denied",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã: `CANARY_TOKEN_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "CANARY_TOKEN_NOT_FOUND": {
+                    "summary": "⚠ CANARY_TOKEN_NOT_FOUND — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 404,
+                      "code": "CANARY_TOKEN_NOT_FOUND",
+                      "message": "reading link not found",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất. Mã: `RATE_LIMITED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "⚠ RATE_LIMITED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 429,
+                      "code": "RATE_LIMITED",
+                      "message": "too many requests; try again later",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Dịch vụ phía sau trả lỗi. Mã: `AI_SERVICE_AUTH_FAILED`, `AI_SERVICE_ERROR`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "AI_SERVICE_AUTH_FAILED": {
+                    "summary": "⚠ AI_SERVICE_AUTH_FAILED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 502,
+                      "code": "AI_SERVICE_AUTH_FAILED",
+                      "message": "AI leak predictor rejected the internal API key; AI_LEAK_INTERNAL_API_KEY must match INTERNAL_API_KEY",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "AI_SERVICE_ERROR": {
+                    "summary": "⚠ AI_SERVICE_ERROR — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 502,
+                      "code": "AI_SERVICE_ERROR",
+                      "message": "AI leak predictor returned HTTP 500",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Mã: `AI_SERVICE_NOT_CONFIGURED`, `AI_SERVICE_UNREACHABLE`, `AI_ANALYSIS_UNAVAILABLE`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "AI_SERVICE_NOT_CONFIGURED": {
+                    "summary": "⚠ AI_SERVICE_NOT_CONFIGURED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 503,
+                      "code": "AI_SERVICE_NOT_CONFIGURED",
+                      "message": "AI leak predictor is not configured (set AI_LEAK_INTERNAL_API_KEY)",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "AI_SERVICE_UNREACHABLE": {
+                    "summary": "⚠ AI_SERVICE_UNREACHABLE — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 503,
+                      "code": "AI_SERVICE_UNREACHABLE",
+                      "message": "AI leak predictor is unreachable or timed out",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "AI_ANALYSIS_UNAVAILABLE": {
+                    "summary": "⚠ AI_ANALYSIS_UNAVAILABLE — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 503,
+                      "code": "AI_ANALYSIS_UNAVAILABLE",
+                      "message": "AI analysis is temporarily unavailable",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/leak-predictions/investigations": {
+      "get": {
+        "tags": [
+          "Quản trị — Điều tra rò rỉ"
+        ],
+        "summary": "Lịch sử điều tra rò rỉ (phân trang)",
+        "description": "Mới nhất trước, 20 dòng mỗi trang. Danh sách không kèm `result`.",
+        "operationId": "investigations",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            },
+            "description": "Số trang, bắt đầu từ 0; số âm trả `400`."
+          },
+          {
+            "name": "bookId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Chỉ lấy các lần chạy của sách này."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelLeakInvestigationResponse"
+                },
+                "examples": {
+                  "minh_hoa": {
+                    "summary": "⚠ Ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "content": [
+                        {
+                          "id": "5b0c8e1a-7f3d-4a2b-9c1d-2e3f4a5b6c7d",
+                          "createdAt": "2026-12-01T03:15:00Z",
+                          "adminId": "1d2e3f4a-5b6c-7d8e-9f0a-1b2c3d4e5f6a",
+                          "adminEmail": "admin@example.com",
+                          "bookId": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f",
+                          "bookTitle": "Clean Code",
+                          "directMatchTokenId": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
+                          "windowFrom": "2026-11-01T00:00:00Z",
+                          "windowTo": "2026-12-01T00:00:00Z",
+                          "model": "gemini-3.8-flash",
+                          "candidateCount": 4,
+                          "suspectCount": 1,
+                          "topSuspectUserId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                          "topSuspectEmail": "reader@example.com",
+                          "topSuspectScore": 41.7,
+                          "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp."
+                        }
+                      ],
+                      "page": {
+                        "size": 20,
+                        "number": 0,
+                        "totalElements": 1,
+                        "totalPages": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`. Tham số sai kiểu hoặc thiếu trả cấu trúc `SpringError`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "⚠ VALIDATION_FAILED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực. Mã: `UNAUTHORIZED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "⚠ UNAUTHORIZED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 401,
+                      "code": "UNAUTHORIZED",
+                      "message": "not authenticated or invalid token",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bị từ chối. Mã: `ACCOUNT_DISABLED`, `FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "ACCOUNT_DISABLED": {
+                    "summary": "⚠ ACCOUNT_DISABLED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 403,
+                      "code": "ACCOUNT_DISABLED",
+                      "message": "account is disabled",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "⚠ FORBIDDEN — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 403,
+                      "code": "FORBIDDEN",
+                      "message": "access denied",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/leak-predictions/investigations/{id}": {
+      "get": {
+        "tags": [
+          "Quản trị — Điều tra rò rỉ"
+        ],
+        "summary": "Chi tiết một lần điều tra rò rỉ",
+        "description": "`result` là nguyên phản hồi đã lưu của `/analyze`.",
+        "operationId": "investigation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeakInvestigationResponse"
+                },
+                "examples": {
+                  "minh_hoa": {
+                    "summary": "⚠ Ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "id": "5b0c8e1a-7f3d-4a2b-9c1d-2e3f4a5b6c7d",
+                      "createdAt": "2026-12-01T03:15:00Z",
+                      "adminId": "1d2e3f4a-5b6c-7d8e-9f0a-1b2c3d4e5f6a",
+                      "adminEmail": "admin@example.com",
+                      "bookId": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f",
+                      "bookTitle": "Clean Code",
+                      "directMatchTokenId": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
+                      "windowFrom": "2026-11-01T00:00:00Z",
+                      "windowTo": "2026-12-01T00:00:00Z",
+                      "model": "gemini-3.8-flash",
+                      "candidateCount": 4,
+                      "suspectCount": 1,
+                      "topSuspectUserId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                      "topSuspectEmail": "reader@example.com",
+                      "topSuspectScore": 41.7,
+                      "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+                      "result": {
+                        "window": {
+                          "from": "2026-11-01T00:00:00Z",
+                          "to": "2026-12-01T00:00:00Z",
+                          "book_id": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f"
+                        },
+                        "total_candidates_evaluated": 4,
+                        "model": "gemini-3.8-flash",
+                        "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+                        "ranked_suspects": [
+                          {
+                            "rank": 1,
+                            "direct_match": true,
+                            "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                            "email": "reader@example.com",
+                            "full_name": "Nguyễn Văn A",
+                            "user_status": "ACTIVE",
+                            "deterministic_score": 41.7,
+                            "raw_score": 30.0,
+                            "max_session_score": 22.0,
+                            "suspicious_session_count": 2,
+                            "score_risk_level": "HIGH",
+                            "risk_level": "CRITICAL",
+                            "confidence": 0.8,
+                            "ai_above_score": true,
+                            "breakdown": {
+                              "screenshot": 15.0,
+                              "devtools": 8.0,
+                              "copy": 4.0
+                            },
+                            "context_points": {
+                              "multi-ip": 3.0
+                            },
+                            "raw_counts": {
+                              "screenshot": 5,
+                              "devtools": 2,
+                              "copy": 2
+                            },
+                            "capped_counts": {
+                              "screenshot": 3,
+                              "devtools": 2,
+                              "copy": 2
+                            },
+                            "detected_combinations": [
+                              "Mở DevTools ngay trước khi chụp màn hình"
+                            ],
+                            "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Tham số sai kiểu hoặc thiếu trả cấu trúc `SpringError`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực. Mã: `UNAUTHORIZED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "⚠ UNAUTHORIZED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 401,
+                      "code": "UNAUTHORIZED",
+                      "message": "not authenticated or invalid token",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Bị từ chối. Mã: `ACCOUNT_DISABLED`, `FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "ACCOUNT_DISABLED": {
+                    "summary": "⚠ ACCOUNT_DISABLED — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 403,
+                      "code": "ACCOUNT_DISABLED",
+                      "message": "account is disabled",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "⚠ FORBIDDEN — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 403,
+                      "code": "FORBIDDEN",
+                      "message": "access denied",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã: `LEAK_INVESTIGATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "LEAK_INVESTIGATION_NOT_FOUND": {
+                    "summary": "⚠ LEAK_INVESTIGATION_NOT_FOUND — ví dụ minh họa, chưa gọi thật",
+                    "value": {
+                      "status": 404,
+                      "code": "LEAK_INVESTIGATION_NOT_FOUND",
+                      "message": "leak investigation not found",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13997,6 +14647,44 @@
           "updatedAt"
         ]
       },
+      "LeakAnalysisRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Đầu cửa sổ dữ liệu; mặc định `to` trừ 30 ngày."
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Cuối cửa sổ dữ liệu; mặc định thời điểm gọi."
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chỉ xét người đọc sách này; bỏ trống là mọi sách."
+          },
+          "top_k": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 1,
+            "description": "Số người xếp theo điểm, mặc định 10 (không tính người khớp trực tiếp)."
+          },
+          "direct_match_token_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Canary token đọc được trên ảnh rò. Token không tồn tại trả `404 CANARY_TOKEN_NOT_FOUND`."
+          }
+        },
+        "example": {
+          "from": "2026-11-01T00:00:00Z",
+          "to": "2026-12-01T00:00:00Z",
+          "direct_match_token_id": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d",
+          "top_k": 10
+        }
+      },
       "CategoryMergeRequest": {
         "type": "object",
         "properties": {
@@ -14497,21 +15185,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -14528,6 +15216,9 @@
           "paged": {
             "type": "boolean"
           },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
           "pageNumber": {
             "type": "integer",
             "format": "int32"
@@ -14535,9 +15226,6 @@
           "pageSize": {
             "type": "integer",
             "format": "int32"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
           },
           "unpaged": {
             "type": "boolean"
@@ -14583,21 +15271,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -14668,21 +15356,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -14760,21 +15448,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -14905,24 +15593,139 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
           },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
+          },
           "empty": {
             "type": "boolean"
+          }
+        }
+      },
+      "LeakInvestigationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "adminId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "adminEmail": {
+            "type": "string"
+          },
+          "bookId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Bỏ trống khi lần chạy xét mọi sách hoặc sách đã bị xóa."
+          },
+          "bookTitle": {
+            "type": "string"
+          },
+          "directMatchTokenId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "windowFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windowTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "model": {
+            "type": "string"
+          },
+          "candidateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "suspectCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "topSuspectUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topSuspectEmail": {
+            "type": "string",
+            "description": "Email người đứng đầu tại thời điểm chạy."
+          },
+          "topSuspectScore": {
+            "type": "number",
+            "description": "Re(w) của người đứng đầu, thang 0–100."
+          },
+          "summary": {
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/LeakAnalysisResponse",
+            "description": "Chỉ có ở API chi tiết."
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "windowFrom",
+          "windowTo",
+          "model",
+          "candidateCount",
+          "suspectCount",
+          "summary"
+        ]
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PagedModelLeakInvestigationResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeakInvestigationResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
           }
         }
       },
@@ -14951,21 +15754,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -15038,21 +15841,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -15166,21 +15969,21 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
           },
           "empty": {
             "type": "boolean"
@@ -15294,24 +16097,216 @@
             "type": "integer",
             "format": "int32"
           },
-          "pageable": {
-            "$ref": "#/components/schemas/PageableObject"
-          },
-          "sort": {
-            "$ref": "#/components/schemas/SortObject"
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32"
-          },
           "first": {
             "type": "boolean"
           },
           "last": {
             "type": "boolean"
           },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortObject"
+          },
+          "pageable": {
+            "$ref": "#/components/schemas/PageableObject"
+          },
           "empty": {
             "type": "boolean"
+          }
+        }
+      },
+      "LeakAnalysisResponse": {
+        "type": "object",
+        "description": "Kết quả xếp hạng nghi vấn, nguyên văn từ ai-leak-predictor (snake_case).",
+        "required": [
+          "window",
+          "total_candidates_evaluated",
+          "model",
+          "summary",
+          "ranked_suspects"
+        ],
+        "properties": {
+          "window": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "book_id"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "book_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            }
+          },
+          "total_candidates_evaluated": {
+            "type": "integer",
+            "description": "Số người đọc trong phạm vi."
+          },
+          "model": {
+            "type": "string",
+            "description": "Model Gemini đã trả lời; không cần gọi AI (không ai trong phạm vi hoặc mọi người 0 điểm) thì là model cấu hình mặc định."
+          },
+          "summary": {
+            "type": "string"
+          },
+          "ranked_suspects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeakSuspect"
+            },
+            "description": "Người khớp trực tiếp trước, sau đó theo Re(w) giảm dần."
+          }
+        }
+      },
+      "LeakSuspect": {
+        "type": "object",
+        "required": [
+          "rank",
+          "direct_match",
+          "user_id",
+          "email",
+          "full_name",
+          "user_status",
+          "deterministic_score",
+          "raw_score",
+          "max_session_score",
+          "suspicious_session_count",
+          "score_risk_level",
+          "risk_level",
+          "confidence",
+          "ai_above_score",
+          "breakdown",
+          "context_points",
+          "raw_counts",
+          "capped_counts",
+          "detected_combinations",
+          "reasoning"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "direct_match": {
+            "type": "boolean",
+            "description": "Xác định từ mã trên ảnh rò, đứng đầu bất kể điểm."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "user_status": {
+            "type": "string"
+          },
+          "deterministic_score": {
+            "type": "number",
+            "description": "Re(w) quy về thang 0–100."
+          },
+          "raw_score": {
+            "type": "number",
+            "description": "Re(w) chưa quy đổi: tổng `breakdown` và `context_points`."
+          },
+          "max_session_score": {
+            "type": "number"
+          },
+          "suspicious_session_count": {
+            "type": "integer"
+          },
+          "score_risk_level": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "CRITICAL"
+            ],
+            "description": "Mức rủi ro theo điểm, do code tính."
+          },
+          "risk_level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "CRITICAL",
+              null
+            ],
+            "description": "Nhận định của AI; `null` khi AI không trả lời cho người này."
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "AI tự đánh giá, chưa hiệu chuẩn; không phải xác suất."
+          },
+          "ai_above_score": {
+            "type": "boolean",
+            "description": "AI đánh giá rủi ro cao hơn mức theo điểm."
+          },
+          "breakdown": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Điểm từng nhóm hành vi sau trần."
+          },
+          "context_points": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Điểm ngữ cảnh, ví dụ `multi-ip`."
+          },
+          "raw_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Số lần thực tế của từng nhóm."
+          },
+          "capped_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Số lần được tính sau trần."
+          },
+          "detected_combinations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reasoning": {
+            "type": "string"
           }
         }
       },
@@ -15333,6 +16328,11 @@
             "type": "string",
             "enum": [
               "ACCOUNT_DISABLED",
+              "AI_ANALYSIS_UNAVAILABLE",
+              "AI_SERVICE_AUTH_FAILED",
+              "AI_SERVICE_ERROR",
+              "AI_SERVICE_NOT_CONFIGURED",
+              "AI_SERVICE_UNREACHABLE",
               "ALL_COPIES_ALREADY_AVAILABLE",
               "BOOK_FILE_INVALID",
               "BOOK_FILE_NOT_AVAILABLE",
@@ -15365,6 +16365,7 @@
               "INVALID_COPY_COUNTS",
               "ISBN13_ALREADY_EXISTS",
               "ISBN13_INVALID",
+              "LEAK_INVESTIGATION_NOT_FOUND",
               "LOAN_ALREADY_CLOSED",
               "LOAN_ALREADY_OPEN",
               "LOAN_NOT_FOUND",
