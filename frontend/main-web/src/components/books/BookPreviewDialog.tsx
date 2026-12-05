@@ -376,7 +376,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
                     fillOpacity="0.15"
                     fontSize="12"
                     fontWeight="600"
-                    className="fill-gray-900 dark:fill-gray-100"
+                    className="fill-gray-900"
                   >
                     {userIdentifier}
                   </text>
@@ -387,7 +387,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
                     fillOpacity="0.15"
                     fontSize="10"
                     fontWeight="500"
-                    className="fill-gray-700 dark:fill-gray-300"
+                    className="fill-gray-700"
                   >
                     {timestampStr} • UET LMS
                   </text>
@@ -400,7 +400,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
                       fontSize="18"
                       fontWeight="700"
                       letterSpacing="2"
-                      className="fill-gray-900 dark:fill-gray-100"
+                      className="fill-gray-900"
                     >
                       CNR-{canary.tokenSuffix}
                     </text>

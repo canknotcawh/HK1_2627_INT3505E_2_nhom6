@@ -296,19 +296,19 @@ export default function BookDetail() {
         <div>
             <Toast toast={toast} />
             {/* Hero: bìa sách làm nền mờ, trải hết chiều rộng trang */}
-            <section className="relative isolate overflow-hidden bg-slate-950 text-white dark:bg-slate-800">
+            <section className="relative isolate overflow-hidden bg-slate-950 text-white">
                 {book.coverImageUrl && !backdropFailed ? (
                     <img
                         src={book.coverImageUrl}
                         alt=""
                         aria-hidden="true"
                         onError={() => setBackdropFailed(true)}
-                        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl saturate-150 dark:opacity-100"
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl saturate-150"
                     />
                 ) : (
                     <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-primary/40" aria-hidden="true" />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/40 dark:from-slate-950/80 dark:via-slate-900/60 dark:to-slate-950/35" aria-hidden="true" />
+                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/40" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/60 to-transparent" aria-hidden="true" />
 
                 <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-6 md:px-8 md:pb-24">

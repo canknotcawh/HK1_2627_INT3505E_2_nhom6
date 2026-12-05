@@ -46,7 +46,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
     return (
         <section className="container mx-auto px-4 py-6 md:py-10">
             <div className="relative overflow-hidden rounded-3xl border border-gray-100 bg-gradient-to-br from-gray-50 via-white to-gray-50 px-5 py-8 md:px-10 md:py-12">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl dark:bg-amber-300/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
 
                 <div className="relative flex flex-wrap items-end justify-between gap-4">
                     <div>
@@ -128,7 +128,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
                         ))}
                     </div>
                     {canScrollRight && (
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white/90 to-transparent dark:from-[var(--surface)]" />
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white/90 to-transparent" />
                     )}
                 </div>
             </div>

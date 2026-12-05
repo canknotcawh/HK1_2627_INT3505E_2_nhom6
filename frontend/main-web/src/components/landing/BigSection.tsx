@@ -38,8 +38,8 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
     return (
         <section className="relative isolate overflow-hidden">
             {/* Ambient glow */}
-            <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-3xl dark:bg-amber-300/10" />
-            <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-24 -z-10 h-[28rem] w-[28rem] rounded-full bg-orange-300/20 blur-3xl dark:bg-indigo-400/15" />
+            <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-24 -z-10 h-[28rem] w-[28rem] rounded-full bg-orange-300/20 blur-3xl" />
 
             <div className="container mx-auto grid items-center gap-12 px-4 py-14 md:py-20 lg:grid-cols-12">
                 <div className="lg:col-span-6">
@@ -50,7 +50,7 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
 
                     <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-gray-900 md:text-6xl">
                         Mỗi cuốn sách là
-                        <span className="block bg-gradient-to-r from-primary via-teal-500 to-emerald-500 bg-clip-text text-transparent dark:from-amber-200 dark:via-amber-300 dark:to-orange-400">
+                        <span className="block bg-gradient-to-r from-primary via-teal-500 to-emerald-500 bg-clip-text text-transparent">
                             một cánh cửa mới.
                         </span>
                     </h1>
