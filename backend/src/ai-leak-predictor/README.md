@@ -1,6 +1,6 @@
 # AI Leak Predictor (`ai-leak-predictor`)
 
-Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm Re(w) cho từng người đọc (thang 0–100, xem mục 1.3), xếp hạng theo điểm đó, rồi gọi Gemini API để bổ sung nhận định (mức rủi ro, độ tin cậy, lý do) cạnh điểm và trả về JSON structured schema. Gemini không đổi được thứ tự. Model chính là `gemini-4-hydrogen`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
+Microservice Python (FastAPI, cổng mặc định `6767`, **chỉ nghe `127.0.0.1`**) dự đoán người dùng có nguy cơ cao làm rò rỉ tài liệu PDF trong hệ thống LMS. Service đọc dữ liệu hành vi đáng ngờ từ PostgreSQL (chế độ read-only), tính điểm Re(w) cho từng người đọc (thang 0–100, xem mục 1.3), xếp hạng theo điểm đó, rồi gọi Gemini API để bổ sung nhận định (mức rủi ro, độ tin cậy, lý do) cạnh điểm và trả về JSON structured schema. Gemini không đổi được thứ tự. Model chính là `gemini-3.1-flash-lite`; khi model bị quá tải hoặc giới hạn lượt gọi thì tự chuyển sang model dự phòng (xem mục 1.1).
 
 ## 1. Cài đặt & cấu hình lần đầu (chỉ làm 1 lần)
 
@@ -29,7 +29,7 @@ Các biến quan trọng trong `.env`:
 | `DB_HOST` / `DB_PORT` | `localhost` / `5433` | PostgreSQL của LMS |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `lms` / `lms` / `lms` | Thông tin kết nối DB (chỉ đọc) |
 | `GEMINI_API_KEY` | *(trống)* | API key lấy từ Google AI Studio |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Model Gemini chính dùng để nhận định & giải thích |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Model Gemini chính dùng để nhận định & giải thích |
 | `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.5-flash-lite` | Model dự phòng, thử lần lượt khi model trước bị quá tải (xem mục 1.1) |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Timeout cho mỗi lần gọi một model |
 | `DEFAULT_LOOKBACK_DAYS` | `30` | Cửa sổ mặc định khi không truyền `from` |
@@ -37,6 +37,11 @@ Các biến quan trọng trong `.env`:
 | `DEDUP_SECONDS` | `2` | Khử trùng lặp cùng nhóm hành vi trong `N` giây |
 | `SESSION_GAP_MINUTES` | `30` | Khoảng nghỉ tách phiên cho `security_event_log` ngoài token |
 | `CONTEXT_MULTI_IP_MIN` / `CONTEXT_MULTI_IP_POINTS` | `3` / `3` | Điểm ngữ cảnh: đọc từ ít nhất `N` IP khác nhau thì cộng thêm điểm (đặt `0` để tắt) |
+| `CANARY_MATCH_POINTS` | `40` | Điểm bằng chứng cộng cho người mà mã canary trên ảnh rò trỏ tới (0 = tắt). Chỉ là một bằng chứng, không ghim hạng |
+| `CONFLICT_SCORE_MARGIN` | `10` | Người khác vượt điểm người khớp canary từ ngưỡng này (thang 0–100) là **mâu thuẫn**, thấp hơn là **cần xem lại** |
+| `VIEWED_PAGE_POINTS` | `10` | Điểm cho người đã xem đúng trang trong ảnh; chỉ tính khi request có `page_number` và có dữ liệu xem trang |
+| `NEAR_CAPTURE_POINTS` / `NEAR_CAPTURE_MINUTES` | `3` / `60` | Điểm cho người có hoạt động đọc trong `N` phút trước đến 5 phút sau `captured_at`; chỉ tính khi request có `captured_at` |
+| `DENSE_PAGING_POINTS` / `DENSE_PAGING_PAGES` / `DENSE_PAGING_SECONDS` | `3` / `10` / `60` | Điểm cho người xem từ `PAGES` trang khác nhau trong `SECONDS` giây |
 | `ACTION_WEIGHTS` / `ACTION_CAPS` | *(trống)* | JSON ghi đè hệ số / trần của một số nhóm, ví dụ `{"screenshot": 6}` (xem mục 1.3) |
 | `SCORE_BAND_MEDIUM` / `SCORE_BAND_HIGH` / `SCORE_BAND_CRITICAL` | `10` / `25` / `50` | Ngưỡng dưới của các mức rủi ro trên thang Re(w) 0–100 (phải tăng dần); dưới `SCORE_BAND_MEDIUM` là `LOW`. Dùng để so với nhận định của AI |
 
@@ -45,7 +50,7 @@ Các biến quan trọng trong `.env`:
 Service thử lần lượt `GEMINI_MODEL` rồi tới từng model trong `GEMINI_FALLBACK_MODELS` (bỏ trùng, giữ thứ tự):
 
 ```
-gemini-4-hydrogen  →  gemini-3.8-flash  →  gemini-3.5-flash-lite
+gemini-3.1-flash-lite  →  gemini-3.8-flash  →  gemini-3.5-flash-lite
 ```
 
 - **Chỉ chuyển model khi lỗi tạm thời**: thông báo lỗi chứa `503`, `429`, `service_unavailable`, `high demand`, `rate limit` hoặc `timeout`. Mỗi lần chuyển đều ghi một dòng `WARNING` (`Gemini model ... unavailable, trying next fallback: ...`) ra log của uvicorn.
@@ -115,7 +120,7 @@ Kiểm tra trạng thái service, model chính, danh sách model dự phòng và
   "status": "ok",
   "service": "ai-leak-predictor",
   "port": 6767,
-  "model": "gemini-4-hydrogen",
+  "model": "gemini-3.1-flash-lite",
   "fallback_models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
   "gemini_configured": true,
   "internal_api_key_configured": true
@@ -137,11 +142,15 @@ Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`use
   "to": "2026-11-30T23:59:59Z",
   "book_id": null,
   "top_k": 10,
-  "direct_match_user_ids": []
+  "direct_match_user_ids": [],
+  "page_number": 12,
+  "captured_at": "2026-11-29T14:05:00Z"
 }
 ```
 
-`direct_match_user_ids` (tối đa 10, UUID): người đọc xác định trực tiếp từ mã trên ảnh rò. LMS tra canary token (`direct_match_token_id` ở endpoint admin) ra người đọc rồi gửi id sang đây; token không rời LMS. Những người này đứng đầu kết quả với `direct_match: true`, không xếp theo điểm và không tính vào `top_k`, kể cả khi không có hoạt động nào trong khoảng thời gian.
+`page_number` (1..100000) và `captured_at` mô tả ảnh rò, đều tùy chọn (endpoint admin nhận cùng tên). Có `page_number` thì người đã xem đúng trang đó được cộng `viewed-page`; có `captured_at` thì người đọc gần thời điểm đó được cộng `near-capture-time`. Thiếu đầu vào hoặc chưa có dữ liệu xem trang (sự kiện `PAGE_VIEW` của bản đọc PDF trong `canary_reading_event`, `book_preview_distribution` của bản đọc thử) thì bằng chứng đó không tính, không nằm trong mẫu số `Re_max`, và hiện trong `unavailable_evidence` kèm `reason`. Response trả lại `image_signals` (`page_number`, `captured_at`).
+
+`direct_match_user_ids` (tối đa 10, UUID): người đọc mà mã canary trên ảnh rò trỏ tới. LMS tra canary token (`direct_match_token_id` ở endpoint admin) ra người đọc rồi gửi id sang đây; token không rời LMS. Những người này được cộng bằng chứng `canary-match` (`CANARY_MATCH_POINTS`), đứng đầu kết quả với `direct_match: true` và không tính vào `top_k`, kể cả khi không có hoạt động nào trong khoảng thời gian. Điểm của họ vẫn trung thực: người khác điểm cao hơn thì hai bên được gắn `conflict_flag` và `consistency` ở cấp tổng là `review` hoặc `conflict`.
 
 **Ví dụ gọi bằng PowerShell:**
 
@@ -163,12 +172,17 @@ Invoke-RestMethod -Method Post `
     "book_id": null
   },
   "total_candidates_evaluated": 2,
-  "model": "gemini-4-hydrogen",
+  "model": "gemini-3.1-flash-lite",
   "summary": "Tài khoản b@lms.local có dấu hiệu rủi ro cao nhất.",
+  "consistency": "none",
+  "unavailable_evidence": [
+    { "kind": "viewed-page", "label": "Đã xem đúng trang xuất hiện trong ảnh" }
+  ],
   "ranked_suspects": [
     {
       "rank": 1,
       "direct_match": false,
+      "conflict_flag": null,
       "user_id": "22222222-2222-2222-2222-222222222222",
       "email": "b@lms.local",
       "full_name": "Tran Thi B",
@@ -197,14 +211,23 @@ Invoke-RestMethod -Method Post `
       "detected_combinations": [
         "Kết hợp mở DevTools và thử in PDF"
       ],
-      "reasoning": "Có tổ hợp hành vi trích xuất rõ ràng trong cùng phiên."
+      "reasoning": "Có tổ hợp hành vi trích xuất rõ ràng trong cùng phiên.",
+      "evidence": [
+        { "kind": "behavior", "group": "devtools", "label": "Mở DevTools", "points": 4.0, "count": 1, "strength": "medium" },
+        { "kind": "behavior", "group": "print", "label": "In / lưu PDF", "points": 3.0, "count": 1, "strength": "weak" }
+      ],
+      "supporting_evidence": ["Mở DevTools kèm thử in trong cùng phiên"],
+      "missing_evidence": [],
+      "conflicts": [],
+      "suggested_checks": []
     }
   ]
 }
 ```
 
 - `rank`, `deterministic_score` (Re(w) 0–100), `raw_score`, `breakdown` (điểm từng nhóm), `context_points` (điểm ngữ cảnh), `raw_counts`, `capped_counts` và `score_risk_level` do code tính: danh sách luôn xếp theo Re(w) giảm dần.
-- `risk_level`, `confidence`, `detected_combinations`, `reasoning` là nhận định của Gemini. `confidence` là AI tự đánh giá, chưa hiệu chuẩn. Nếu Gemini bỏ sót một người, người đó vẫn giữ hạng, `risk_level` và `confidence` là `null`.
+- `evidence` (bằng chứng có nhãn và độ mạnh; điểm các dòng cộng lại bằng `raw_score`), `conflict_flag` (`outscored_by_others` trên người khớp canary bị vượt điểm, `outscores_canary` trên người vượt), `consistency` (`none` / `consistent` / `review` / `conflict`) và `unavailable_evidence` (bằng chứng chưa có dữ liệu nên không tính) cũng do code tính.
+- `risk_level`, `confidence`, `detected_combinations`, `reasoning`, `supporting_evidence`, `missing_evidence`, `conflicts`, `suggested_checks` là nhận định của Gemini. `confidence` là AI tự đánh giá, chưa hiệu chuẩn. Nếu Gemini bỏ sót một người, người đó vẫn giữ hạng, `risk_level` và `confidence` là `null`.
 - `ai_above_score` là `true` khi mức rủi ro AI đưa ra cao hơn `score_risk_level`: ca điểm thấp nhưng AI thấy bất thường, người điều tra nên xem kỹ.
 - Không có ai đọc sách trong phạm vi: trả về `ranked_suspects: []`. Có người đọc nhưng tất cả 0 điểm: trả danh sách đó, không gọi Gemini.
 - Thiếu/sai `X-Internal-Api-Key`: `401`. Service chưa đặt `INTERNAL_API_KEY`: `503`.
