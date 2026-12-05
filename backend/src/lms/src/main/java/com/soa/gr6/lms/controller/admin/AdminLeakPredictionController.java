@@ -2,6 +2,8 @@ package com.soa.gr6.lms.controller.admin;
 
 import com.soa.gr6.lms.dto.LeakAnalysisRequest;
 import com.soa.gr6.lms.dto.LeakInvestigationResponse;
+import com.soa.gr6.lms.dto.WatermarkTraceResponse;
+import com.soa.gr6.lms.service.WatermarkTraceService;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.LeakInvestigationService;
 import com.soa.gr6.lms.service.LeakPredictionService;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,16 +32,32 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/leak-predictions")
 public class AdminLeakPredictionController {
 
+    static final int MAX_WATERMARK_IMAGE_BYTES = 10 * 1024 * 1024;
     static final String INVESTIGATIONS_PATH = "/api/v1/admin/leak-predictions/investigations/";
     private static final Logger log = LoggerFactory.getLogger(AdminLeakPredictionController.class);
 
     private final LeakPredictionService leakPredictionService;
     private final LeakInvestigationService investigations;
+    private final WatermarkTraceService watermarks;
 
     public AdminLeakPredictionController(LeakPredictionService leakPredictionService,
-                                         LeakInvestigationService investigations) {
+                                         LeakInvestigationService investigations,
+                                         WatermarkTraceService watermarks) {
         this.leakPredictionService = leakPredictionService;
         this.investigations = investigations;
+        this.watermarks = watermarks;
+    }
+
+    /** Đọc chữ watermark trên ảnh rò bằng AI rồi tìm canary token khớp; dùng khi ảnh không có QR hay trang để dò. */
+    @PostMapping(value = "/read-watermark", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE, "image/webp"})
+    public ResponseEntity<WatermarkTraceResponse> readWatermark(
+            @RequestBody byte[] image, @RequestHeader("Content-Type") MediaType type,
+            @AuthenticationPrincipal AuthenticatedUser admin) {
+        if (image.length == 0 || image.length > MAX_WATERMARK_IMAGE_BYTES) {
+            throw new com.soa.gr6.lms.exception.ApiException(com.soa.gr6.lms.exception.ErrorCode.VALIDATION_FAILED);
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(watermarks.trace(image, type, admin == null ? null : admin.id()));
     }
 
     /**

@@ -32,6 +32,7 @@ public class LeakPredictionService {
 
     public static final String INTERNAL_API_KEY_HEADER = "X-Internal-Api-Key";
     static final String ANALYZE_PATH = "/api/v1/leak-predictions/analyze";
+    static final String READ_WATERMARK_PATH = "/api/v1/leak-predictions/read-watermark";
 
     private static final Logger log = LoggerFactory.getLogger(LeakPredictionService.class);
 
@@ -82,6 +83,36 @@ public class LeakPredictionService {
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(forward)
+                    .exchange((req, res) -> {
+                        if (res.getStatusCode().is2xxSuccessful()) {
+                            return res.bodyTo(String.class);
+                        }
+                        throw toException(res.getStatusCode(), readDetail(res));
+                    });
+        } catch (ResourceAccessException e) {
+            log.warn("AI leak predictor unreachable: {}", e.getMessage());
+            throw new LeakPredictionException(HttpStatus.SERVICE_UNAVAILABLE, LeakPredictionException.UNREACHABLE,
+                    "AI leak predictor is unreachable or timed out");
+        }
+    }
+
+    /** Nhờ AI đọc chữ watermark trên ảnh rò; trả nguyên JSON {emails, cnr_codes, datetimes} của ai-leak-predictor. */
+    public String readWatermark(byte[] image, MediaType type, UUID adminId) {
+        // Mỗi lần đọc tốn một lượt gọi Gemini vision: cùng hạn mức theo admin với phân tích.
+        if (!rateLimiter.tryAcquire("ai-watermark:" + adminId, analyzePerMinute, Duration.ofMinutes(1))) {
+            throw new ApiException(ErrorCode.RATE_LIMITED);
+        }
+        if (internalApiKey.isEmpty()) {
+            throw new LeakPredictionException(HttpStatus.SERVICE_UNAVAILABLE, LeakPredictionException.NOT_CONFIGURED,
+                    "AI leak predictor is not configured (set AI_LEAK_INTERNAL_API_KEY)");
+        }
+        try {
+            return restClient.post()
+                    .uri(READ_WATERMARK_PATH)
+                    .header(INTERNAL_API_KEY_HEADER, internalApiKey)
+                    .contentType(type)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(image)
                     .exchange((req, res) -> {
                         if (res.getStatusCode().is2xxSuccessful()) {
                             return res.bodyTo(String.class);
