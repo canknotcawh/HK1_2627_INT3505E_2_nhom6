@@ -37,7 +37,7 @@ export default function GenresSection({ counts }: GenresSectionProps) {
                 <button
                     type="button"
                     onClick={() => navigate("/categories")}
-                    className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#e60023] hover:underline"
+                    className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-primary hover:underline"
                 >
                     Tất cả thể loại <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </button>

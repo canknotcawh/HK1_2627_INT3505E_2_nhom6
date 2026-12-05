@@ -20,6 +20,22 @@ class AiSuspectJudgment(BaseModel):
         description="Các tổ hợp hoặc chuỗi hành vi bất thường phát hiện được bằng tiếng Việt.",
     )
     reasoning: str = Field(description="Giải thích ngắn gọn bằng tiếng Việt dựa trên bằng chứng.")
+    supporting_evidence: list[str] = Field(
+        default_factory=list,
+        description="Bằng chứng trong hồ sơ ủng hộ nghi vấn với người này, bằng tiếng Việt, mỗi ý một dòng.",
+    )
+    missing_evidence: list[str] = Field(
+        default_factory=list,
+        description="Bằng chứng lẽ ra nên có nếu nghi vấn đúng nhưng chưa thấy, bằng tiếng Việt.",
+    )
+    conflicts: list[str] = Field(
+        default_factory=list,
+        description="Mâu thuẫn giữa các nguồn bằng chứng hoặc giữa người này với người khác, bằng tiếng Việt.",
+    )
+    suggested_checks: list[str] = Field(
+        default_factory=list,
+        description="Việc người điều tra nên kiểm tra tiếp để phân xử, bằng tiếng Việt.",
+    )
 
 
 class AiLeakAssessmentOutput(BaseModel):
@@ -32,6 +48,35 @@ class AiLeakAssessmentOutput(BaseModel):
     )
 
 
+ConflictFlag = Literal["outscored_by_others", "outscores_canary"]
+Consistency = Literal["none", "consistent", "review", "conflict"]
+EvidenceStrength = Literal["very_strong", "strong", "medium", "weak"]
+
+
+class EvidenceItem(BaseModel):
+    # One labelled piece of evidence behind a reader's score; the points of all items sum to raw_score
+
+    kind: str
+    group: str | None = None
+    label: str
+    points: float
+    count: int = 0
+    strength: EvidenceStrength
+
+
+class UnavailableEvidence(BaseModel):
+    # Evidence the ranking cannot see yet because the data is not collected
+    kind: str
+    label: str
+    reason: str = ""
+
+
+class ImageSignals(BaseModel):
+    # What the admin told us about the leaked image; None = not given
+    page_number: int | None = None
+    captured_at: datetime | None = None
+
+
 class WindowInfo(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -41,10 +86,11 @@ class WindowInfo(BaseModel):
 
 
 class SuspectRankItem(BaseModel):
-    # rank and score_risk_level come from code; risk_level, confidence and reasoning come from the AI
-    # direct_match rows were identified from the leaked image and sit on top regardless of score
+    # rank, score_risk_level, evidence and conflict_flag come from code; risk_level, confidence, reasoning and the
+    # evidence notes come from the AI. direct_match rows are the canary matches: listed first, scored like the rest
     rank: int = Field(ge=1)
     direct_match: bool = False
+    conflict_flag: ConflictFlag | None = None
     user_id: str
     email: str
     full_name: str
@@ -64,6 +110,11 @@ class SuspectRankItem(BaseModel):
     capped_counts: dict[str, int]
     detected_combinations: list[str]
     reasoning: str
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+    supporting_evidence: list[str] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
+    conflicts: list[str] = Field(default_factory=list)
+    suggested_checks: list[str] = Field(default_factory=list)
 
 
 class LeakAnalysisResponse(BaseModel):
@@ -71,4 +122,8 @@ class LeakAnalysisResponse(BaseModel):
     total_candidates_evaluated: int
     model: str
     summary: str
+    # Does the canary match agree with the highest score? none = the image carries no code
+    consistency: Consistency = "none"
+    image_signals: ImageSignals = Field(default_factory=ImageSignals)
+    unavailable_evidence: list[UnavailableEvidence] = Field(default_factory=list)
     ranked_suspects: list[SuspectRankItem]

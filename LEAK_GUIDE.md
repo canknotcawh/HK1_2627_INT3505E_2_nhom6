@@ -159,7 +159,8 @@ Giữ file `.env`, token và ảnh chụp phiên local trong môi trường th�
 1. **Có ảnh rò:** vào **Truy vết rò rỉ** (`/admin/logs`), tải ảnh lên. Hệ thống đọc QR, nếu không được thì chấm
    fingerprint V6. Ảnh chỉ còn mã `CNR-xxxxxx` (bản PDF đầy đủ, Google Books) thì tra ở ô **Tra mã CNR trên ảnh**.
 2. **Xếp hạng nghi vấn:** mỗi kết quả truy vết có ô **Xếp hạng nghi vấn** cho đúng cuốn sách đó (mặc định 30 ngày,
-   top 10; giới hạn 5 lần/phút/admin). Với mã CNR, bấm **Xếp hạng nghi vấn** ở token tìm được.
+   top 10; giới hạn 5 lần/phút/admin). Nhập thêm **Trang trong ảnh** và **Thời điểm chụp ảnh** nếu biết để hệ thống
+   kiểm tra ai đã xem đúng trang và đọc gần lúc chụp; để trống thì hai bằng chứng này không được tính. Với mã CNR, bấm **Xếp hạng nghi vấn** ở token tìm được.
 3. **Hành động từ bảng:** mỗi dòng có **Xem trên Canary** (mở danh sách người đọc × sách đã lọc sẵn), **Hồ sơ**, và
    **Thu hồi token** (mọi token đang hoạt động của người đó cho sách này).
 4. **Xem lại:** mục **Lịch sử xếp hạng nghi vấn** ở cùng trang liệt kê mọi lần đã chạy; mở lại kết quả không tốn
@@ -167,17 +168,19 @@ Giữ file `.env`, token và ảnh chụp phiên local trong môi trường th�
 
 | Ảnh cho biết | Bảng xếp hạng |
 | --- | --- |
-| Phiên gắn canary token (QR, V6 đã xác nhận, mã CNR) | Người đọc của token đứng đầu với nhãn **Khớp trực tiếp**, bất kể điểm; những người đọc khác của sách xếp sau theo Re(w) |
-| Phiên đọc thử không gắn canary token | Không ghim được ai; xếp người đọc của sách theo Re(w) |
+| Phiên gắn canary token (QR, V6 đã xác nhận, mã CNR) | Người đọc của token được nhãn **Khớp canary**, cộng bằng chứng +40 và liệt kê đầu bảng; mọi người vẫn có điểm Re(w) trung thực. Người khác điểm cao hơn thì hai bên bị gắn cờ (xem 5.3) |
+| Phiên đọc thử không gắn canary token | Không ai được đánh dấu; xếp người đọc của sách theo Re(w) |
 | Chỉ biết sách (V6 chưa đủ ngưỡng, ảnh bị cắt) | Xếp mọi người đọc sách theo Re(w) |
 
 Token đọc được trên ảnh không rời LMS: backend tra ra người đọc rồi chỉ gửi id người đó sang `ai-leak-predictor`.
 
 ### 5.2 Công thức
 
+Mỗi người là một hồ sơ bằng chứng; điểm là tổng các bằng chứng. Mã canary khớp là một bằng chứng (+40, mặc định, đổi qua `CANARY_MATCH_POINTS`), không phải kết luận. Khi ảnh không có mã thì bằng chứng này vắng cả ở tử số lẫn mẫu số.
+
 `Re(w) = Σ min(số lần, trần) × hệ số` cộng điểm ngữ cảnh, quy về thang 0–100:
-`điểm = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm cộng mọi điểm ngữ cảnh (mặc định
-69 + 3 = 72). Trần tính trên toàn bộ khoảng thời gian của mỗi người; hai sự kiện cùng loại cách nhau dưới 2 giây
+`điểm = Re(w) / Re_max × 100`, với `Re_max` là tổng `hệ số × trần` của mọi nhóm cộng mọi điểm ngữ cảnh đang áp dụng (mặc định
+69 + 3 = 72, thành 112 khi ảnh có mã canary). Trần tính trên toàn bộ khoảng thời gian của mỗi người; hai sự kiện cùng loại cách nhau dưới 2 giây
 tính là một. Hệ số và trần mặc định nằm trong `ai-leak-predictor`, đổi được qua `ACTION_WEIGHTS`/`ACTION_CAPS` (JSON)
 trong `.env` của service. Bảng kết quả hiện từng khoản điểm của mỗi người.
 
@@ -199,10 +202,17 @@ giải thích bởi lần chụp đó).
 
 | Điểm ngữ cảnh | Điểm | Trạng thái |
 | --- | --- | --- |
+| Mã trên ảnh khớp phiên đọc (canary) | +40 | Đã tính, chỉ khi ảnh có mã |
 | Từ 3 IP khác nhau trở lên | +3 | Đã tính (IP từ mọi sự kiện đọc và `security_event_log`) |
-| Đã xem đúng trang xuất hiện trong ảnh rò | +10 | Chưa tính: cần ghi sự kiện xem trang trong bản đọc |
-| Đọc gần thời điểm ảnh rò | +3 | Chưa tính: cần biết thời điểm ảnh |
-| Đọc dồn nhiều trang trong thời gian rất ngắn | +3 | Chưa tính: cần sự kiện xem trang |
+| Đã xem đúng trang xuất hiện trong ảnh rò | +10 | Tính khi admin nhập **Trang trong ảnh** (ô tự điền khi truy vết ra trang) và có dữ liệu xem trang |
+| Đọc gần thời điểm ảnh rò | +3 | Tính khi admin nhập **Thời điểm chụp ảnh**: có hoạt động đọc trong 60 phút trước đến 5 phút sau |
+| Đọc dồn nhiều trang trong thời gian rất ngắn | +3 | Tính khi có dữ liệu xem trang: từ 10 trang khác nhau trong 60 giây |
+
+Ba dòng cuối chỉ tính khi đủ dữ liệu đầu vào; thiếu thì bằng chứng đó vắng cả ở tử số lẫn mẫu số của `Re_max` và hiện ở
+banner kèm lý do. Dữ liệu xem trang đến từ sự kiện `PAGE_VIEW` của bản đọc PDF (`canary_reading_event`, chi tiết
+`p:3,4,5`, gom 3 giây một lần) và từ `book_preview_distribution` của bản đọc thử. Đổi điểm và ngưỡng qua
+`VIEWED_PAGE_POINTS`, `NEAR_CAPTURE_POINTS`, `NEAR_CAPTURE_MINUTES`, `DENSE_PAGING_POINTS`, `DENSE_PAGING_PAGES`,
+`DENSE_PAGING_SECONDS` trong `.env` của service.
 
 Mức rủi ro theo điểm: dưới 10 là thấp, từ 10 trung bình, từ 25 cao, từ 50 rất cao. Người đọc không có hành vi đáng
 ngờ vẫn có trong bảng với 0 điểm, xếp cuối. Cùng điểm thì xếp theo điểm phiên cao nhất, rồi số phiên đáng ngờ.
@@ -212,9 +222,17 @@ Nguồn sự kiện: `canary_reading_event` (bỏ các dòng sao chép từ `sec
 
 ### 5.3 Vai trò của AI
 
-Gemini nhận công thức, hệ số, trần, số lần và từng khoản điểm đã tính sẵn của mỗi người, kèm chỉ dẫn không tính lại
-và không đổi thứ tự. Với mỗi người, nó trả mức rủi ro, độ tin cậy, các tổ hợp hành vi bất thường và lý do. Bảng đặt
-nhận định này cạnh điểm:
+Thứ tự: người khớp canary đứng trước, sau đó theo điểm giảm dần. Điểm của mọi người vẫn trung thực, nên khi một người
+không khớp canary có điểm cao hơn người khớp canary thì hệ thống gắn cờ cả hai bên và đặt banner đầu kết quả:
+**Nhất quán** (người khớp cũng điểm cao nhất), **Cần xem lại** (người khác cao hơn, chênh dưới 10 điểm) hoặc
+**Mâu thuẫn** (chênh từ 10 điểm, đổi qua `CONFLICT_SCORE_MARGIN`). Cờ chỉ để admin xem kỹ, không đổi thứ hạng.
+
+Gemini đối chiếu hồ sơ bằng chứng đã ẩn danh của mọi người (kể cả người khớp canary), chỉ dẫn không tính lại và không
+đổi thứ tự. Với mỗi người, nó trả mức rủi ro, độ tin cậy, tổ hợp hành vi, lý do, và bốn danh sách ngắn: **ủng hộ nghi
+vấn**, **còn thiếu**, **mâu thuẫn**, **nên kiểm tra**. Hệ thống chỉ thấy hành vi trong trình duyệt, nên hành vi sạch không
+chứng minh vô tội (có thể chụp bằng thiết bị khác); AI được dặn không kết luận như vậy. Các bằng chứng chưa có dữ liệu
+(đã xem đúng trang, đọc gần thời điểm ảnh, đọc dồn trang) khi thiếu đầu vào hoặc dữ liệu hiện ở banner dưới dạng "chưa nhìn thấy" kèm lý do, không được tính.
+Bảng đặt nhận định này cạnh điểm:
 
 - Dòng tô vàng **AI cho cao hơn điểm**: AI đánh giá rủi ro cao hơn mức theo điểm. Đây là ca nên xem kỹ.
 - **Tin cậy** là AI tự đánh giá, chưa hiệu chuẩn, không phải xác suất người đó làm rò rỉ.

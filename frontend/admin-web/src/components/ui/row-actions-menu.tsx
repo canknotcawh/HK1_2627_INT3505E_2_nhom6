@@ -23,7 +23,7 @@ export function RowActionsMenu({ label, busy = false, children }: RowActionsMenu
       <Menu.Trigger
         type="button"
         aria-label={label}
-        className="inline-flex size-8 items-center justify-center rounded-md text-neutral-600 transition hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60023]/30"
+        className="inline-flex size-8 items-center justify-center rounded-md text-neutral-600 transition hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
       >
         {busy
           ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />

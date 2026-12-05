@@ -81,7 +81,7 @@ function PasswordField({
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                     placeholder={placeholder}
-                    className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-4 pr-11 text-sm text-gray-900 outline-none transition focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/20"
+                    className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-4 pr-11 text-sm text-gray-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                     type="button"
@@ -227,7 +227,7 @@ export default function Profile() {
                                     <Icon className="h-4 w-4" aria-hidden="true" />
                                 </span>
                                 <p className="mt-2 text-xl font-bold text-gray-900">{loans === null ? "–" : value}</p>
-                                <p className="text-[11px] leading-4 text-gray-500">{label}</p>
+                                <p className="text-xs leading-4 text-gray-500">{label}</p>
                             </div>
                         ))}
                     </div>
@@ -274,7 +274,7 @@ export default function Profile() {
                                         setMessage("");
                                         setError("");
                                     }}
-                                    className="mt-2 h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-900 outline-none transition focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/20"
+                                    className="mt-2 h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                                 />
                             </div>
 

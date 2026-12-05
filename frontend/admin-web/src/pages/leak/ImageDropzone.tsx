@@ -40,7 +40,7 @@ export function ImageDropzone({ staged, stagedUrl, busy, onStage, onReject, onCl
           dragging ? "border-primary bg-primary/5" : "border-input bg-background"}`}>
         <span className="text-muted-foreground">Kéo thả ảnh vào đây, dán bằng Ctrl+V, hoặc</span>
         <span className="flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant={staged ? "outline" : "default"} size="sm" disabled={busy} onClick={() => fileInputRef.current?.click()}>
             Chọn ảnh
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onPasteClipboard}>

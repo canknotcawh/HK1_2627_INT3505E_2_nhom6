@@ -522,6 +522,24 @@ class CanaryTokenServiceImplTest {
     }
 
     @Test
+    void pageViewEventKeepsOnlyAWellFormedPageList() {
+        CanaryToken token = mock(CanaryToken.class);
+        when(token.getId()).thenReturn(UUID.randomUUID());
+        when(tokens.findByTokenHash(any())).thenReturn(Optional.of(token));
+        when(readingEvents.save(any())).thenAnswer(call -> call.getArgument(0));
+        var fingerprint = new CanaryTokenService.ClientFingerprint("203.113.131.1", "JUnit");
+
+        service.recordReadingEvent("cnr_known", fingerprint, CanaryReadingEventType.PAGE_VIEW, "p:3,4,5");
+        service.recordReadingEvent("cnr_known", fingerprint, CanaryReadingEventType.PAGE_VIEW, "<script>alert(1)</script>");
+        service.recordReadingEvent("cnr_known", fingerprint, CanaryReadingEventType.PAGE_VIEW, null);
+
+        var saved = org.mockito.ArgumentCaptor.forClass(CanaryReadingEvent.class);
+        verify(readingEvents).save(saved.capture());
+        assertThat(saved.getValue().getEvent()).isEqualTo(CanaryReadingEventType.PAGE_VIEW);
+        assertThat(saved.getValue().getDetail()).isEqualTo("p:3,4,5");
+    }
+
+    @Test
     void revokeForUserOnlyTouchesActiveTokens() {
         CanaryToken active = token(Instant.now().plus(Duration.ofMinutes(10)), CanaryPurpose.READ, loan);
         when(tokens.findByUserIdAndBookIdAndRevokedAtIsNull(userId, bookId)).thenReturn(List.of(active));

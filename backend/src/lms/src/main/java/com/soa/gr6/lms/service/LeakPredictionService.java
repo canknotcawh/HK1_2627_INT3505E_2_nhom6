@@ -32,6 +32,7 @@ public class LeakPredictionService {
 
     public static final String INTERNAL_API_KEY_HEADER = "X-Internal-Api-Key";
     static final String ANALYZE_PATH = "/api/v1/leak-predictions/analyze";
+    static final String READ_WATERMARK_PATH = "/api/v1/leak-predictions/read-watermark";
 
     private static final Logger log = LoggerFactory.getLogger(LeakPredictionService.class);
 
@@ -95,20 +96,52 @@ public class LeakPredictionService {
         }
     }
 
+    /** Nhờ AI đọc chữ watermark trên ảnh rò; trả nguyên JSON {emails, cnr_codes, datetimes} của ai-leak-predictor. */
+    public String readWatermark(byte[] image, MediaType type, UUID adminId) {
+        // Mỗi lần đọc tốn một lượt gọi Gemini vision: cùng hạn mức theo admin với phân tích.
+        if (!rateLimiter.tryAcquire("ai-watermark:" + adminId, analyzePerMinute, Duration.ofMinutes(1))) {
+            throw new ApiException(ErrorCode.RATE_LIMITED);
+        }
+        if (internalApiKey.isEmpty()) {
+            throw new LeakPredictionException(HttpStatus.SERVICE_UNAVAILABLE, LeakPredictionException.NOT_CONFIGURED,
+                    "AI leak predictor is not configured (set AI_LEAK_INTERNAL_API_KEY)");
+        }
+        try {
+            return restClient.post()
+                    .uri(READ_WATERMARK_PATH)
+                    .header(INTERNAL_API_KEY_HEADER, internalApiKey)
+                    .contentType(type)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(image)
+                    .exchange((req, res) -> {
+                        if (res.getStatusCode().is2xxSuccessful()) {
+                            return res.bodyTo(String.class);
+                        }
+                        throw toException(res.getStatusCode(), readDetail(res));
+                    });
+        } catch (ResourceAccessException e) {
+            log.warn("AI leak predictor unreachable: {}", e.getMessage());
+            throw new LeakPredictionException(HttpStatus.SERVICE_UNAVAILABLE, LeakPredictionException.UNREACHABLE,
+                    "AI leak predictor is unreachable or timed out");
+        }
+    }
+
     /**
      * Đổi canary token đọc được trên ảnh rò thành người đọc cần đặt lên đầu bảng. Token thuộc sách khác với
      * sách đang lọc là yêu cầu mâu thuẫn; chưa chọn sách thì lấy sách của token.
      */
     private AnalyzeBody resolveDirectMatch(LeakAnalysisRequest body) {
         if (body.directMatchTokenId() == null) {
-            return new AnalyzeBody(body.from(), body.to(), body.bookId(), body.topK(), null);
+            return new AnalyzeBody(body.from(), body.to(), body.bookId(), body.topK(), null,
+                    body.pageNumber(), body.capturedAt());
         }
         CanaryTokenOwner owner = canaryTokens.findOwnerById(body.directMatchTokenId())
                 .orElseThrow(() -> new ApiException(ErrorCode.CANARY_TOKEN_NOT_FOUND));
         if (body.bookId() != null && !body.bookId().equals(owner.bookId())) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED);
         }
-        return new AnalyzeBody(body.from(), body.to(), owner.bookId(), body.topK(), List.of(owner.userId()));
+        return new AnalyzeBody(body.from(), body.to(), owner.bookId(), body.topK(), List.of(owner.userId()),
+                body.pageNumber(), body.capturedAt());
     }
 
     /** Body gửi sang ai-leak-predictor: token đã được đổi thành id người đọc. */
@@ -118,7 +151,9 @@ public class LeakPredictionService {
             @JsonProperty("to") Instant to,
             @JsonProperty("book_id") UUID bookId,
             @JsonProperty("top_k") Integer topK,
-            @JsonProperty("direct_match_user_ids") List<UUID> directMatchUserIds) {
+            @JsonProperty("direct_match_user_ids") List<UUID> directMatchUserIds,
+            @JsonProperty("page_number") Integer pageNumber,
+            @JsonProperty("captured_at") Instant capturedAt) {
     }
 
     private static LeakPredictionException toException(HttpStatusCode status, String detail) {

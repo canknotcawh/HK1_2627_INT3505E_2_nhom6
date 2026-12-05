@@ -8,7 +8,7 @@ export default function CtaSection() {
     return (
         <section className="container mx-auto px-4 pb-20">
             <div className="relative isolate overflow-hidden rounded-3xl bg-slate-900 px-6 py-14 text-center text-white md:px-16 md:py-20">
-                <div aria-hidden="true" className="absolute -left-20 -top-20 -z-10 h-72 w-72 rounded-full bg-[#e60023]/40 blur-3xl" />
+                <div aria-hidden="true" className="absolute -left-20 -top-20 -z-10 h-72 w-72 rounded-full bg-primary/40 blur-3xl" />
                 <div aria-hidden="true" className="absolute -bottom-24 -right-16 -z-10 h-80 w-80 rounded-full bg-amber-400/30 blur-3xl" />
 
                 <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur">

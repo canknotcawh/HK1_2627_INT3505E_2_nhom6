@@ -7,7 +7,7 @@ import { RowActionMenuItem, RowActionsMenu } from "../components/ui/row-actions-
 
 type Category = { id: string; name: string; bookCount: number };
 
-const inputClass = "h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none transition focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15";
+const inputClass = "h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function Categories() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -124,7 +124,7 @@ export default function Categories() {
         </p>
         <form onSubmit={create} className="flex gap-2">
           <input value={newName} onChange={event => setNewName(event.target.value)} maxLength={100} placeholder="Tên thể loại mới" className={`${inputClass} w-56`} />
-          <button type="submit" disabled={creating || !newName.trim()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#e60023] px-3.5 text-sm font-semibold text-white transition hover:bg-[#c7001e] disabled:opacity-50">
+          <button type="submit" disabled={creating || !newName.trim()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50">
             {creating ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />} Thêm
           </button>
         </form>
@@ -132,10 +132,10 @@ export default function Categories() {
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-100 bg-white p-4">
         <label className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
           <input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Lọc theo tên thể loại" className={`${inputClass} w-full pl-9`} />
         </label>
-        <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-[#c7001e]">{categories.length} thể loại</span>
+        <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">{categories.length} thể loại</span>
         <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm font-medium text-neutral-600">{totalBooks} lượt gán</span>
       </div>
 
@@ -223,7 +223,7 @@ export default function Categories() {
             </label>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setMergeSource(null)} className="h-10 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50">Hủy</button>
-              <button type="button" disabled={!mergeTarget || workingId === mergeSource.id} onClick={confirmMerge} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white hover:bg-[#c7001e] disabled:opacity-50">
+              <button type="button" disabled={!mergeTarget || workingId === mergeSource.id} onClick={confirmMerge} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50">
                 {workingId === mergeSource.id && <LoaderCircle className="size-4 animate-spin" />}Gộp
               </button>
             </div>

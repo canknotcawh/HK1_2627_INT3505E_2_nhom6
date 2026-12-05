@@ -92,6 +92,21 @@ class LeakPredictionServiceTest {
     }
 
     @Test
+    void forwardsPageNumberAndCaptureTimeOfTheImage() throws IOException {
+        String baseUrl = startFakeAi(200, "{}");
+        UUID tokenId = UUID.randomUUID();
+        UUID bookId = UUID.randomUUID();
+        when(canaryTokens.findOwnerById(tokenId)).thenReturn(Optional.of(new CanaryTokenOwner(UUID.randomUUID(), bookId)));
+
+        service(baseUrl, KEY, 5).analyze(new LeakAnalysisRequest(null, null, null, null, tokenId, 57,
+                Instant.parse("2026-12-05T10:30:00Z")), ADMIN);
+
+        assertThat(receivedBody.get())
+                .contains("\"page_number\":57")
+                .contains("\"captured_at\":\"2026-12-05T10:30:00Z\"");
+    }
+
+    @Test
     void directMatchTokenIsSentAsItsReaderAndBook() throws IOException {
         String baseUrl = startFakeAi(200, "{}");
         UUID tokenId = UUID.randomUUID();

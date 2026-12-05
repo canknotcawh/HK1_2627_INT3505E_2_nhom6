@@ -99,7 +99,8 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
                     "ACTIVE",
                 )
             ],
-            # 4-5. no PDF preview sessions without a canary token
+            # 4-6. no PDF preview sessions without a canary token, no page views
+            [],
             [],
             [],
         ]
@@ -108,7 +109,7 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
 
     data = repo.fetch_window(T0, T0 + timedelta(hours=1), book_id=str(book_uuid))
 
-    assert len(cursor.executed) == 5
+    assert len(cursor.executed) == 6
     token_sql, token_params = cursor.executed[0]
     canary_sql, _ = cursor.executed[1]
     security_sql, _ = cursor.executed[2]
@@ -143,7 +144,7 @@ def test_fetch_window_maps_uuids_and_feeds_sessionizer():
 
 
 def test_fetch_window_without_book_id_omits_book_clauses():
-    cursor = _FakeCursor(responses=[[], [], [], [], []])
+    cursor = _FakeCursor(responses=[[], [], [], [], [], []])
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
 
     data = repo.fetch_window(T0, T0 + timedelta(days=7))
@@ -187,6 +188,8 @@ def test_pdf_preview_without_canary_is_read_as_its_own_session():
                 ("a1b2c3d4e5f6", user_uuid, book_uuid, "Clean Code", T0 + timedelta(minutes=1), "SUSPICIOUS", "screenshot-key", *profile),
                 ("a1b2c3d4e5f6", user_uuid, book_uuid, "Clean Code", T0 + timedelta(minutes=2), "SUSPICIOUS", "copy", *profile),
             ],
+            # 6. book_preview_distribution
+            [],
         ]
     )
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
@@ -214,25 +217,25 @@ def test_pdf_preview_without_canary_is_read_as_its_own_session():
 def test_direct_match_user_profiles_are_loaded_even_without_activity():
     user_uuid = UUID("55555555-5555-5555-5555-555555555555")
     cursor = _FakeCursor(
-        responses=[[], [], [], [], [], [(user_uuid, "leaker@lms.local", "Le Van C", "USER", "ACTIVE")]]
+        responses=[[], [], [], [], [], [], [(user_uuid, "leaker@lms.local", "Le Van C", "USER", "ACTIVE")]]
     )
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
 
     data = repo.fetch_window(T0, T0 + timedelta(days=1), user_ids=[str(user_uuid).upper()])
 
-    user_sql, user_params = cursor.executed[5]
+    user_sql, user_params = cursor.executed[6]
     assert "FROM app_user u" in user_sql
     assert user_params == {"user_ids": [user_uuid]}
     assert data.users[str(user_uuid)].email == "leaker@lms.local"
 
 
 def test_fetch_window_skips_user_query_without_direct_matches():
-    cursor = _FakeCursor(responses=[[], [], [], [], []])
+    cursor = _FakeCursor(responses=[[], [], [], [], [], []])
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
 
     repo.fetch_window(T0, T0 + timedelta(days=1))
 
-    assert len(cursor.executed) == 5
+    assert len(cursor.executed) == 6
 
 
 def test_fetch_window_rejects_invalid_direct_match_user_id():
@@ -240,3 +243,28 @@ def test_fetch_window_rejects_invalid_direct_match_user_id():
 
     with pytest.raises(InvalidUserIdError):
         repo.fetch_window(T0, T0 + timedelta(days=1), user_ids=["not-a-uuid"])
+
+
+def test_page_views_of_preview_readers_are_fetched_with_their_profile():
+    user_uuid = UUID("55555555-5555-5555-5555-555555555555")
+    book_uuid = UUID("33333333-3333-3333-3333-333333333333")
+    cursor = _FakeCursor(
+        responses=[
+            [],
+            [],
+            [],
+            [],
+            [],
+            [(user_uuid, book_uuid, 6, T0 + timedelta(minutes=1), "reader@lms.local", "Tran Thi B", "USER", "ACTIVE")],
+        ]
+    )
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(cursor))
+
+    data = repo.fetch_window(T0, T0 + timedelta(hours=1), book_id=str(book_uuid))
+
+    assert [(v.user_id, v.book_id, v.page_number) for v in data.page_views] == [
+        (str(user_uuid), str(book_uuid), 6)
+    ]
+    assert data.users[str(user_uuid)].email == "reader@lms.local"
+    assert "book_preview_distribution" in cursor.executed[5][0]
+    assert "p.book_id = %(book_id)s" in cursor.executed[5][0]

@@ -143,7 +143,7 @@ def test_analyze_calls_gemini_with_structured_schema_and_merges_metrics():
 
     assert len(captured_calls) == 1
     call = captured_calls[0]
-    assert call["model"] == "gemini-4-hydrogen"
+    assert call["model"] == "gemini-3.1-flash-lite"
     assert call["store"] is False
     assert call["response_format"] == {
         "type": "text",
@@ -151,7 +151,7 @@ def test_analyze_calls_gemini_with_structured_schema_and_merges_metrics():
         "schema": AiLeakAssessmentOutput.model_json_schema(),
     }
 
-    assert result.model == "gemini-4-hydrogen"
+    assert result.model == "gemini-3.1-flash-lite"
     # Aliases in model-written text are restored to real emails for the admin UI
     assert result.summary == "Tài khoản u2@lms.local có mức độ nghi ngờ cao nhất."
 
@@ -221,6 +221,10 @@ def test_gemini_schema_has_no_rank_or_recommended_action():
         "confidence",
         "detected_combinations",
         "reasoning",
+        "supporting_evidence",
+        "missing_evidence",
+        "conflicts",
+        "suggested_checks",
     }
 
 
@@ -275,8 +279,11 @@ def test_prompt_carries_re_w_formula_weights_and_caps():
     assert "3 địa chỉ IP" in rules["context_rules"]["multi-ip"]
     assert "min(số lần, trần)" in rules["formula"]
     assert payload["candidates"][0]["total_score"] == 10.1
-    assert payload["candidates"][0]["direct_match"] is False
-    assert "direct_match=true" in SYSTEM_INSTRUCTION
+    assert payload["candidates"][0]["canary_matched"] is False
+    assert payload["consistency"] == "none"
+    assert "canary_matched=true" in SYSTEM_INSTRUCTION
+    assert "không chứng minh người đó vô tội" in SYSTEM_INSTRUCTION
+    assert payload["unavailable_evidence"] == []
     assert payload["candidates"][0]["raw_score"] == 7.0
 
 
@@ -344,7 +351,7 @@ def test_falls_back_to_secondary_model_on_503(caplog: pytest.LogCaptureFixture):
 
     def flaky_caller(**kwargs: Any) -> Any:
         tried_models.append(kwargs["model"])
-        if kwargs["model"] in ("gemini-4-hydrogen", "gemini-3.8-flash"):
+        if kwargs["model"] in ("gemini-3.1-flash-lite", "gemini-3.8-flash"):
             raise RuntimeError("Error code: 503 - service_unavailable high demand")
         return SimpleNamespace(
             output_text=json.dumps({"summary": "Fallback OK", "judgments": []})
@@ -353,7 +360,7 @@ def test_falls_back_to_secondary_model_on_503(caplog: pytest.LogCaptureFixture):
     settings = Settings(
         _env_file=None,
         gemini_api_key="real-key",
-        gemini_model="gemini-4-hydrogen",
+        gemini_model="gemini-3.1-flash-lite",
         gemini_fallback_models="gemini-3.8-flash,gemini-3.5-flash-lite",
     )
     analyzer = GeminiLeakAnalyzer(settings, interaction_caller=flaky_caller)
@@ -364,13 +371,13 @@ def test_falls_back_to_secondary_model_on_503(caplog: pytest.LogCaptureFixture):
 
     result = analyzer.analyze(T0, T1, None, agg)
 
-    assert tried_models == ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    assert tried_models == ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
     assert result.model == "gemini-3.5-flash-lite"
     assert result.summary == "Fallback OK"
     # Each skipped model is logged so operators can see why a fallback model answered
     skipped = [r.getMessage() for r in caplog.records if "trying next fallback" in r.getMessage()]
     assert len(skipped) == 2
-    assert "gemini-4-hydrogen" in skipped[0] and "high demand" in skipped[0]
+    assert "gemini-3.1-flash-lite" in skipped[0] and "high demand" in skipped[0]
 
 
 def test_prompt_is_pseudonymized_and_omits_pii():
@@ -417,3 +424,96 @@ def test_prompt_is_pseudonymized_and_omits_pii():
     assert first["top_sessions"][0]["session_label"] == "S1"
     assert first["top_sessions"][0]["ip_labels"] == ["IP-A"]
     assert payload["window"]["book_filter_applied"] is True
+
+
+def test_build_evidence_labels_canary_behaviour_and_ip_points():
+    from dataclasses import replace
+
+    from app.scoring import build_evidence
+
+    candidate = replace(
+        _candidate("u1", 30.0, 5.0, raw_score=52.0),
+        direct_match=True,
+        context_points={"canary-match": 40.0, "multi-ip": 3.0},
+        breakdown={"devtools": 8.0, "right-click": 1.0},
+        raw_counts={"devtools": 2, "right-click": 1},
+        capped_counts={"devtools": 2, "right-click": 1},
+    )
+
+    evidence = build_evidence(candidate)
+
+    assert [(item["kind"], item["strength"], item["points"]) for item in evidence] == [
+        ("canary-match", "very_strong", 40.0),
+        ("behavior", "medium", 8.0),
+        ("behavior", "weak", 1.0),
+        ("multi-ip", "weak", 3.0),
+    ]
+    assert sum(item["points"] for item in evidence) == candidate.raw_score
+
+
+def test_analyze_returns_evidence_notes_consistency_and_conflict_flags():
+    from dataclasses import replace
+
+    ai_json = json.dumps(
+        {
+            "summary": "Có mâu thuẫn: mã trên ảnh trỏ tới U1 nhưng U2 có nhiều hành vi nặng hơn.",
+            "judgments": [
+                {
+                    "user_alias": "U1",
+                    "risk_level": "MEDIUM",
+                    "confidence": 0.3,
+                    "detected_combinations": [],
+                    "reasoning": "U1 khớp mã nhưng hành vi sạch.",
+                    "supporting_evidence": ["Mã trên ảnh trỏ tới phiên của U1"],
+                    "missing_evidence": ["Không có hành vi đáng ngờ nào"],
+                    "conflicts": ["U2 điểm cao hơn U1"],
+                    "suggested_checks": ["Xem IP và giờ đọc của U1"],
+                }
+            ],
+        }
+    )
+    captured: list[dict[str, Any]] = []
+
+    def fake_caller(**kwargs: Any) -> Any:
+        captured.append(kwargs)
+        return SimpleNamespace(output_text=ai_json)
+
+    settings = Settings(_env_file=None, gemini_api_key="test-key")
+    matched = replace(
+        _candidate("u1", 12.0, 0.0, raw_score=10.0),
+        direct_match=True,
+        conflict_flag="outscored_by_others",
+        context_points={"canary-match": 10.0},
+        breakdown={},
+        raw_counts={},
+        capped_counts={},
+    )
+    heavy = replace(_candidate("u2", 33.0, 9.0, raw_score=27.0), conflict_flag="outscores_canary")
+    agg = AggregationResult(
+        total_candidates_evaluated=2,
+        candidates=(matched, heavy),
+        max_raw_score=82.0,
+        consistency="conflict",
+        unavailable_evidence=(("viewed-page", "chưa nhập trang xuất hiện trong ảnh"),),
+    )
+
+    response = GeminiLeakAnalyzer(settings, interaction_caller=fake_caller).analyze(T0, T1, "book-1", agg)
+
+    payload = json.loads(captured[0]["input"][captured[0]["input"].index("{"):])
+    assert payload["consistency"] == "conflict"
+    assert payload["image"] == {"canary_match_found": True, "page_number": None, "captured_at": None}
+    assert payload["scoring_rules"]["max_raw_score"] == 82.0
+    assert payload["candidates"][0]["canary_matched"] is True
+    assert payload["candidates"][0]["evidence"][0]["kind"] == "canary-match"
+    assert payload["candidates"][1]["conflict_flag"] == "outscores_canary"
+    assert response.consistency == "conflict"
+    assert response.image_signals.page_number is None
+    assert [(item.kind, item.reason) for item in response.unavailable_evidence] == [
+        ("viewed-page", "chưa nhập trang xuất hiện trong ảnh"),
+    ]
+    first, second = response.ranked_suspects
+    assert first.conflict_flag == "outscored_by_others" and second.conflict_flag == "outscores_canary"
+    assert first.evidence[0].kind == "canary-match"
+    assert first.conflicts == ["U2 điểm cao hơn U1".replace("U2", "u2@lms.local").replace("U1", "u1@lms.local")]
+    assert first.suggested_checks == ["Xem IP và giờ đọc của u1@lms.local"]
+    assert second.missing_evidence == [] and second.reasoning == "AI không trả nhận định cho người này."

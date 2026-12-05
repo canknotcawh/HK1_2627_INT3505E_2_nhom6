@@ -68,7 +68,7 @@ export default function DevToolsGuard({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setDevToolsOpen(runDebuggerCheck())}
-          className="cursor-pointer rounded-lg bg-[#e60023] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#cc0020]"
+          className="cursor-pointer rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
         >
           Tôi đã đóng DevTools, thử lại
         </button>

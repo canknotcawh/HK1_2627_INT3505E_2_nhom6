@@ -15,7 +15,7 @@ export default function ThemeToggle({ floating = false }: ThemeToggleProps) {
             onClick={toggle}
             aria-label={label}
             title={label}
-            className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#e60023] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60023] ${
+            className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 floating ? "fixed right-4 top-4 z-50 border border-gray-200 bg-white shadow-sm" : ""
             }`}
         >

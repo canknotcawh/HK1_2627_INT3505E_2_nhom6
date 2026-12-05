@@ -90,6 +90,9 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     private static final int MAX_LOCATION_RECOVERY_PER_PAGE = 10;
     /** Cắt phần mô tả hành vi do client gửi lên để không phình bảng sự kiện. */
     private static final int MAX_EVENT_DETAIL_LENGTH = 160;
+    /** Danh sách trang của sự kiện PAGE_VIEW, ví dụ "p:3,4,5"; vừa trong MAX_EVENT_DETAIL_LENGTH. */
+    private static final java.util.regex.Pattern PAGE_VIEW_DETAIL =
+            java.util.regex.Pattern.compile("p:[0-9]{1,6}(,[0-9]{1,6}){0,19}");
     private static final String DEV_PEPPER = "dev-only-canary-ip-pepper-32-bytes-minimum";
     private static final DateTimeFormatter WATERMARK_TIME =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -244,8 +247,8 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     }
 
     /** Tổng thời gian đọc thử miễn phí cho mỗi người trên mỗi sách trong cửa sổ {@link #externalPreviewWindow}. */
-    @Value("${app.canary.external-preview-allowance:30s}")
-    private Duration externalPreviewAllowance = Duration.ofSeconds(30);
+    @Value("${app.canary.external-preview-allowance:3m}")
+    private Duration externalPreviewAllowance = Duration.ofMinutes(3);
     @Value("${app.canary.external-preview-window:24h}")
     private Duration externalPreviewWindow = Duration.ofHours(24);
 
@@ -648,6 +651,10 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
         }
         String ip = fingerprint == null ? null : fingerprint.ip();
         String note = detail == null || detail.isBlank() ? null : detail.trim();
+        if (event == CanaryReadingEventType.PAGE_VIEW && (note == null || !PAGE_VIEW_DETAIL.matcher(note).matches())) {
+            // Chỉ nhận danh sách trang hợp lệ: đây là endpoint công khai theo token, không nhận chuỗi tùy ý
+            return;
+        }
         if (note != null && note.length() > MAX_EVENT_DETAIL_LENGTH) {
             note = note.substring(0, MAX_EVENT_DETAIL_LENGTH);
         }

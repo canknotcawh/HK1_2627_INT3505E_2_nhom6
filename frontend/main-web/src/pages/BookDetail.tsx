@@ -263,7 +263,7 @@ export default function BookDetail() {
     if (loading) {
         return (
             <div className="container mx-auto p-4 md:p-8 flex items-center justify-center gap-2 py-16 text-sm text-gray-500" role="status">
-                <LoaderCircle className="h-5 w-5 animate-spin text-[#e60023]" /> Đang tải thông tin sách...
+                <LoaderCircle className="h-5 w-5 animate-spin text-primary" /> Đang tải thông tin sách...
             </div>
         );
     }
@@ -306,7 +306,7 @@ export default function BookDetail() {
                         className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl saturate-150 dark:opacity-100"
                     />
                 ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-[#e60023]/40" aria-hidden="true" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-primary/40" aria-hidden="true" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/40 dark:from-slate-950/80 dark:via-slate-900/60 dark:to-slate-950/35" aria-hidden="true" />
                 <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/60 to-transparent" aria-hidden="true" />
@@ -489,14 +489,14 @@ export default function BookDetail() {
                             <h2 className="text-lg font-bold text-gray-900">Giới thiệu sách</h2>
                             {description ? (
                                 <>
-                                    <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-gray-600">
+                                    <p className="mt-3 whitespace-pre-line text-sm leading-7 text-gray-600">
                                         {shownDescription}
                                     </p>
                                     {isLongDescription && (
                                         <button
                                             type="button"
                                             onClick={() => setExpanded(value => !value)}
-                                            className="mt-2 cursor-pointer text-sm font-semibold text-[#e60023] hover:underline"
+                                            className="mt-2 cursor-pointer text-sm font-semibold text-primary hover:underline"
                                         >
                                             {expanded ? 'Thu gọn' : 'Xem thêm'}
                                         </button>
@@ -513,7 +513,7 @@ export default function BookDetail() {
                                 {BORROW_STEPS.map(({ icon: Icon, title, text }, index) => (
                                     <li key={title} className="relative rounded-xl bg-gray-50 p-4">
                                         <span className="absolute right-3 top-3 text-xs font-bold text-gray-300">0{index + 1}</span>
-                                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#e60023]/10 text-[#e60023]">
+                                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                             <Icon className="h-5 w-5" aria-hidden="true" />
                                         </span>
                                         <p className="mt-3 text-sm font-semibold text-gray-900">{title}</p>
@@ -551,7 +551,7 @@ export default function BookDetail() {
                             <button
                                 type="button"
                                 onClick={() => navigate(`/search?category=${encodeURIComponent(relatedCategory)}`)}
-                                className="cursor-pointer text-sm font-semibold text-[#e60023] hover:underline"
+                                className="cursor-pointer text-sm font-semibold text-primary hover:underline"
                             >
                                 Xem tất cả
                             </button>

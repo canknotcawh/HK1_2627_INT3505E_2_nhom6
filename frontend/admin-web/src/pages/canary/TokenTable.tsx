@@ -17,7 +17,7 @@ export function TokenTable({ tokens, activity, busyId, onRevoke }: {
 }) {
   return (
     <table className="w-full text-left text-sm">
-      <thead className="text-xs uppercase tracking-wide text-neutral-400">
+      <thead className="text-xs uppercase tracking-wide text-neutral-500">
         <tr>
           <th className={headCell}>Mã</th><th className={headCell}>Mục đích</th><th className={headCell}>Cấp lúc</th>
           <th className={headCell}>Hết hạn</th><th className={headCell}>Lượt / IP</th><th className={headCell}>Trạng thái</th>

@@ -10,6 +10,7 @@ import com.soa.gr6.lms.exception.GlobalExceptionHandler;
 import com.soa.gr6.lms.exception.LeakPredictionException;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.LeakInvestigationService;
+import com.soa.gr6.lms.service.WatermarkTraceService;
 import com.soa.gr6.lms.service.LeakPredictionService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,13 +50,14 @@ class AdminLeakPredictionControllerWebTest {
 
     private final LeakPredictionService service = mock(LeakPredictionService.class);
     private final LeakInvestigationService investigations = mock(LeakInvestigationService.class);
+    private final WatermarkTraceService watermarks = mock(WatermarkTraceService.class);
     private final UUID adminId = UUID.randomUUID();
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AdminLeakPredictionController(service, investigations))
+                .standaloneSetup(new AdminLeakPredictionController(service, investigations, watermarks))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();

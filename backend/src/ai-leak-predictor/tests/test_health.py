@@ -11,7 +11,7 @@ def test_default_settings():
     assert settings.app_port == 6767
     assert settings.app_host == "127.0.0.1"
     assert settings.internal_api_key == ""
-    assert settings.gemini_model == "gemini-4-hydrogen"
+    assert settings.gemini_model == "gemini-3.1-flash-lite"
     assert settings.gemini_fallback_models == "gemini-3.8-flash,gemini-3.5-flash-lite"
     assert settings.default_lookback_days == 30
     assert settings.default_top_k == 10
@@ -63,7 +63,7 @@ def test_health_endpoint():
         "status": "ok",
         "service": "ai-leak-predictor",
         "port": 6767,
-        "model": "gemini-4-hydrogen",
+        "model": "gemini-3.1-flash-lite",
         "fallback_models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
         "gemini_configured": False,
         "internal_api_key_configured": False,

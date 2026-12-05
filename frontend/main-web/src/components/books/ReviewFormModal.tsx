@@ -138,7 +138,7 @@ export default function ReviewFormModal({
                 Nhận xét chi tiết <span className="text-gray-400 font-normal">(không bắt buộc)</span>
               </label>
               <span
-                className={`text-[11px] ${comment.length > 1000 ? "text-red-500 font-semibold" : "text-gray-400"
+                className={`text-xs ${comment.length > 1000 ? "text-red-500 font-semibold" : "text-gray-400"
                   }`}
               >
                 {comment.length} / 1000
@@ -150,7 +150,7 @@ export default function ReviewFormModal({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Chia sẻ cảm nhận của bạn sau khi đọc..."
-              className="w-full text-sm rounded-xl border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-[#e60023]/20 focus:border-[#e60023] transition-colors resize-none placeholder:text-gray-400"
+              className="w-full text-sm rounded-xl border border-gray-200 p-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none placeholder:text-gray-400"
             />
           </div>
 

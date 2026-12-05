@@ -70,7 +70,7 @@ export default function PasswordReset() {
                 </form>
                 {message && <p className="mt-4 text-sm text-green-700" role="status">{message}</p>}
                 {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
-                <Link to="/login" className="mt-6 inline-block text-sm font-medium text-[#e60023] hover:underline">Quay lại đăng nhập</Link>
+                <Link to="/login" className="mt-6 inline-block text-sm font-medium text-primary hover:underline">Quay lại đăng nhập</Link>
             </section>
         </main>
     );

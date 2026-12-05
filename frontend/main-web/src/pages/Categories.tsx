@@ -147,13 +147,13 @@ export default function Categories() {
     const countsReady = Object.keys(counts).length > 0;
 
     return (
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto">
             {/* Header */}
             <section className="relative isolate overflow-hidden rounded-3xl border border-gray-100 bg-gradient-to-br from-gray-50 via-white to-gray-50 px-6 py-10 md:px-10 md:py-12">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-[#e60023]/15 blur-3xl dark:bg-amber-300/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-primary/15 blur-3xl dark:bg-amber-300/10" />
                 <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-1/3 -z-10 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl" />
 
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e60023]">Danh mục</p>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Danh mục</p>
                 <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 md:text-5xl">Tất cả thể loại</h1>
                 <p className="mt-3 max-w-xl text-gray-500">
                     Chọn một thể loại để xem toàn bộ sách thuộc thể loại đó. Một cuốn sách có thể thuộc nhiều thể loại.
@@ -178,7 +178,7 @@ export default function Categories() {
                         onChange={(event) => setQuery(event.target.value)}
                         placeholder="Lọc thể loại theo tên…"
                         aria-label="Lọc thể loại"
-                        className="h-11 w-full rounded-full border border-gray-200 bg-white pl-11 pr-10 text-sm text-gray-900 outline-none transition focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/20"
+                        className="h-11 w-full rounded-full border border-gray-200 bg-white pl-11 pr-10 text-sm text-gray-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
                     {query && (
                         <button
@@ -221,7 +221,7 @@ export default function Categories() {
             ) : visible.length === 0 ? (
                 <div className="py-24 text-center">
                     <p className="text-base font-semibold text-gray-800">Không có thể loại nào khớp “{query}”.</p>
-                    <button type="button" onClick={() => setQuery("")} className="mt-3 cursor-pointer text-sm font-semibold text-[#e60023] hover:underline">
+                    <button type="button" onClick={() => setQuery("")} className="mt-3 cursor-pointer text-sm font-semibold text-primary hover:underline">
                         Xóa bộ lọc
                     </button>
                 </div>

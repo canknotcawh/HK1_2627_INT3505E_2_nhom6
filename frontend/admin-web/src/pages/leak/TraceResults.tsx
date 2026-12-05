@@ -87,6 +87,37 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
     return () => request.abort();
   }, [confirmed, top]);
 
+  // Điểm fingerprint âm = không đọc được mã người đọc trên ảnh. Việc nhận dạng trang là bước riêng: có căn
+  // chỉnh được vào một trang của sách (coverage) thì vẫn biết sách và trang, chỉ chưa biết người đọc.
+  // Khi đó ẩn mọi con số fingerprint (cosine, z) vì chúng mâu thuẫn với kết quả trang và không giúp người xem.
+  if (negative) {
+    const pageIdentified = !!result.bookId && result.pageNumber != null && !!result.coverage;
+    if (!pageIdentified) {
+      return (
+        <section aria-labelledby="trace-result-heading" className={resultSection}>
+          <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
+          <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            <strong>Không xác định được ảnh này.</strong> Ảnh không khớp trang nào trong dữ liệu nhận dạng, nên chưa biết đây là sách nào hay của ai.
+            Nếu đọc được mã <span className="font-mono">CNR-xxxxxx</span> trên ảnh, nhập ở ô <strong>Tra mã CNR trên ảnh</strong>.
+            Nếu sách chưa có trong chỉ mục, nạp PDF của sách vào chỉ mục nhận dạng trang rồi thử lại.
+          </p>
+        </section>
+      );
+    }
+    return (
+      <section aria-labelledby="trace-result-heading" className={resultSection}>
+        <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
+        <TraceDetails log={null} hideCode confidence="Đã xác định sách và trang; chưa xác định người đọc"
+          confidenceColor="text-amber-700" pageNumber={result.pageNumber} bookTitle={result.bookTitle} />
+        <p className="text-sm text-muted-foreground">
+          Không đọc được mã người đọc trên ảnh (không có QR, dấu nhận diện quá mờ), nên chưa biết ai đã chụp. Hãy xếp hạng nghi vấn theo hành vi bên dưới.
+        </p>
+        <LeakPageComparison result={result} uploadedImage={uploadedImage} />
+        <SuspectRanking bookId={result.bookId!} bookTitle={result.bookTitle} pageNumber={result.pageNumber} />
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="trace-result-heading" className={resultSection}>
       <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
@@ -102,7 +133,8 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
       </dl>
       <LeakPageComparison result={result} uploadedImage={uploadedImage} />
       {result.bookId && <SuspectRanking bookId={result.bookId} bookTitle={result.bookTitle ?? verifiedLog?.bookTitle}
-        directMatchTokenId={verifiedLog?.canaryTokenId} sessionFound={verifiedLog !== null} />}
+        directMatchTokenId={verifiedLog?.canaryTokenId} sessionFound={verifiedLog !== null}
+        pageNumber={confirmed ? result.pageNumber : undefined} />}
     </section>
   );
 }

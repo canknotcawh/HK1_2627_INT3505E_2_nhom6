@@ -52,7 +52,7 @@ export type LocationInfo = {
 export type ReadingEventRow = {
   id: number;
   occurredAt: string;
-  event: "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS";
+  event: "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS" | "PAGE_VIEW";
   detail: string | null;
   ipAddress: string | null;
 };
@@ -92,6 +92,7 @@ export const readingEventLabels: Record<ReadingEventRow["event"], string> = {
   CLOSE: "Đóng bản đọc",
   RELOAD: "Tải lại / xin phiên mới",
   SUSPICIOUS: "Hành vi đáng ngờ",
+  PAGE_VIEW: "Xem trang",
 };
 
 export const readingEventStyles: Record<ReadingEventRow["event"], string> = {
@@ -99,6 +100,7 @@ export const readingEventStyles: Record<ReadingEventRow["event"], string> = {
   CLOSE: "bg-neutral-100 text-neutral-600",
   RELOAD: "bg-sky-50 text-sky-700",
   SUSPICIOUS: "bg-amber-50 text-amber-800",
+  PAGE_VIEW: "bg-violet-50 text-violet-700",
 };
 
 /** Nhãn tiếng Việt cho mã lý do do trình đọc gửi lên khi bắt được thao tác tải/sao chép. */
@@ -128,4 +130,4 @@ export function locationLabel(location: LocationInfo | null) {
 
 export const groupKey = (group: GroupSummary) => `${group.book.id}:${group.user.id}`;
 
-export const inputClass = "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15";
+export const inputClass = "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";

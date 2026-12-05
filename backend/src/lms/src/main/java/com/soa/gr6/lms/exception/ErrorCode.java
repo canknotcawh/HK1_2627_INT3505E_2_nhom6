@@ -39,7 +39,11 @@ public enum ErrorCode {
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "too many requests; try again later"),
     BOOK_FILE_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "file is not a valid PDF"),
     BOOK_FILE_TYPE_UNSUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "only application/pdf is accepted"),
-    BOOK_FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "file exceeds the allowed size");
+    BOOK_FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "file exceeds the allowed size"),
+    COMPLAINT_NOT_FOUND(HttpStatus.NOT_FOUND, "complaint not found"),
+    COMPLAINT_TOO_MANY_PENDING(HttpStatus.TOO_MANY_REQUESTS, "too many complaints from this email are waiting for review"),
+    COMPLAINT_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "evidence must be a PNG, JPEG or WebP image up to 5 MB"),
+    COMPLAINT_ALREADY_RESOLVED(HttpStatus.CONFLICT, "this complaint has already been resolved");
 
     private final HttpStatus status;
     private final String message;

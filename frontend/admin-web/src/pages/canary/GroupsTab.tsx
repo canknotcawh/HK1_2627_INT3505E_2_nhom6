@@ -96,12 +96,12 @@ export function GroupsTab({ bookId, initialQuery = "", activity, busyId, onRevok
     <>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-100 bg-white p-4">
         <label className="relative min-w-64 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
           <input value={query} onChange={event => { setLoading(true); setPage(0); setQuery(event.target.value); }}
             placeholder="Tìm theo email người đọc, họ tên, tên sách hoặc mã token"
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15" />
+            className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
         </label>
-        <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-[#c7001e]">{totalElements} nhóm</span>
+        <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">{totalElements} nhóm</span>
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
@@ -141,7 +141,7 @@ export function GroupsTab({ bookId, initialQuery = "", activity, busyId, onRevok
                     <td className="px-3 py-3 text-gray-700"><span className="line-clamp-2">{group.book.title}</span></td>
                     <td className="px-3 py-3 text-sm text-neutral-600">
                       {group.tokenCount}
-                      <span className="ml-1 text-neutral-400">({group.activeTokenCount} còn hạn)</span>
+                      <span className="ml-1 text-neutral-500">({group.activeTokenCount} còn hạn)</span>
                     </td>
                     <td className="px-3 py-3 text-sm text-neutral-600">{group.accessCount}</td>
                     <td className="px-3 py-3 text-sm text-neutral-600">
@@ -149,7 +149,7 @@ export function GroupsTab({ bookId, initialQuery = "", activity, busyId, onRevok
                       {group.distinctIpCount > 1 && <AlertTriangle className="ml-1 inline size-3.5 text-amber-600" aria-label="Nhiều IP" />}
                     </td>
                     <td className="px-3 py-3 text-sm text-neutral-600">{formatDateTime(group.lastSeenAt)}</td>
-                    <td className="px-3 py-3 text-right text-neutral-400">
+                    <td className="px-3 py-3 text-right text-neutral-500">
                       {isOpen ? <ChevronDown className="inline size-4" /> : <ChevronRight className="inline size-4" />}
                     </td>
                   </tr>

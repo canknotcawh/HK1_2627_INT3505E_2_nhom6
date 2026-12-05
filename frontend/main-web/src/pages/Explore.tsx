@@ -21,7 +21,7 @@ import Top10Leaderboard from "../components/books/Top10Leaderboard";
 import BorrowConfirmDialog from "../components/loans/BorrowConfirmDialog";
 
 const SLIDE_COLORS = [
-    'from-[#e60023]/10 via-rose-50 to-amber-50',
+    'from-primary/10 via-primary/5 to-amber-50',
     'from-blue-100/50 via-indigo-50 to-slate-50',
     'from-emerald-100/50 via-teal-50 to-neutral-50',
     'from-amber-100/50 via-yellow-50 to-stone-50',
@@ -138,14 +138,14 @@ export default function Explore() {
     if (loading && !books.length) {
         return (
             <div className="flex flex-col items-center justify-center py-32 gap-3" role="status">
-                <LoaderCircle className="w-8 h-8 animate-spin text-[#e60023]" />
+                <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
                 <span className="text-gray-400 text-sm">Đang tải không gian khám phá sách...</span>
             </div>
         );
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="w-full">
             <Toast toast={toast} />
 
             {/* Borrow Confirmation Dialog */}
@@ -171,7 +171,7 @@ export default function Explore() {
                                 >
                                     <div className="flex-1 max-w-xl">
                                         <div className="flex items-center gap-2 mb-3">
-                                            <span className="px-3 py-1 bg-white/90 rounded-full text-xs font-bold text-[#e60023] shadow-xs">
+                                            <span className="px-3 py-1 bg-white/90 rounded-full text-xs font-bold text-primary shadow-xs">
                                                 ★ Tuyển chọn nổi bật
                                             </span>
                                             {book.ratingAvg != null && Number(book.ratingAvg) > 0 && (
@@ -251,7 +251,7 @@ export default function Explore() {
                                         type="button"
                                         onClick={() => goToSlide(i)}
                                         className={`w-2 h-2 rounded-full transition-all ${i === currentSlide
-                                            ? 'bg-[#e60023] w-6'
+                                            ? 'bg-primary w-6'
                                             : 'bg-gray-300 hover:bg-gray-400'
                                             }`}
                                         aria-label={`Chuyển tới slide ${i + 1}`}
@@ -280,7 +280,7 @@ export default function Explore() {
                                 <button
                                     type="button"
                                     onClick={() => navigate(`/search?category=${encodeURIComponent(cluster.category)}`)}
-                                    className="flex items-center gap-1 text-xs font-semibold text-[#e60023] hover:text-[#c7001e] transition-colors"
+                                    className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary transition-colors"
                                 >
                                     Xem tất cả
                                     <ArrowRight className="w-3.5 h-3.5" />
@@ -307,19 +307,19 @@ export default function Explore() {
                                                         title={book.title}
                                                         imageClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                                     />
-                                                    <span className={`absolute top-1.5 right-1.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full ${isAvailable ? 'bg-emerald-500 text-white' : 'bg-gray-700 text-white'
+                                                    <span className={`absolute top-1.5 right-1.5 text-xs font-semibold px-1.5 py-0.5 rounded-full ${isAvailable ? 'bg-emerald-500 text-white' : 'bg-gray-700 text-white'
                                                         }`}>
                                                         {isAvailable ? 'Có sẵn' : 'Hết'}
                                                     </span>
                                                 </div>
-                                                <h3 className="text-xs font-bold text-gray-900 line-clamp-2 group-hover:text-[#e60023] transition-colors">
+                                                <h3 className="text-xs font-bold text-gray-900 line-clamp-2 group-hover:text-primary transition-colors">
                                                     {book.title}
                                                 </h3>
-                                                <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                                                <p className="text-xs text-gray-500 truncate mt-0.5">
                                                     {book.authors?.join(', ') || 'Nhiều tác giả'}
                                                 </p>
                                                 {rating > 0 && (
-                                                    <div className="flex items-center gap-1 mt-1 text-[10px] text-amber-500">
+                                                    <div className="flex items-center gap-1 mt-1 text-xs text-amber-500">
                                                         <Star className="w-3 h-3 fill-amber-400 stroke-amber-400" />
                                                         <span className="font-semibold">{rating.toFixed(1)}</span>
                                                     </div>
@@ -332,7 +332,7 @@ export default function Explore() {
                                                     size="sm"
                                                     disabled={!isAvailable}
                                                     onClick={() => setConfirmBook(book)}
-                                                    className="w-full h-7 text-[11px] rounded-lg"
+                                                    className="w-full h-7 text-xs rounded-lg"
                                                 >
                                                     {isAvailable ? 'Mượn sách' : 'Tạm hết'}
                                                 </Button>
@@ -370,14 +370,14 @@ export default function Explore() {
                                             />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <h4 className="text-xs font-semibold text-gray-800 truncate hover:text-[#e60023]">
+                                            <h4 className="text-xs font-semibold text-gray-800 truncate hover:text-primary">
                                                 {book.title}
                                             </h4>
-                                            <p className="text-[11px] text-gray-400 truncate">
+                                            <p className="text-xs text-gray-400 truncate">
                                                 {book.authors?.join(', ') || 'Việt Nam'}
                                             </p>
                                         </div>
-                                        <span className="text-[10px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0 font-medium">
+                                        <span className="text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0 font-medium">
                                             {book.availableCopies > 0 ? 'Có sẵn' : 'Đã mượn'}
                                         </span>
                                     </div>
@@ -410,14 +410,14 @@ export default function Explore() {
                                             />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <h4 className="text-xs font-semibold text-gray-800 truncate hover:text-[#e60023]">
+                                            <h4 className="text-xs font-semibold text-gray-800 truncate hover:text-primary">
                                                 {book.title}
                                             </h4>
-                                            <p className="text-[11px] text-gray-400 truncate">
+                                            <p className="text-xs text-gray-400 truncate">
                                                 {book.authors?.join(', ') || 'International'}
                                             </p>
                                         </div>
-                                        <span className="text-[10px] text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full shrink-0 font-medium">
+                                        <span className="text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full shrink-0 font-medium">
                                             {book.language ? book.language.toUpperCase() : 'EN'}
                                         </span>
                                     </div>

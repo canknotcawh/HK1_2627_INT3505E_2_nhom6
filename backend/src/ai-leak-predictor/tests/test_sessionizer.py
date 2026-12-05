@@ -328,3 +328,80 @@ def test_direct_match_is_pinned_on_top_regardless_of_score_and_top_k():
     assert result.candidates[0].breakdown == {"right-click": 1.0}
     assert result.candidates[1].raw_score == 0.0
     assert result.total_candidates_evaluated == 4
+
+
+def _heavy_events(uid: str) -> list[RawCanaryEvent]:
+    # 3 screenshots + 2 prints + 3 copies, spaced past the dedup window: 15 + 6 + 6 = 27 raw points
+    details = ["screenshot-key"] * 3 + ["print-shortcut"] * 2 + ["copy-shortcut"] * 3
+    return [
+        RawCanaryEvent("t-" + uid, uid, "b1", "B1", T0 + timedelta(seconds=10 * i), "SUSPICIOUS", detail)
+        for i, detail in enumerate(details)
+    ]
+
+
+def test_canary_match_is_scored_as_evidence_and_listed_first():
+    users = {uid: _user(uid) for uid in ("u1", "u2")}
+    canary_events = [RawCanaryEvent("t2", "u2", "b1", "B1", T0, "SUSPICIOUS", "right-click")]
+
+    result = aggregate_user_risks(
+        users, [], canary_events, [], pinned_user_ids=["u1"], canary_match_points=40.0
+    )
+
+    matched, other = result.candidates
+    assert (matched.user.user_id, matched.direct_match) == ("u1", True)
+    assert matched.context_points == {"canary-match": 40.0}
+    assert matched.raw_score == 40.0
+    assert result.max_raw_score == 69 + 3 + 40
+    assert matched.total_score == round(40 / 112 * 100, 1)
+    assert other.total_score < matched.total_score
+    assert result.consistency == "consistent"
+    assert matched.conflict_flag is None and other.conflict_flag is None
+
+
+def test_without_canary_match_scores_and_ceiling_stay_as_before():
+    users = {"u1": _user("u1")}
+
+    result = aggregate_user_risks(
+        users, [], [RawCanaryEvent("t1", "u1", "b1", "B1", T0, "SUSPICIOUS", "copy")], [], canary_match_points=40.0
+    )
+
+    assert result.consistency == "none"
+    assert result.max_raw_score == 72.0
+    assert "canary-match" not in result.candidates[0].context_points
+
+
+def test_heavier_reader_is_flagged_as_conflict_but_canary_match_stays_first():
+    users = {uid: _user(uid) for uid in ("u1", "u2")}
+
+    result = aggregate_user_risks(
+        users, [], _heavy_events("u2"), [], pinned_user_ids=["u1"], canary_match_points=10.0, conflict_margin=10.0
+    )
+
+    matched, other = result.candidates
+    assert (matched.user.user_id, other.user.user_id) == ("u1", "u2")
+    assert other.total_score > matched.total_score
+    assert result.consistency == "conflict"
+    assert matched.conflict_flag == "outscored_by_others"
+    assert other.conflict_flag == "outscores_canary"
+
+
+def test_slightly_heavier_reader_is_only_a_review():
+    users = {uid: _user(uid) for uid in ("u1", "u2")}
+
+    result = aggregate_user_risks(
+        users, [], _heavy_events("u2"), [], pinned_user_ids=["u1"], canary_match_points=25.0, conflict_margin=10.0
+    )
+
+    assert result.consistency == "review"
+    assert [c.conflict_flag for c in result.candidates] == ["outscored_by_others", "outscores_canary"]
+
+
+def test_canary_match_with_highest_score_is_consistent_even_when_others_have_evidence():
+    users = {uid: _user(uid) for uid in ("u1", "u2")}
+
+    result = aggregate_user_risks(
+        users, [], _heavy_events("u2"), [], pinned_user_ids=["u1"], canary_match_points=40.0
+    )
+
+    assert result.consistency == "consistent"
+    assert all(c.conflict_flag is None for c in result.candidates)

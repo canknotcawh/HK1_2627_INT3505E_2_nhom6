@@ -20,7 +20,7 @@ type Result = {
 
 const endpoint = "/admin/dev-v6";
 const control = "rounded-md border border-gray-300 bg-white px-3 py-2 text-sm";
-const action = "rounded-md bg-[#e60023] px-3 py-2 text-sm font-medium text-white disabled:opacity-50";
+const action = "rounded-md bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-50";
 const statusText: Record<string, string> = {
   above_test_thresholds: "Vượt ngưỡng thử nghiệm",
   insufficient_evidence: "Chưa đủ bằng chứng",

@@ -10,7 +10,7 @@ import type { TokenSummary } from "./canary/shared";
 type Tab = "groups" | "lookup";
 
 const tabClass = (active: boolean) =>
-  `rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-[#e60023] text-white" : "border border-gray-200 text-gray-700"}`;
+  `rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-primary text-white" : "border border-gray-200 text-gray-700"}`;
 
 /** Theo dõi bản đọc: ai được cấp token, đọc khi nào, từ đâu và có hành vi đáng ngờ nào không. */
 export default function CanaryManager() {

@@ -27,7 +27,7 @@ export function Header({ title }: { title: string }) {
                 <button
                     type="button"
                     onClick={() => void logout()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60023] sm:px-3"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-3"
                     aria-label="Đăng xuất"
                 >
                     <LogOut className="size-4" />

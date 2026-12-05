@@ -38,7 +38,7 @@ export function LoansLineChart({ data }: { data: DailyPoint[] }) {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-4 text-xs text-neutral-600">
-        <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#e60023]" />Lượt mượn</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-primary" />Lượt mượn</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-sky-500" />Lượt trả</span>
         <span className="ml-auto min-h-4 text-neutral-500">
           {active && `${dayLabel(active.date)}: ${active.borrowed} mượn, ${active.returned} trả`}
@@ -54,13 +54,13 @@ export function LoansLineChart({ data }: { data: DailyPoint[] }) {
         {data.map((point, index) => index % labelEvery === 0 && (
           <text key={point.date} x={x(index)} y={height - 8} textAnchor="middle" fontSize="10" fill="#9ca3af">{dayLabel(point.date)}</text>
         ))}
-        <path d={area} fill="#e60023" opacity="0.08" />
+        <path d={area} fill="#0f766e" opacity="0.08" />
         <path d={path("returned")} fill="none" stroke="#0ea5e9" strokeWidth="2" strokeLinejoin="round" />
-        <path d={path("borrowed")} fill="none" stroke="#e60023" strokeWidth="2" strokeLinejoin="round" />
+        <path d={path("borrowed")} fill="none" stroke="#0f766e" strokeWidth="2" strokeLinejoin="round" />
         {hover !== null && active && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={y(0)} stroke="#9ca3af" strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(active.borrowed)} r="4" fill="#e60023" stroke="white" strokeWidth="1.5" />
+            <circle cx={x(hover)} cy={y(active.borrowed)} r="4" fill="#0f766e" stroke="white" strokeWidth="1.5" />
             <circle cx={x(hover)} cy={y(active.returned)} r="4" fill="#0ea5e9" stroke="white" strokeWidth="1.5" />
           </g>
         )}
