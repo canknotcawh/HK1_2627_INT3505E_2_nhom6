@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import ThemeToggle from "../ui/ThemeToggle";
-import { Search, Library, UserCircle, LogOut, Clock, LayoutDashboard, Compass, Tags, ChevronDown, ArrowRight, MessageSquareWarning } from "lucide-react";
+import { Search, UserCircle, LogOut, ChevronDown, Menu, MessageSquareWarning } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAuth } from "../../contexts/AuthContext";
-import { fetchCategories, searchBooks, type BookDto } from "../../lib/books";
-import { COMPLAINTS_SEEN_EVENT, fetchUnreadComplaintCount } from "../../lib/complaints";
+import { searchBooks, type BookDto } from "../../lib/books";
+import { useUnreadReports } from "../../lib/useUnreadReports";
 import SearchSuggestionsDropdown from "../books/SearchSuggestionsDropdown";
 import {
     getRecentSearches,
@@ -14,16 +14,11 @@ import {
     clearRecentSearches,
 } from "../../lib/search-history";
 
-const navItem = (active: boolean) =>
-    `flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-muted hover:text-foreground"
-    }`;
 const menuItem =
     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground";
 
-export default function NavBar() {
+export default function NavBar({ onMenu }: { onMenu: () => void }) {
     const navigate = useNavigate();
-    const { pathname } = useLocation();
     const { role, user, logout } = useAuth();
     const userId = user?.id;
 
@@ -34,24 +29,10 @@ export default function NavBar() {
     const [recentSearches, setRecentSearches] = useState<string[]>(() => getRecentSearches(userId));
 
     const searchRef = useRef<HTMLDivElement>(null);
-    const genreRef = useRef<HTMLDivElement>(null);
     const accountRef = useRef<HTMLDivElement>(null);
-    const [genresOpen, setGenresOpen] = useState(false);
-    const [genres, setGenres] = useState<string[] | null>(null);
     const [accountOpen, setAccountOpen] = useState(false);
     const isMember = role === 'user' || role === 'admin';
-    const [unreadReports, setUnreadReports] = useState(0);
-
-    // Số kết quả báo cáo rò rỉ chưa xem: tải khi đăng nhập, khi đổi trang và khi độc giả vừa xem xong
-    useEffect(() => {
-        if (!isMember) return;
-        let cancelled = false;
-        const load = () => fetchUnreadComplaintCount().then((count) => { if (!cancelled) setUnreadReports(count); }).catch(() => undefined);
-        load();
-        const onSeen = () => setUnreadReports(0);
-        window.addEventListener(COMPLAINTS_SEEN_EVENT, onSeen);
-        return () => { cancelled = true; window.removeEventListener(COMPLAINTS_SEEN_EVENT, onSeen); };
-    }, [isMember, pathname]);
+    const unreadReports = useUnreadReports(isMember);
     const reqIdRef = useRef(0);
 
     // Refresh user-scoped search history when auth state changes
@@ -120,12 +101,10 @@ export default function NavBar() {
     // Đóng menu khi bấm ra ngoài hoặc nhấn Escape
     useEffect(() => {
         const close = (e: MouseEvent) => {
-            if (genreRef.current && !genreRef.current.contains(e.target as Node)) setGenresOpen(false);
             if (accountRef.current && !accountRef.current.contains(e.target as Node)) setAccountOpen(false);
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
-                setGenresOpen(false);
                 setAccountOpen(false);
             }
         };
@@ -137,15 +116,7 @@ export default function NavBar() {
         };
     }, []);
 
-    const toggleGenres = () => {
-        setGenresOpen((open) => !open);
-        if (genres === null) {
-            fetchCategories().then(setGenres).catch(() => setGenres([]));
-        }
-    };
-
     const goTo = (path: string) => {
-        setGenresOpen(false);
         setAccountOpen(false);
         navigate(path);
     };
@@ -181,29 +152,15 @@ export default function NavBar() {
         setRecentSearches([]);
     };
 
-    const handleHomeClick = () => {
-        if (role === 'user' || role === 'admin') {
-            navigate('/dashboard');
-        } else {
-            navigate('/');
-        }
-    };
-
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white/80 backdrop-blur-md">
-            <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
-                {/* Logo, Brand */}
-                <div className="flex items-center gap-2 cursor-pointer shrink-0" onClick={handleHomeClick}>
-                    <div className="bg-primary p-1.5 rounded-lg">
-                        <Library className="w-5 h-5 text-white" />
-                    </div>
-                    <span className="font-bold text-xl tracking-tight hidden sm:block">
-                        Thư viện điện tử
-                    </span>
-                </div>
+        <header className="sticky top-0 z-20 w-full border-b border-border bg-background/80 backdrop-blur-md">
+            <div className="flex h-16 items-center gap-3 px-4 md:px-8">
+                <button type="button" onClick={onMenu} aria-label="Mở menu" className="rounded-lg p-2 hover:bg-muted lg:hidden">
+                    <Menu className="size-5" aria-hidden="true" />
+                </button>
 
                 {/* Search Bar with Suggestions */}
-                <div ref={searchRef} className="relative flex-1 max-w-2xl mx-auto">
+                <div ref={searchRef} className="relative mx-auto min-w-0 max-w-2xl flex-1">
                     <form onSubmit={handleSearch}>
                         <div className="relative group">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -241,72 +198,6 @@ export default function NavBar() {
                         onClearRecentSearches={handleClearRecentSearches}
                     />
                 </div>
-
-                {/* Điều hướng chính: Thể loại luôn có, các mục còn lại chỉ khi đã đăng nhập */}
-                <nav aria-label="Điều hướng chính" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-                    <div ref={genreRef} className="relative">
-                        <button
-                            type="button"
-                            onClick={toggleGenres}
-                            aria-expanded={genresOpen}
-                            aria-haspopup="menu"
-                            className={navItem(genresOpen || pathname.startsWith("/categories"))}
-                        >
-                            <Tags className="h-4 w-4" aria-hidden="true" />
-                            <span className="hidden lg:inline">Thể loại</span>
-                            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${genresOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-                        </button>
-                        {genresOpen && (
-                            <div role="menu" className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-popover p-2 shadow-lg">
-                                {genres === null ? (
-                                    <p className="px-3 py-2 text-sm text-muted-foreground">Đang tải thể loại…</p>
-                                ) : genres.length === 0 ? (
-                                    <p className="px-3 py-2 text-sm text-muted-foreground">Chưa có thể loại nào.</p>
-                                ) : (
-                                    <ul className="grid max-h-80 gap-0.5 overflow-y-auto">
-                                        {genres.slice(0, 16).map((name) => (
-                                            <li key={name}>
-                                                <button
-                                                    type="button"
-                                                    role="menuitem"
-                                                    onClick={() => goTo(`/search?category=${encodeURIComponent(name)}`)}
-                                                    className="w-full truncate rounded-lg px-3 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-                                                    title={name}
-                                                >
-                                                    {name}
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={() => goTo("/categories")}
-                                    className="mt-1 flex w-full items-center justify-between rounded-lg border-t border-border px-3 pt-2.5 pb-1.5 text-sm font-semibold text-primary hover:underline"
-                                >
-                                    Xem tất cả thể loại <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    {isMember && (
-                        <>
-                            <button type="button" onClick={() => navigate("/dashboard")} className={navItem(pathname === "/dashboard")}>
-                                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                                <span className="hidden lg:inline">Tổng quan</span>
-                            </button>
-                            <button type="button" onClick={() => navigate("/explore")} className={navItem(pathname === "/explore")}>
-                                <Compass className="h-4 w-4" aria-hidden="true" />
-                                <span className="hidden lg:inline">Khám phá</span>
-                            </button>
-                            <button type="button" onClick={() => navigate("/history")} className={navItem(pathname === "/history")}>
-                                <Clock className="h-4 w-4" aria-hidden="true" />
-                                <span className="hidden lg:inline">Lịch sử</span>
-                            </button>
-                        </>
-                    )}
-                </nav>
 
                 {/* Tài khoản */}
                 <div className="flex shrink-0 items-center gap-2">

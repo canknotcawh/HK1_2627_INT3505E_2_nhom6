@@ -1,13 +1,5 @@
-import { Outlet } from "react-router-dom"
-import NavBar from "./NavBar"
+import AppShell from "./AppShell";
 
 export default function UserLayout() {
-    return (
-        <div>
-            <NavBar />
-            <main className="container mx-auto p-4 md:p-8">
-                <Outlet />
-            </main>
-        </div>
-    )
+    return <AppShell />;
 }
