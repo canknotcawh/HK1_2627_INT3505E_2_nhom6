@@ -5,7 +5,7 @@ import { LoaderCircle, Minus, Plus, RefreshCw, ShieldAlert, X } from "lucide-rea
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import workerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { readerFileUrl, sendReadingCloseBeacon, sendReadingEvent } from "../../lib/reading";
+import { endPageViews, readerFileUrl, sendPageView, sendReadingCloseBeacon, sendReadingEvent } from "../../lib/reading";
 import type { CanaryLink } from "../../lib/reading";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -102,6 +102,7 @@ export default function CanaryReaderDialog({
 
     return () => {
       window.removeEventListener("pagehide", onPageHide);
+      endPageViews(link.url);
       cancelled = true;
       controller.abort();
       void loadingTask?.destroy();
@@ -158,6 +159,7 @@ export default function CanaryReaderDialog({
         }
         holder.replaceChildren(canvas);
         holder.dataset.state = "ready";
+        sendPageView(link.url, pageNumber);
       } catch {
         holder.dataset.state = "";
       }
@@ -202,7 +204,7 @@ export default function CanaryReaderDialog({
       scrollAnchor.current = surface.scrollTop / Math.max(surface.scrollHeight - surface.clientHeight, 1);
       surface.replaceChildren();
     };
-  }, [pdf, zoom]);
+  }, [pdf, zoom, link.url]);
 
   // Chặn và ghi nhận các đường tải/sao chép phổ biến ngay trên trình đọc.
   useEffect(() => {

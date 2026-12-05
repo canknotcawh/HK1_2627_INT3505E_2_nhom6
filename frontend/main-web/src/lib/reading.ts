@@ -21,7 +21,7 @@ export type CanaryLink = {
 type ReadingPurpose = "READ" | "PREVIEW";
 
 /** Hành vi của người đọc trên bản PDF, ghi nhận cho trang admin canary. */
-export type ReadingEventType = "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS";
+export type ReadingEventType = "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS" | "PAGE_VIEW";
 
 /**
  * URL tuyệt đối tới endpoint stream canary (link backend trả về là đường dẫn tương đối).
@@ -82,11 +82,52 @@ export function sendReadingEvent(url: string, event: ReadingEventType, detail?: 
   deliver(url, event, detail);
 }
 
+const PAGE_VIEW_FLUSH_MS = 3_000;
+// Backend nhận tối đa 20 trang mỗi sự kiện (detail "p:3,4,5" tối đa 160 ký tự) và 120 sự kiện/phút/token
+const PAGE_VIEW_MAX_PAGES = 20;
+
+type PageViewBatch = { pages: number[]; sent: Set<number>; timer: number | null };
+const pageViewBatches = new Map<string, PageViewBatch>();
+
+function flushPageViews(url: string) {
+  const batch = pageViewBatches.get(url);
+  if (!batch) return;
+  if (batch.timer !== null) window.clearTimeout(batch.timer);
+  batch.timer = null;
+  while (batch.pages.length > 0) {
+    deliver(url, "PAGE_VIEW", `p:${batch.pages.splice(0, PAGE_VIEW_MAX_PAGES).join(",")}`);
+  }
+}
+
+/**
+ * Ghi các trang người đọc vừa cuộn tới. Mỗi trang chỉ báo một lần mỗi phiên và được gom 3 giây thành một sự kiện,
+ * để cuộn nhanh qua nhiều trang vẫn là vài request chứ không phải mỗi trang một request.
+ */
+export function sendPageView(url: string, pageNumber: number) {
+  if (!Number.isInteger(pageNumber) || pageNumber < 1) return;
+  let batch = pageViewBatches.get(url);
+  if (!batch) {
+    batch = { pages: [], sent: new Set(), timer: null };
+    pageViewBatches.set(url, batch);
+  }
+  if (batch.sent.has(pageNumber)) return;
+  batch.sent.add(pageNumber);
+  batch.pages.push(pageNumber);
+  if (batch.timer === null) batch.timer = window.setTimeout(() => flushPageViews(url), PAGE_VIEW_FLUSH_MS);
+}
+
+/** Gửi nốt các trang còn trong hàng đợi và dọn trạng thái của phiên đọc (đóng bản đọc, đổi token). */
+export function endPageViews(url: string) {
+  flushPageViews(url);
+  pageViewBatches.delete(url);
+}
+
 /**
  * Báo CLOSE khi tab bị đóng/điều hướng đi: lúc đó cleanup của React không chạy, còn fetch thường
  * thì bị trình duyệt cắt. sendBeacon vẫn gửi nốt request sau khi trang đã bị huỷ.
  */
 export function sendReadingCloseBeacon(url: string) {
+  endPageViews(url);
   if (closedSessions.has(url)) return;
   closedSessions.add(url);
   try {
