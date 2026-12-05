@@ -9,6 +9,7 @@ import UserRequest from "../pages/UserRequest";
 import Borrow from "../pages/Borrow";
 import BookCatalog from "../pages/BookCatalog";
 import Categories from "../pages/Categories";
+import LeakRankingPage from "../pages/LeakRankingPage";
 import PreviewLogsPage from "../pages/PreviewLogsPage";
 import ReviewManagement from "../pages/ReviewManagement";
 import CanaryManager from "../pages/CanaryManager";
@@ -31,6 +32,7 @@ export const adminRoutes: AdminRouteDef[] = [
     { path: "loans", fullPath: "/admin/loans", element: <Borrow />, handle: { title: "Quản lý mượn/trả", label: "Quản lý mượn/trả" } },
     { path: "return-requests", fullPath: "/admin/return-requests", element: <UserRequest />, handle: { title: "Yêu cầu trả sách", label: "Yêu cầu trả sách" } },
     { path: "logs", fullPath: "/admin/logs", element: <PreviewLogsPage />, handle: { title: "Truy vết rò rỉ", label: "Truy vết rò rỉ" } },
+    { path: "logs/ranking", fullPath: "/admin/logs/ranking", element: <LeakRankingPage />, handle: { title: "Xếp hạng nghi vấn", label: "Xếp hạng nghi vấn", hidden: true } },
 ];
 
 const router = createBrowserRouter([
