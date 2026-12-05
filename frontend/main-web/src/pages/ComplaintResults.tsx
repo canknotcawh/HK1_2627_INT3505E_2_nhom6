@@ -43,22 +43,62 @@ function MyReports() {
             </section>
         );
     }
+    return <ReportList items={items} />;
+}
+
+const STATUS_LABEL = { PENDING: "Đang chờ", CONFIRMED: "Đã xác nhận", DISMISSED: "Chưa đủ cơ sở" } as const;
+const STATUS_TONE = {
+    PENDING: "bg-amber-50 text-amber-700",
+    CONFIRMED: "bg-accent text-primary",
+    DISMISSED: "bg-muted text-muted-foreground",
+} as const;
+const FILTERS = [["ALL", "Tất cả"], ["PENDING", "Đang chờ"], ["CONFIRMED", "Đã xác nhận"], ["DISMISSED", "Chưa đủ cơ sở"]] as const;
+
+/** Danh sách gọn: mỗi báo cáo một dòng, bấm để mở phản hồi chi tiết; lọc theo trạng thái. */
+function ReportList({ items }: { items: MyComplaint[] }) {
+    const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("ALL");
+    const [open, setOpen] = useState<string | null>(items.find((c) => c.unread)?.code ?? null);
+    const shown = filter === "ALL" ? items : items.filter((c) => c.status === filter);
+    const count = (key: string) => (key === "ALL" ? items.length : items.filter((c) => c.status === key).length);
     return (
         <section aria-labelledby="mine-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <h2 id="mine-title" className="text-lg font-semibold">Báo cáo của tôi</h2>
-            <ul className="mt-4 grid gap-3">
-                {items.map((c) => (
-                    <li key={c.code} className={`rounded-xl border p-4 ${c.unread ? "border-primary bg-accent/50" : "border-border"}`}>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span className="font-mono text-sm font-semibold">{c.code}</span>
-                            {c.unread && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">Kết quả mới</span>}
-                            <span className="ml-auto text-xs text-muted-foreground">{dateTime.format(new Date(c.createdAt))}</span>
-                        </div>
-                        <p className="mt-1 text-sm">{REASON_TITLE[c.reason]}{c.bookTitle ? ` · ${c.bookTitle}` : ""}</p>
-                        <StatusCard result={{ code: c.code, status: c.status, adminResponse: c.adminResponse, createdAt: c.createdAt, resolvedAt: c.resolvedAt }} />
-                    </li>
-                ))}
-            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="mine-title" className="text-lg font-semibold">Báo cáo của tôi <span className="text-sm font-normal text-muted-foreground">({items.length})</span></h2>
+                <div role="tablist" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1.5">
+                    {FILTERS.map(([key, label]) => (
+                        <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+                            className={`rounded-full border px-3 py-1 text-xs font-medium ${filter === key ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}>
+                            {label} {count(key)}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            {shown.length === 0 ? (
+                <p className="mt-4 text-sm text-muted-foreground">Không có báo cáo nào ở trạng thái này.</p>
+            ) : (
+                <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border">
+                    {shown.map((c) => {
+                        const expanded = open === c.code;
+                        return (
+                            <li key={c.code} className={c.unread ? "bg-accent/40" : ""}>
+                                <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : c.code)}
+                                    className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-muted/50">
+                                    <span className="font-mono text-sm font-semibold">{c.code}</span>
+                                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+                                    {c.unread && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">Mới</span>}
+                                    <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{REASON_TITLE[c.reason]}{c.bookTitle ? ` · ${c.bookTitle}` : ""}</span>
+                                    <span className="text-xs text-muted-foreground">{dateTime.format(new Date(c.createdAt))}</span>
+                                </button>
+                                {expanded && (
+                                    <div className="px-4 pb-4">
+                                        <StatusCard result={{ code: c.code, status: c.status, adminResponse: c.adminResponse, createdAt: c.createdAt, resolvedAt: c.resolvedAt }} />
+                                    </div>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </section>
     );
 }
