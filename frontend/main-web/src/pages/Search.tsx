@@ -185,7 +185,7 @@ export default function Search() {
     const searchTitle = appliedQuery.trim() || categoryFilter;
 
     return (
-        <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="w-full">
             <Toast toast={toast} />
 
             {/* When NO query: Display clean guidance & popular topics */}

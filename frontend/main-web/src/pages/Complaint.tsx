@@ -97,7 +97,7 @@ export default function Complaint() {
     };
 
     return (
-        <div className="container mx-auto grid max-w-6xl gap-3 px-4 py-3">
+        <div className="grid w-full gap-3">
             <header>
                 <h1 className="text-xl font-bold tracking-tight">Báo cáo rò rỉ nội dung sách</h1>
                 <p className="mt-0.5 text-sm text-muted-foreground">Thấy sách của thư viện xuất hiện ở nơi không nên có? Chọn lý do, gửi ảnh chụp và theo dõi kết quả ngay tại đây.</p>
