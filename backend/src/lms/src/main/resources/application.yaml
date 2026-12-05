@@ -52,7 +52,7 @@ app:
   canary:
     read-ttl: ${CANARY_READ_TTL:30m}
     preview-ttl: ${CANARY_PREVIEW_TTL:15m}
-    external-preview-allowance: ${CANARY_EXTERNAL_PREVIEW_ALLOWANCE:30s}
+    external-preview-allowance: ${CANARY_EXTERNAL_PREVIEW_ALLOWANCE:3m}
     external-preview-window: ${CANARY_EXTERNAL_PREVIEW_WINDOW:24h}
     max-ttl: ${CANARY_MAX_TTL:12h}
     retention: ${CANARY_RETENTION:180d}

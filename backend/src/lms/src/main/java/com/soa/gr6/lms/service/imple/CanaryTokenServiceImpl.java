@@ -247,8 +247,8 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
     }
 
     /** Tổng thời gian đọc thử miễn phí cho mỗi người trên mỗi sách trong cửa sổ {@link #externalPreviewWindow}. */
-    @Value("${app.canary.external-preview-allowance:30s}")
-    private Duration externalPreviewAllowance = Duration.ofSeconds(30);
+    @Value("${app.canary.external-preview-allowance:3m}")
+    private Duration externalPreviewAllowance = Duration.ofMinutes(3);
     @Value("${app.canary.external-preview-window:24h}")
     private Duration externalPreviewWindow = Duration.ofHours(24);
 
