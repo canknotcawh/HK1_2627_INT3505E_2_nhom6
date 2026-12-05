@@ -11,6 +11,9 @@ import {
 import { LeakConsistencyBanner } from "./LeakConsistencyBanner";
 import { LeakSuspectTable } from "./LeakSuspectTable";
 
+const fieldClass =
+  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15";
+
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString("vi-VN");
 }
@@ -101,83 +104,86 @@ export default function AiLeakPredictorPanel({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={runAnalysis} aria-label="Xếp hạng nghi vấn" className="flex flex-wrap items-end gap-3">
-        <div className="min-w-44">
-          <label htmlFor={daysInputId} className="mb-1 block text-xs font-medium text-neutral-600">
-            Cửa sổ dữ liệu
-          </label>
-          <select
-            id={daysInputId}
-            name="lookbackDays"
-            value={lookbackDays}
-            onChange={(event) => setLookbackDays(event.target.value)}
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
+      <form onSubmit={runAnalysis} aria-label="Xếp hạng nghi vấn" className="space-y-3">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <fieldset className="flex flex-wrap items-end gap-3">
+            <legend className="mb-1.5 text-xs font-semibold tracking-wide text-neutral-500 uppercase">Phạm vi dữ liệu</legend>
+            <div className="w-44">
+              <label htmlFor={daysInputId} className="mb-1 block text-xs font-medium text-neutral-600">Cửa sổ dữ liệu</label>
+              <select
+                id={daysInputId}
+                name="lookbackDays"
+                value={lookbackDays}
+                onChange={(event) => setLookbackDays(event.target.value)}
+                className={fieldClass}
+              >
+                <option value="1">24 giờ qua</option>
+                <option value="7">7 ngày qua</option>
+                <option value="14">14 ngày qua</option>
+                <option value="30">30 ngày qua</option>
+              </select>
+            </div>
+            <div className="w-32">
+              <label htmlFor={topKInputId} className="mb-1 block text-xs font-medium text-neutral-600">Số ứng viên</label>
+              <select
+                id={topKInputId}
+                name="topK"
+                value={topK}
+                onChange={(event) => setTopK(event.target.value)}
+                className={fieldClass}
+              >
+                <option value="5">Top 5</option>
+                <option value="10">Top 10</option>
+                <option value="15">Top 15</option>
+                <option value="30">Top 30</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <fieldset className="flex flex-wrap items-end gap-3">
+            <legend className="mb-1.5 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+              Thông tin từ ảnh rò <span className="font-normal normal-case">(không bắt buộc)</span>
+            </legend>
+            <div className="w-32">
+              <label htmlFor={pageInputId} className="mb-1 block text-xs font-medium text-neutral-600">Trang trong ảnh</label>
+              <input
+                id={pageInputId}
+                name="pageNumber"
+                type="number"
+                min={1}
+                max={100000}
+                inputMode="numeric"
+                placeholder="VD: 3"
+                value={pageNumber}
+                onChange={(event) => setPageNumber(event.target.value)}
+                className={fieldClass}
+              />
+            </div>
+            <div className="w-56">
+              <label htmlFor={capturedInputId} className="mb-1 block text-xs font-medium text-neutral-600">Thời điểm chụp ảnh</label>
+              <input
+                id={capturedInputId}
+                name="capturedAt"
+                type="datetime-local"
+                value={capturedAt}
+                onChange={(event) => setCapturedAt(event.target.value)}
+                className={fieldClass}
+              />
+            </div>
+          </fieldset>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white transition hover:bg-[#cc001f] disabled:opacity-50"
           >
-            <option value="1">24 giờ qua</option>
-            <option value="7">7 ngày qua</option>
-            <option value="14">14 ngày qua</option>
-            <option value="30">30 ngày qua</option>
-          </select>
+            {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+            {loading ? "Đang xếp hạng…" : "Xếp hạng nghi vấn"}
+          </button>
         </div>
-
-        <div className="w-40">
-          <label htmlFor={topKInputId} className="mb-1 block text-xs font-medium text-neutral-600">
-            Số ứng viên (Top K)
-          </label>
-          <select
-            id={topKInputId}
-            name="topK"
-            value={topK}
-            onChange={(event) => setTopK(event.target.value)}
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
-          >
-            <option value="5">Top 5</option>
-            <option value="10">Top 10</option>
-            <option value="15">Top 15</option>
-            <option value="30">Top 30</option>
-          </select>
-        </div>
-
-        <div className="w-36">
-          <label htmlFor={pageInputId} className="mb-1 block text-xs font-medium text-neutral-600">
-            Trang trong ảnh
-          </label>
-          <input
-            id={pageInputId}
-            name="pageNumber"
-            type="number"
-            min={1}
-            max={100000}
-            inputMode="numeric"
-            placeholder="Không bắt buộc"
-            value={pageNumber}
-            onChange={(event) => setPageNumber(event.target.value)}
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
-          />
-        </div>
-
-        <div className="w-56">
-          <label htmlFor={capturedInputId} className="mb-1 block text-xs font-medium text-neutral-600">
-            Thời điểm chụp ảnh
-          </label>
-          <input
-            id={capturedInputId}
-            name="capturedAt"
-            type="datetime-local"
-            value={capturedAt}
-            onChange={(event) => setCapturedAt(event.target.value)}
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white transition hover:bg-[#cc001f] disabled:opacity-50"
-        >
-          {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-          {loading ? "Đang xếp hạng…" : "Xếp hạng nghi vấn"}
-        </button>
+        <p className="text-xs text-neutral-500">
+          Có trang và thời điểm chụp thì hệ thống kiểm tra thêm ai đã xem đúng trang đó và ai đọc gần lúc chụp; để trống thì hai bằng chứng này không được tính.
+        </p>
       </form>
 
       {notice && (
@@ -194,17 +200,11 @@ export default function AiLeakPredictorPanel({
       {result && (
         <div className="space-y-4">
           <LeakConsistencyBanner result={result} />
-          <div role="status" className="rounded-xl border border-gray-100 bg-white p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-semibold text-gray-800">
-                <ShieldAlert className="size-4 text-[#e60023]" />
-                Nhận định tổng hợp (model: {result.model})
-              </div>
-              <span className="text-xs text-neutral-500">
-                {result.total_candidates_evaluated} người đọc trong phạm vi ·{" "}
-                {formatDateTime(result.window.from)} → {formatDateTime(result.window.to)}
-              </span>
-            </div>
+          <section aria-label="Nhận định tổng hợp" className="rounded-xl border border-gray-100 bg-white p-4 text-sm">
+            <h3 className="flex items-center gap-2 font-semibold text-gray-800">
+              <ShieldAlert className="size-4 text-[#e60023]" aria-hidden="true" />
+              Nhận định tổng hợp
+            </h3>
             <p className="mt-2 text-neutral-700">{result.summary}</p>
             {aboveScoreCount > 0 && (
               <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-amber-900">
@@ -212,7 +212,11 @@ export default function AiLeakPredictorPanel({
                 {aboveScoreCount} người được AI đánh giá rủi ro cao hơn mức theo điểm: nên xem kỹ.
               </p>
             )}
-          </div>
+            <p className="mt-2 text-xs text-neutral-500">
+              {result.total_candidates_evaluated} người đọc trong phạm vi · {formatDateTime(result.window.from)} đến{" "}
+              {formatDateTime(result.window.to)} · model {result.model}
+            </p>
+          </section>
 
           <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
             <h3 id={tableHeadingId} className="sr-only">
