@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, ExternalLink, LoaderCircle, ShieldOff } from "lucide-react";
-import type { RiskLevel, SuspectRankItem } from "../../lib/leak-predictor";
+import type { ConflictFlag, EvidenceStrength, RiskLevel, SuspectRankItem } from "../../lib/leak-predictor";
 
 const riskStyles: Record<RiskLevel, string> = {
   LOW: "bg-neutral-100 text-neutral-700",
@@ -28,6 +28,29 @@ const itemLabels: Record<string, string> = {
   "right-click": "Chuột phải",
   blur: "Rời cửa sổ",
   "multi-ip": "Đọc từ ≥3 IP",
+  "canary-match": "Mã trên ảnh khớp phiên đọc",
+  "viewed-page": "Đã xem đúng trang trong ảnh",
+  "near-capture-time": "Đọc gần lúc chụp ảnh",
+  "dense-paging": "Lướt dồn nhiều trang",
+};
+
+const strengthLabels: Record<EvidenceStrength, string> = {
+  very_strong: "Rất mạnh",
+  strong: "Mạnh",
+  medium: "Trung bình",
+  weak: "Yếu",
+};
+
+const strengthStyles: Record<EvidenceStrength, string> = {
+  very_strong: "bg-red-50 text-red-700",
+  strong: "bg-orange-50 text-orange-700",
+  medium: "bg-amber-50 text-amber-800",
+  weak: "bg-neutral-100 text-neutral-600",
+};
+
+const conflictFlagText: Record<ConflictFlag, string> = {
+  outscored_by_others: "Khớp canary nhưng có người điểm cao hơn",
+  outscores_canary: "Điểm cao hơn người khớp canary",
 };
 
 const CONFIDENCE_NOTE = "Độ tin cậy do AI tự đánh giá, chưa được hiệu chuẩn: không phải xác suất người này làm rò rỉ.";
@@ -41,6 +64,58 @@ function RiskBadge({ level }: { level: RiskLevel }) {
     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${riskStyles[level]}`}>
       {riskLabels[level]}
     </span>
+  );
+}
+
+/** Bằng chứng có nhãn và độ mạnh của một người; điểm các dòng cộng lại bằng Re(w) thô. */
+function EvidenceList({ suspect }: { suspect: SuspectRankItem }) {
+  const evidence = suspect.evidence ?? [];
+  if (evidence.length === 0) {
+    return <p className="mt-1 text-[11px] text-neutral-500">Chưa có bằng chứng nào được tính.</p>;
+  }
+  return (
+    <details className="mt-1.5 text-[11px]" open={suspect.direct_match || suspect.conflict_flag != null}>
+      <summary className="cursor-pointer text-neutral-600 hover:text-neutral-900">
+        Bằng chứng ({evidence.length}) · Re(w) thô {formatPoints(suspect.raw_score)}
+      </summary>
+      <ul className="mt-1 space-y-1">
+        {evidence.map((item) => (
+          <li key={`${item.kind}:${item.group ?? ""}`} className="flex items-start justify-between gap-2">
+            <span className="text-neutral-700">
+              {item.label}
+              {item.kind === "behavior" && item.count > 1 && <span className="text-neutral-500"> ×{item.count}</span>}
+              <span className={`ml-1.5 rounded px-1 py-0.5 text-[10px] font-medium ${strengthStyles[item.strength]}`}>
+                {strengthLabels[item.strength]}
+              </span>
+            </span>
+            <span className="shrink-0 font-medium text-gray-900">+{formatPoints(item.points)}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Nhận định của AI chia theo bằng chứng ủng hộ, bằng chứng thiếu, mâu thuẫn và việc nên kiểm tra tiếp. */
+function AiNotes({ suspect }: { suspect: SuspectRankItem }) {
+  const sections: { title: string; items: string[]; style: string }[] = [
+    { title: "Mâu thuẫn", items: suspect.conflicts ?? [], style: "text-red-700" },
+    { title: "Ủng hộ nghi vấn", items: suspect.supporting_evidence ?? [], style: "text-neutral-800" },
+    { title: "Còn thiếu", items: suspect.missing_evidence ?? [], style: "text-amber-800" },
+    { title: "Nên kiểm tra", items: suspect.suggested_checks ?? [], style: "text-sky-800" },
+  ].filter((section) => section.items.length > 0);
+  if (sections.length === 0) return null;
+  return (
+    <div className="mt-2 grid gap-1.5">
+      {sections.map((section) => (
+        <div key={section.title}>
+          <p className={`text-[11px] font-semibold ${section.style}`}>{section.title}</p>
+          <ul className="list-inside list-disc text-neutral-700">
+            {section.items.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -117,7 +192,7 @@ export function LeakSuspectTable({
           <tr>
             <th scope="col" className="px-3 py-3 font-medium">Hạng</th>
             <th scope="col" className="px-3 py-3 font-medium">Người dùng</th>
-            <th scope="col" className="px-3 py-3 font-medium">Điểm Re(w)</th>
+            <th scope="col" className="px-3 py-3 font-medium">Điểm Re(w) và bằng chứng</th>
             <th scope="col" className="px-3 py-3 font-medium">Đánh giá AI</th>
             <th scope="col" className="px-3 py-3 font-medium">
               <abbr title={CONFIDENCE_NOTE} className="cursor-help no-underline">Tin cậy*</abbr>
@@ -139,7 +214,13 @@ export function LeakSuspectTable({
                   #{suspect.rank}
                   {suspect.direct_match && (
                     <span className="mt-1 block w-max rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
-                      Khớp trực tiếp
+                      Khớp canary
+                    </span>
+                  )}
+                  {suspect.conflict_flag && (
+                    <span className="mt-1 flex w-36 items-start gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                      <AlertTriangle className="mt-px size-3 shrink-0" aria-hidden="true" />
+                      {conflictFlagText[suspect.conflict_flag]}
                     </span>
                   )}
                 </th>
@@ -156,7 +237,7 @@ export function LeakSuspectTable({
                     <span className="text-neutral-500">/100</span>
                     <RiskBadge level={suspect.score_risk_level} />
                   </div>
-                  <ScoreBreakdown suspect={suspect} />
+                  {suspect.evidence ? <EvidenceList suspect={suspect} /> : <ScoreBreakdown suspect={suspect} />}
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">
                   {suspect.risk_level ? <RiskBadge level={suspect.risk_level} /> : (
@@ -178,6 +259,7 @@ export function LeakSuspectTable({
                     </ul>
                   )}
                   <p className="text-neutral-700">{suspect.reasoning}</p>
+                  <AiNotes suspect={suspect} />
                 </td>
                 <td className="px-3 py-3 text-right">
                   <div className="flex flex-col items-end gap-1.5">
@@ -212,8 +294,9 @@ export function LeakSuspectTable({
         </tbody>
       </table>
       <p className="border-t border-gray-100 px-3 py-2 text-[11px] text-neutral-500">
-        Thứ hạng và điểm Re(w) do hệ thống tính theo công thức cố định; AI chỉ nhận định bên cạnh và không đổi thứ tự.
-        Dòng "Khớp trực tiếp" là người xác định được từ mã trên ảnh rò, luôn đứng đầu dù điểm thấp.
+        Điểm Re(w) do hệ thống tính theo công thức cố định từ các bằng chứng; AI chỉ nhận định bên cạnh và không đổi thứ tự.
+        Dòng "Khớp canary" là người mà mã trên ảnh rò trỏ tới: được liệt kê đầu bảng và cộng điểm bằng chứng, nhưng điểm
+        vẫn tính trung thực nên người khác có thể cao hơn, khi đó hai bên được gắn cờ để xem kỹ.
         * {CONFIDENCE_NOTE}
       </p>
     </div>

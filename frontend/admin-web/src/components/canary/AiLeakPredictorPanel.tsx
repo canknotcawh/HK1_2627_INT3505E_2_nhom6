@@ -8,6 +8,7 @@ import {
   type LeakAnalysisResponse,
   type SuspectRankItem,
 } from "../../lib/leak-predictor";
+import { LeakConsistencyBanner } from "./LeakConsistencyBanner";
 import { LeakSuspectTable } from "./LeakSuspectTable";
 
 function formatDateTime(value: string) {
@@ -15,21 +16,27 @@ function formatDateTime(value: string) {
 }
 
 /**
- * Xếp hạng nghi vấn cho một cuốn sách lấy từ kết quả truy vết. Khi ảnh rò đọc được canary token, người đọc của token được ghim đầu bảng ("Khớp trực tiếp"); những người còn lại xếp theo Re(w)
+ * Xếp hạng nghi vấn cho một cuốn sách lấy từ kết quả truy vết. Khi ảnh rò đọc được canary token, người đọc của token được cộng bằng chứng "khớp canary" và liệt kê đầu bảng; mọi người vẫn có điểm Re(w) trung thực, người điểm cao hơn được gắn cờ
  */
 export default function AiLeakPredictorPanel({
   bookId,
   directMatchTokenId,
+  initialPageNumber,
 }: {
   bookId: string;
   directMatchTokenId?: string | null;
+  initialPageNumber?: number | null;
 }) {
   const tableHeadingId = useId();
   const daysInputId = useId();
   const topKInputId = useId();
+  const pageInputId = useId();
+  const capturedInputId = useId();
 
   const [lookbackDays, setLookbackDays] = useState("30");
   const [topK, setTopK] = useState("10");
+  const [pageNumber, setPageNumber] = useState(initialPageNumber ? String(initialPageNumber) : "");
+  const [capturedAt, setCapturedAt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,6 +54,8 @@ export default function AiLeakPredictorPanel({
       const days = Math.max(1, Number(lookbackDays) || 30);
       const limit = Math.min(100, Math.max(1, Number(topK) || 10));
       const now = new Date();
+      const page = Number(pageNumber);
+      const captured = capturedAt ? new Date(capturedAt) : null;
       const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
       const data = await analyzeLeakPredictions({
@@ -55,6 +64,8 @@ export default function AiLeakPredictorPanel({
         book_id: bookId,
         top_k: limit,
         ...(directMatchTokenId ? { direct_match_token_id: directMatchTokenId } : {}),
+        ...(Number.isInteger(page) && page >= 1 ? { page_number: page } : {}),
+        ...(captured && !Number.isNaN(captured.getTime()) ? { captured_at: captured.toISOString() } : {}),
       });
       setResult(data);
     } catch (requestError) {
@@ -127,6 +138,38 @@ export default function AiLeakPredictorPanel({
           </select>
         </div>
 
+        <div className="w-36">
+          <label htmlFor={pageInputId} className="mb-1 block text-xs font-medium text-neutral-600">
+            Trang trong ảnh
+          </label>
+          <input
+            id={pageInputId}
+            name="pageNumber"
+            type="number"
+            min={1}
+            max={100000}
+            inputMode="numeric"
+            placeholder="Không bắt buộc"
+            value={pageNumber}
+            onChange={(event) => setPageNumber(event.target.value)}
+            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
+          />
+        </div>
+
+        <div className="w-56">
+          <label htmlFor={capturedInputId} className="mb-1 block text-xs font-medium text-neutral-600">
+            Thời điểm chụp ảnh
+          </label>
+          <input
+            id={capturedInputId}
+            name="capturedAt"
+            type="datetime-local"
+            value={capturedAt}
+            onChange={(event) => setCapturedAt(event.target.value)}
+            className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
+          />
+        </div>
+
         <button
           type="submit"
           disabled={loading}
@@ -150,11 +193,12 @@ export default function AiLeakPredictorPanel({
 
       {result && (
         <div className="space-y-4">
+          <LeakConsistencyBanner result={result} />
           <div role="status" className="rounded-xl border border-gray-100 bg-white p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-semibold text-gray-800">
                 <ShieldAlert className="size-4 text-[#e60023]" />
-                Tóm tắt nhận định (model: {result.model})
+                Nhận định tổng hợp (model: {result.model})
               </div>
               <span className="text-xs text-neutral-500">
                 {result.total_candidates_evaluated} người đọc trong phạm vi ·{" "}

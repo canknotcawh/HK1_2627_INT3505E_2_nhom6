@@ -52,7 +52,7 @@ export type LocationInfo = {
 export type ReadingEventRow = {
   id: number;
   occurredAt: string;
-  event: "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS";
+  event: "OPEN" | "CLOSE" | "RELOAD" | "SUSPICIOUS" | "PAGE_VIEW";
   detail: string | null;
   ipAddress: string | null;
 };
@@ -92,6 +92,7 @@ export const readingEventLabels: Record<ReadingEventRow["event"], string> = {
   CLOSE: "Đóng bản đọc",
   RELOAD: "Tải lại / xin phiên mới",
   SUSPICIOUS: "Hành vi đáng ngờ",
+  PAGE_VIEW: "Xem trang",
 };
 
 export const readingEventStyles: Record<ReadingEventRow["event"], string> = {
@@ -99,6 +100,7 @@ export const readingEventStyles: Record<ReadingEventRow["event"], string> = {
   CLOSE: "bg-neutral-100 text-neutral-600",
   RELOAD: "bg-sky-50 text-sky-700",
   SUSPICIOUS: "bg-amber-50 text-amber-800",
+  PAGE_VIEW: "bg-violet-50 text-violet-700",
 };
 
 /** Nhãn tiếng Việt cho mã lý do do trình đọc gửi lên khi bắt được thao tác tải/sao chép. */

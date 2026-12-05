@@ -102,7 +102,7 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
       </dl>
       <LeakPageComparison result={result} uploadedImage={uploadedImage} />
       {result.bookId && <SuspectRanking bookId={result.bookId} bookTitle={result.bookTitle ?? verifiedLog?.bookTitle}
-        directMatchTokenId={verifiedLog?.canaryTokenId} sessionFound={verifiedLog !== null} />}
+        directMatchTokenId={verifiedLog?.canaryTokenId} sessionFound={verifiedLog !== null} pageNumber={result.pageNumber} />}
     </section>
   );
 }

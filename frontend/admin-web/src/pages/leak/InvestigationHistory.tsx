@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "../../components/ui/button";
+import { LeakConsistencyBanner } from "../../components/canary/LeakConsistencyBanner";
 import { LeakSuspectTable } from "../../components/canary/LeakSuspectTable";
 import { listErrorMessage } from "../../lib/http-errors";
 import {
@@ -38,6 +39,7 @@ function InvestigationDetail({ id }: { id: string }) {
   const { result } = investigation;
   return (
     <div className="grid gap-3">
+      <LeakConsistencyBanner result={result} />
       <div className="text-sm">
         <p>{result.summary}</p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -158,7 +160,7 @@ export function InvestigationHistory() {
                                 <div>{item.topSuspectEmail}</div>
                                 <div className="text-xs text-muted-foreground">
                                   {item.topSuspectScore != null && <>Re(w) {formatScore(item.topSuspectScore)}/100</>}
-                                  {item.directMatchTokenId && <span className="ml-1.5 rounded bg-red-50 px-1 py-0.5 font-semibold text-red-700">Khớp trực tiếp</span>}
+                                  {item.directMatchTokenId && <span className="ml-1.5 rounded bg-red-50 px-1 py-0.5 font-semibold text-red-700">Khớp canary</span>}
                                 </div>
                               </>
                             ) : <span className="text-muted-foreground">—</span>}
