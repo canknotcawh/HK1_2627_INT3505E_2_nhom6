@@ -215,14 +215,14 @@ export default function ReviewManagement() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-[#c7001e]">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
             {totalElements} đánh giá
           </span>
           <button
             type="button"
             disabled={loading}
             onClick={() => void loadReviews()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60023]/30"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             title="Tải lại danh sách"
           >
             <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -237,7 +237,7 @@ export default function ReviewManagement() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Lọc theo trạng thái"
-          className="h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15"
+          className="h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
         >
           <option value="ALL">Tất cả ({reviews.length})</option>
           <option value="VISIBLE">Công khai</option>
@@ -290,7 +290,7 @@ export default function ReviewManagement() {
               ) : filteredReviews.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-neutral-500">
-                    <MessageSquare className="mx-auto mb-2 size-6 text-neutral-400" />
+                    <MessageSquare className="mx-auto mb-2 size-6 text-neutral-500" />
                     Không có đánh giá nào phù hợp.
                   </td>
                 </tr>
@@ -308,7 +308,7 @@ export default function ReviewManagement() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <TruncatedText text={review.userName} className="font-medium text-gray-900" />
-                            <span className="block text-[11px] font-mono text-neutral-400">
+                            <span className="block text-xs font-mono text-neutral-500">
                               {review.userId.slice(0, 8)}...
                             </span>
                           </div>
@@ -321,7 +321,7 @@ export default function ReviewManagement() {
                             text={bookTitle ?? "Đang tải tên sách..."}
                             className="font-medium text-gray-900"
                           />
-                          <span className="block text-[11px] font-mono text-neutral-400" title={review.bookId}>
+                          <span className="block text-xs font-mono text-neutral-500" title={review.bookId}>
                             ID: {review.bookId.slice(0, 8)}...
                           </span>
                         </div>
@@ -335,7 +335,7 @@ export default function ReviewManagement() {
                         {review.comment ? (
                           <TruncatedText text={review.comment} className="text-xs text-neutral-700" />
                         ) : (
-                          <span className="italic text-xs text-neutral-400">
+                          <span className="italic text-xs text-neutral-500">
                             (Không có nhận xét)
                           </span>
                         )}
@@ -344,7 +344,7 @@ export default function ReviewManagement() {
                       <td className="px-4 py-3 text-xs text-neutral-600 whitespace-nowrap">
                         <div>{formatDate(review.createdAt)}</div>
                         {review.updatedAt && review.updatedAt !== review.createdAt && (
-                          <div className="text-[10px] text-neutral-400 italic">Đã sửa</div>
+                          <div className="text-xs text-neutral-500 italic">Đã sửa</div>
                         )}
                       </td>
 

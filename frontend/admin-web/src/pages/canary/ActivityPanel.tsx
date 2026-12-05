@@ -23,7 +23,7 @@ export function ActivityPanel({ token, activity }: { token: TokenSummary; activi
         <p className="py-4 text-center text-sm text-neutral-500">Token này chưa có lượt truy cập nào.</p>
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wide text-neutral-400">
+          <thead className="text-xs uppercase tracking-wide text-neutral-500">
             <tr>
               <th className={headCell}>Thời điểm</th><th className={headCell}>IP</th><th className={headCell}>Vị trí</th>
               <th className={headCell}>Nhà mạng</th><th className={headCell}>Kết quả</th>
@@ -35,12 +35,12 @@ export function ActivityPanel({ token, activity }: { token: TokenSummary; activi
                 <td className="py-2 pr-3 whitespace-nowrap text-neutral-600">{formatDateTime(row.accessedAt)}</td>
                 <td className="py-2 pr-3 font-mono text-gray-800">
                   {row.ipAddress ?? "—"}
-                  {row.location?.ipVersion && <span className="ml-1 text-xs text-neutral-400">{row.location.ipVersion}</span>}
+                  {row.location?.ipVersion && <span className="ml-1 text-xs text-neutral-500">{row.location.ipVersion}</span>}
                 </td>
                 <td className="py-2 pr-3 text-neutral-700">
                   {locationLabel(row.location)}
                   {row.location?.latitude != null && row.location?.longitude != null && (
-                    <span className="ml-1 text-xs text-neutral-400">
+                    <span className="ml-1 text-xs text-neutral-500">
                       {row.location.latitude.toFixed(2)}, {row.location.longitude.toFixed(2)}
                     </span>
                   )}
@@ -66,7 +66,7 @@ export function ActivityPanel({ token, activity }: { token: TokenSummary; activi
           <p className="py-2 text-sm text-neutral-500">Chưa ghi nhận hành vi nào (mở / đóng / tải lại) trên bản đọc.</p>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-neutral-400">
+            <thead className="text-xs uppercase tracking-wide text-neutral-500">
               <tr>
                 <th className={headCell}>Thời điểm</th><th className={headCell}>Hành vi</th>
                 <th className={headCell}>Chi tiết</th><th className="py-1.5 font-medium">IP</th>

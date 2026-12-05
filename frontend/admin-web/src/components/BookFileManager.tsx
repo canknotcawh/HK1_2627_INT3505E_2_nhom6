@@ -130,7 +130,7 @@ export default function BookFileManager({ bookId }: { bookId: string }) {
             <div key={kind} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
               <div className="min-w-48">
                 <div className="flex items-center gap-1.5 text-sm font-medium text-gray-800">
-                  <FileText className="size-4 text-neutral-400" />{label}
+                  <FileText className="size-4 text-neutral-500" />{label}
                 </div>
                 {active ? (
                   <div className="mt-0.5 text-xs text-neutral-600">

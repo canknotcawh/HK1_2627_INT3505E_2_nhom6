@@ -130,4 +130,4 @@ export function locationLabel(location: LocationInfo | null) {
 
 export const groupKey = (group: GroupSummary) => `${group.book.id}:${group.user.id}`;
 
-export const inputClass = "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15";
+export const inputClass = "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";

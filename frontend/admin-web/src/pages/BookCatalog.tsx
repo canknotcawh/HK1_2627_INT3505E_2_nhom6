@@ -237,23 +237,23 @@ export default function BookCatalog() {
     }
   };
 
-  const inputClass = "mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none transition focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15";
+  const inputClass = "mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15";
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-neutral-500">Thêm, cập nhật số lượng và quản lý trạng thái lưu hành của sách.</p>
-        <button type="button" onClick={openCreate} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#e60023] px-3.5 text-sm font-semibold text-white transition hover:bg-[#c7001e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60023]/30">
+        <button type="button" onClick={openCreate} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
           <Plus className="size-4" /> Thêm sách
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-100 bg-white p-4">
         <label className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-          <input value={query} onChange={(event) => { setPage(0); setQuery(event.target.value); }} placeholder="Tìm kiếm sách" className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" />
+          <input value={query} onChange={(event) => { setPage(0); setQuery(event.target.value); }} placeholder="Tìm kiếm sách" className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
         </label>
-        <span className="rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-[#c7001e]">{totalElements} đầu sách</span>
+        <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">{totalElements} đầu sách</span>
       </div>
 
       {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
@@ -293,9 +293,9 @@ export default function BookCatalog() {
                       <TruncatedText text={book.title} className="font-medium text-gray-900" />
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         <TruncatedText text={book.authors?.length ? book.authors.join(", ") : "Chưa có tác giả"} className="text-xs text-neutral-500" />
-                        {book.hasPreviewFile && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">PDF xem trước</span>}
-                        {book.hasFullFile && <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">PDF đầy đủ</span>}
-                        {!book.hasPreviewFile && !book.hasFullFile && <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">Chưa có PDF</span>}
+                        {book.hasPreviewFile && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">PDF xem trước</span>}
+                        {book.hasFullFile && <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">PDF đầy đủ</span>}
+                        {!book.hasPreviewFile && !book.hasFullFile && <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-medium text-neutral-500">Chưa có PDF</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-neutral-600"><TruncatedText text={book.isbn13 || "—"} className="text-neutral-600" /></td>
@@ -348,7 +348,7 @@ export default function BookCatalog() {
                 <h2 className="text-lg font-bold text-gray-900">Tệp PDF của sách</h2>
                 <p className="mt-0.5 truncate text-sm text-neutral-500">{filesBook.title}</p>
               </div>
-              <button type="button" onClick={() => { setFilesBook(null); void loadBooks(); }} className="rounded-md p-2 text-neutral-500 transition hover:bg-gray-100 hover:text-[#e60023]" aria-label="Đóng"><X className="size-5" /></button>
+              <button type="button" onClick={() => { setFilesBook(null); void loadBooks(); }} className="rounded-md p-2 text-neutral-500 transition hover:bg-gray-100 hover:text-primary" aria-label="Đóng"><X className="size-5" /></button>
             </div>
             <div className="grid gap-4 p-6">
               <BookFileManager bookId={filesBook.id} />
@@ -365,7 +365,7 @@ export default function BookCatalog() {
                 <h2 className="text-lg font-bold text-gray-900">{editingBook ? "Cập nhật sách" : "Thêm sách mới"}</h2>
                 <p className="mt-0.5 text-sm text-neutral-500">Các trường có dấu * là bắt buộc.</p>
               </div>
-              <button type="button" onClick={closeForm} disabled={saving} className="rounded-md p-2 text-neutral-500 transition hover:bg-gray-100 hover:text-[#e60023]" aria-label="Đóng biểu mẫu"><X className="size-5" /></button>
+              <button type="button" onClick={closeForm} disabled={saving} className="rounded-md p-2 text-neutral-500 transition hover:bg-gray-100 hover:text-primary" aria-label="Đóng biểu mẫu"><X className="size-5" /></button>
             </div>
             <div className="grid gap-4 p-6 md:grid-cols-2">
               <label className="md:col-span-2 text-sm font-medium text-gray-700">Tên sách *<input value={form.title} onChange={event => updateField("title", event.target.value)} className={inputClass} maxLength={500} autoFocus /></label>
@@ -382,7 +382,7 @@ export default function BookCatalog() {
                 <div className="mt-1 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-gray-200 p-2">
                   {allCategories.length === 0 && <span className="text-xs font-normal text-neutral-500">Chưa có thể loại nào.</span>}
                   {allCategories.map(name => (
-                    <button key={name} type="button" onClick={() => toggleCategory(name)} aria-pressed={selectedCategories.includes(name)} className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${selectedCategories.includes(name) ? "border-[#e60023] bg-red-50 text-[#c7001e]" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}>{name}</button>
+                    <button key={name} type="button" onClick={() => toggleCategory(name)} aria-pressed={selectedCategories.includes(name)} className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${selectedCategories.includes(name) ? "border-primary bg-red-50 text-primary" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}>{name}</button>
                   ))}
                 </div>
                 <div className="mt-2 flex gap-2">
@@ -390,12 +390,12 @@ export default function BookCatalog() {
                   <button type="button" onClick={addNewCategory} className="h-10 shrink-0 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">Thêm</button>
                 </div>
               </div>
-              <label className="md:col-span-2 text-sm font-medium text-gray-700">Mô tả<textarea value={form.description} onChange={event => updateField("description", event.target.value)} className="mt-1 min-h-24 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15" /></label>
+              <label className="md:col-span-2 text-sm font-medium text-gray-700">Mô tả<textarea value={form.description} onChange={event => updateField("description", event.target.value)} className="mt-1 min-h-24 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15" /></label>
             </div>
             {error && <p role="alert" className="mx-6 mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
             <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
               <button type="button" onClick={closeForm} disabled={saving} className="h-10 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50">Hủy</button>
-              <button type="submit" disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white transition hover:bg-[#c7001e] disabled:opacity-50">{saving && <LoaderCircle className="size-4 animate-spin" />}{editingBook ? "Lưu thay đổi" : "Thêm sách"}</button>
+              <button type="submit" disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50">{saving && <LoaderCircle className="size-4 animate-spin" />}{editingBook ? "Lưu thay đổi" : "Thêm sách"}</button>
             </div>
           </form>
         </div>

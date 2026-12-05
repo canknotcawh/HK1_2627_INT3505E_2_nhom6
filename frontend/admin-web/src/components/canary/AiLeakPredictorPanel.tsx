@@ -11,7 +11,7 @@ import {
 import { LeakRankingResult } from "./LeakRankingResult";
 
 const fieldClass =
-  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/15";
+  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 /**
  * Xếp hạng nghi vấn cho một cuốn sách lấy từ kết quả truy vết. Khi ảnh rò đọc được canary token, người đọc của token được cộng bằng chứng "khớp canary" và liệt kê đầu bảng; mọi người vẫn có điểm Re(w) trung thực, người điểm cao hơn được gắn cờ
@@ -168,7 +168,7 @@ export default function AiLeakPredictorPanel({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white transition hover:bg-[#cc001f] disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:opacity-50"
           >
             {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
             {loading ? "Đang xếp hạng…" : "Xếp hạng nghi vấn"}

@@ -92,7 +92,7 @@ function EvidenceList({ suspect }: { suspect: SuspectRankItem }) {
           <span className="text-neutral-700">
             {item.label}
             {item.kind === "behavior" && item.count > 1 && <span className="text-neutral-500"> ×{item.count}</span>}
-            <span className={`ml-1.5 rounded px-1 py-0.5 text-[10px] font-medium ${strengthStyles[item.strength]}`}>
+            <span className={`ml-1.5 rounded px-1 py-0.5 text-xs font-medium ${strengthStyles[item.strength]}`}>
               {strengthLabels[item.strength]}
             </span>
           </span>
@@ -120,7 +120,7 @@ function AiNotes({ suspect }: { suspect: SuspectRankItem }) {
     <div className="mt-3 grid gap-2.5">
       {sections.map((section) => (
         <div key={section.title}>
-          <p className={`text-[11px] font-semibold ${section.style}`}>{section.title}</p>
+          <p className={`text-xs font-semibold ${section.style}`}>{section.title}</p>
           <ul className="mt-0.5 list-inside list-disc text-xs text-neutral-700">
             {section.items.map((item) => <li key={item}>{item}</li>)}
           </ul>
@@ -135,10 +135,10 @@ function ScoreBreakdown({ suspect }: { suspect: SuspectRankItem }) {
   const actions = Object.entries(suspect.breakdown).sort(([, a], [, b]) => b - a);
   const context = Object.entries(suspect.context_points);
   if (actions.length === 0 && context.length === 0) {
-    return <p className="mt-1 text-[11px] text-neutral-500">Không có hành vi đáng ngờ.</p>;
+    return <p className="mt-1 text-xs text-neutral-500">Không có hành vi đáng ngờ.</p>;
   }
   return (
-    <details className="text-[11px]">
+    <details className="text-xs">
       <summary className="cursor-pointer text-neutral-600 hover:text-neutral-900">
         Chi tiết điểm (Re(w) thô {formatPoints(suspect.raw_score)})
       </summary>
@@ -229,7 +229,7 @@ function SuspectRow({
         <span className="lg:block"><RiskBadge level={suspect.score_risk_level} /></span>
 
         <span className="flex flex-wrap items-center gap-1.5">
-          {suspect.risk_level ? <RiskBadge level={suspect.risk_level} /> : <span className="text-xs text-neutral-400">Không có</span>}
+          {suspect.risk_level ? <RiskBadge level={suspect.risk_level} /> : <span className="text-xs text-neutral-500">Không có</span>}
           {suspect.ai_above_score && (
             <span className="inline-flex items-center text-amber-700" title="AI đánh giá rủi ro cao hơn mức theo điểm">
               <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -240,17 +240,17 @@ function SuspectRow({
 
         <span className="col-span-full flex flex-wrap gap-1 lg:col-span-1">
           {suspect.direct_match && (
-            <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700">Khớp canary</span>
+            <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-700">Khớp canary</span>
           )}
           {suspect.conflict_flag && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
               <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
               {conflictFlagText[suspect.conflict_flag]}
             </span>
           )}
         </span>
 
-        <ChevronDown className={`ml-auto size-4 shrink-0 text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className={`ml-auto size-4 shrink-0 text-neutral-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
       {open && (
@@ -369,7 +369,7 @@ export function LeakSuspectTable({
           />
         ))}
       </ul>
-      <details className="border-t border-gray-100 px-4 py-2 text-[11px] text-neutral-500">
+      <details className="border-t border-gray-100 px-4 py-2 text-xs text-neutral-500">
         <summary className="cursor-pointer hover:text-neutral-800">Cách đọc danh sách</summary>
         <p className="mt-1">
           Điểm (0 đến 100) là Re(w) do hệ thống tính theo công thức cố định từ các bằng chứng; AI chỉ nhận định bên cạnh và

@@ -55,7 +55,7 @@ export function LookupTab({ linkedTokenId, activity, busyId, onRevoke }: {
           placeholder="Mã CNR trên ảnh, token cnr_…, URL /reader/files/cnr_…, email hoặc tên sách"
           className={inputClass + " min-w-64 flex-1"} />
         <button type="submit" disabled={busy}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#e60023] px-4 text-sm font-semibold text-white disabled:opacity-50">
+          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50">
           {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />} Tra cứu
         </button>
       </form>

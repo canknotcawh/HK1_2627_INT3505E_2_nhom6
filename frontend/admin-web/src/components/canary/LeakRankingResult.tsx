@@ -28,7 +28,7 @@ export function LeakRankingResult({
       <LeakConsistencyBanner result={result} />
       <section aria-label="Nhận định tổng hợp" className="rounded-xl border border-gray-100 bg-white p-4 text-sm">
         <h3 className="flex items-center gap-2 font-semibold text-gray-800">
-          <ShieldAlert className="size-4 text-[#e60023]" aria-hidden="true" />
+          <ShieldAlert className="size-4 text-primary" aria-hidden="true" />
           Nhận định tổng hợp
         </h3>
         <p className="mt-2 text-neutral-700">{result.summary}</p>

@@ -15,7 +15,7 @@ export function TruncatedText({ text, className, render }: TruncatedTextProps) {
         <Tooltip.Trigger
           render={render ?? <span tabIndex={0} />}
           className={cn(
-            "block min-w-0 truncate text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e60023]/40",
+            "block min-w-0 truncate text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
             className,
           )}
           aria-label={text}
