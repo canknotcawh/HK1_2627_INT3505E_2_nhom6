@@ -30,9 +30,9 @@ export default function StepsSection() {
                 <div aria-hidden="true" className="absolute left-[16%] right-[16%] top-8 hidden border-t-2 border-dashed border-gray-200 md:block" />
                 {STEPS.map(({ icon: Icon, title, text }, index) => (
                     <li key={title} className="relative text-center">
-                        <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[#e60023] shadow-lg shadow-gray-900/10 ring-1 ring-gray-100">
+                        <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-primary shadow-lg shadow-gray-900/10 ring-1 ring-gray-100">
                             <Icon className="h-7 w-7" aria-hidden="true" />
-                            <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#e60023] text-xs font-bold text-white">
+                            <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
                                 {index + 1}
                             </span>
                         </span>

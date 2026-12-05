@@ -337,7 +337,7 @@ export default function BookPreviewDialog({ bookId, title, ggId, isbn13, onClose
           type="button"
           onClick={onClose}
           aria-label="Đóng preview"
-          className="ml-3 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e60023]"
+          className="ml-3 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <X className="size-5" aria-hidden="true" />
         </button>

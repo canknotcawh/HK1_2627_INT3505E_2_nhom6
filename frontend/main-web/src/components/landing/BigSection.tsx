@@ -38,19 +38,19 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
     return (
         <section className="relative isolate overflow-hidden">
             {/* Ambient glow */}
-            <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 -z-10 h-96 w-96 rounded-full bg-[#e60023]/15 blur-3xl dark:bg-amber-300/10" />
+            <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-3xl dark:bg-amber-300/10" />
             <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-24 -z-10 h-[28rem] w-[28rem] rounded-full bg-orange-300/20 blur-3xl dark:bg-indigo-400/15" />
 
             <div className="container mx-auto grid items-center gap-12 px-4 py-14 md:py-20 lg:grid-cols-12">
                 <div className="lg:col-span-6">
                     <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-gray-700 backdrop-blur">
-                        <Sparkles className="h-3.5 w-3.5 text-[#e60023]" aria-hidden="true" />
+                        <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                         {bookCount !== null ? `${bookCount.toLocaleString("vi-VN")} đầu sách đang chờ bạn` : "Kho sách đang chờ bạn"}
                     </span>
 
                     <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-gray-900 md:text-6xl">
                         Mỗi cuốn sách là
-                        <span className="block bg-gradient-to-r from-[#e60023] via-rose-500 to-orange-500 bg-clip-text text-transparent dark:from-amber-200 dark:via-amber-300 dark:to-orange-400">
+                        <span className="block bg-gradient-to-r from-primary via-teal-500 to-emerald-500 bg-clip-text text-transparent dark:from-amber-200 dark:via-amber-300 dark:to-orange-400">
                             một cánh cửa mới.
                         </span>
                     </h1>
@@ -59,14 +59,14 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
                         Tìm sách theo tên, tác giả hay thể loại, xem ngay còn bản hay hết, rồi mượn trực tuyến chỉ với vài lần bấm.
                     </p>
 
-                    <form onSubmit={handleSearch} className="mt-7 flex max-w-xl items-center gap-2 rounded-full border border-gray-200 bg-white p-1.5 shadow-lg shadow-gray-900/5 focus-within:border-[#e60023] focus-within:ring-4 focus-within:ring-[#e60023]/15">
+                    <form onSubmit={handleSearch} className="mt-7 flex max-w-xl items-center gap-2 rounded-full border border-gray-200 bg-white p-1.5 shadow-lg shadow-gray-900/5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15">
                         <Search className="ml-3 h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
                         <input
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder="Tìm theo tên sách hoặc tác giả…"
                             aria-label="Tìm sách"
-                            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-[15px] text-gray-900 outline-none placeholder:text-gray-400"
+                            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm text-gray-900 outline-none placeholder:text-gray-400"
                         />
                         <Button type="submit" variant="brand" className="h-11 rounded-full px-6">
                             Tìm sách
@@ -80,7 +80,7 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
                                 key={category}
                                 type="button"
                                 onClick={() => navigate(`/search?category=${encodeURIComponent(category)}`)}
-                                className="cursor-pointer rounded-full border border-gray-200 bg-white/60 px-3 py-1 text-xs font-medium text-gray-700 backdrop-blur transition-colors hover:border-[#e60023] hover:text-[#e60023]"
+                                className="cursor-pointer rounded-full border border-gray-200 bg-white/60 px-3 py-1 text-xs font-medium text-gray-700 backdrop-blur transition-colors hover:border-primary hover:text-primary"
                             >
                                 {category}
                             </button>
@@ -95,7 +95,7 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
                         <button
                             type="button"
                             onClick={() => navigate("/search")}
-                            className="cursor-pointer text-sm font-semibold text-gray-600 underline-offset-4 hover:text-[#e60023] hover:underline"
+                            className="cursor-pointer text-sm font-semibold text-gray-600 underline-offset-4 hover:text-primary hover:underline"
                         >
                             Xem toàn bộ danh mục
                         </button>

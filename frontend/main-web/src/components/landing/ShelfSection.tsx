@@ -46,11 +46,11 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
     return (
         <section className="container mx-auto px-4 py-6 md:py-10">
             <div className="relative overflow-hidden rounded-3xl border border-gray-100 bg-gradient-to-br from-gray-50 via-white to-gray-50 px-5 py-8 md:px-10 md:py-12">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#e60023]/10 blur-3xl dark:bg-amber-300/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl dark:bg-amber-300/10" />
 
                 <div className="relative flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e60023]">Kệ sách hôm nay</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Kệ sách hôm nay</p>
                         <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl">Gợi ý cho bạn</h2>
                         <p className="mt-2 text-gray-500">Mười cuốn được chọn ngẫu nhiên từ kho sách.</p>
                     </div>
@@ -59,7 +59,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
                             type="button"
                             onClick={onShuffle}
                             disabled={shuffling}
-                            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:border-[#e60023] hover:text-[#e60023] disabled:cursor-wait disabled:opacity-60"
+                            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:border-primary hover:text-primary disabled:cursor-wait disabled:opacity-60"
                         >
                             <Shuffle className={`h-4 w-4 ${shuffling ? "animate-spin" : ""}`} aria-hidden="true" />
                             Đổi kệ khác
@@ -69,7 +69,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
                             onClick={() => scrollByPage(-1)}
                             disabled={!canScrollLeft}
                             aria-label="Cuộn sang trái"
-                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition-colors hover:border-[#e60023] hover:text-[#e60023] disabled:cursor-default disabled:opacity-35 disabled:hover:border-gray-200 disabled:hover:text-gray-700"
+                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition-colors hover:border-primary hover:text-primary disabled:cursor-default disabled:opacity-35 disabled:hover:border-gray-200 disabled:hover:text-gray-700"
                         >
                             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -78,7 +78,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
                             onClick={() => scrollByPage(1)}
                             disabled={!canScrollRight}
                             aria-label="Cuộn sang phải"
-                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition-colors hover:border-[#e60023] hover:text-[#e60023] disabled:cursor-default disabled:opacity-35 disabled:hover:border-gray-200 disabled:hover:text-gray-700"
+                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition-colors hover:border-primary hover:text-primary disabled:cursor-default disabled:opacity-35 disabled:hover:border-gray-200 disabled:hover:text-gray-700"
                         >
                             <ChevronRight className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -108,7 +108,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
                                                 imageClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 iconClassName="h-10 w-10 text-gray-400"
                                             />
-                                            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold backdrop-blur ${
+                                            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold backdrop-blur ${
                                                 book.availableCopies > 0 ? "bg-emerald-500/90 text-white" : "bg-slate-800/80 text-slate-200"
                                             }`}>
                                                 {book.availableCopies > 0 ? `Còn ${book.availableCopies}` : "Hết sách"}
@@ -120,7 +120,7 @@ export default function ShelfSection({ books, loading, shuffling, onShuffle }: S
                                 </div>
                                 {book && (
                                     <div className="px-0.5 pt-3">
-                                        <p className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-900 group-hover:text-[#e60023]">{book.title}</p>
+                                        <p className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-900 group-hover:text-primary">{book.title}</p>
                                         <p className="mt-1 line-clamp-1 text-xs text-gray-500">{book.authors?.join(", ") || "Chưa rõ tác giả"}</p>
                                     </div>
                                 )}

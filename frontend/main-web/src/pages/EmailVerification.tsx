@@ -104,7 +104,7 @@ export default function EmailVerification() {
         <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 p-4">
             <ThemeToggle floating />
             <section className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-8 shadow-lg">
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#e60023] text-white">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white">
                     {verified ? <CheckCircle2 className="h-7 w-7" /> : <MailCheck className="h-7 w-7" />}
                 </div>
                 <h1 className="text-2xl font-bold text-gray-900">
@@ -117,13 +117,13 @@ export default function EmailVerification() {
                 </p>
                 {!verified && <p className="mt-2 text-xs text-gray-500">
                     Trong môi trường local, thư thử nghiệm có tại{" "}
-                    <a href="http://localhost:8025" target="_blank" rel="noreferrer" className="font-medium text-[#e60023] hover:underline">
+                    <a href="http://localhost:8025" target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
                         Mailpit
                     </a>.
                 </p>}
 
                 {verified ? (
-                    <Link to="/login" className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#e60023] px-4 py-3 text-sm font-semibold text-white hover:bg-[#c9001f]">
+                    <Link to="/login" className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary/90">
                         Đi tới đăng nhập
                     </Link>
                 ) : (
@@ -135,7 +135,7 @@ export default function EmailVerification() {
                                     {submitting ? "Đang xác minh..." : "Xác minh bằng liên kết"}
                                 </Button>
                                 <button type="button" onClick={() => { setUseOtp(true); setError(""); }}
-                                    className="text-sm font-medium text-[#e60023] hover:underline">
+                                    className="text-sm font-medium text-primary hover:underline">
                                     Nhập mã OTP thay thế
                                 </button>
                             </form>
@@ -145,7 +145,7 @@ export default function EmailVerification() {
                                     Email đăng ký
                                     <input type="email" required maxLength={255} autoComplete="email" value={email}
                                         onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com"
-                                        className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-normal outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/20" />
+                                        className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
                                 </label>
                                 <div className="flex flex-col gap-2 text-sm font-medium text-gray-700">
                                     <span>Mã OTP</span>
@@ -156,7 +156,7 @@ export default function EmailVerification() {
                                     {submitting ? "Đang xác minh..." : "Xác minh email"}
                                 </Button>
                                 {token && <button type="button" onClick={() => { setUseOtp(false); setError(""); }}
-                                    className="text-sm font-medium text-[#e60023] hover:underline">Dùng liên kết xác minh</button>}
+                                    className="text-sm font-medium text-primary hover:underline">Dùng liên kết xác minh</button>}
                             </form>
                         )}
 
@@ -165,7 +165,7 @@ export default function EmailVerification() {
                                 Email đăng ký để gửi lại
                                 <input type="email" required maxLength={255} autoComplete="email" value={email}
                                     onChange={(event) => setEmail(event.target.value)} placeholder="Email đăng ký"
-                                    className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-normal outline-none focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/20" />
+                                    className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
                             </label>}
                             <Button type="button" variant="outline" className="mt-3 w-full"
                                 disabled={resending || resendIn > 0} onClick={resend}>
@@ -177,7 +177,7 @@ export default function EmailVerification() {
 
                 {notice && <p className="mt-4 text-sm text-green-700" role="status">{notice}</p>}
                 {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
-                {!verified && <Link to="/login" className="mt-6 inline-block text-sm font-medium text-[#e60023] hover:underline">Quay lại đăng nhập</Link>}
+                {!verified && <Link to="/login" className="mt-6 inline-block text-sm font-medium text-primary hover:underline">Quay lại đăng nhập</Link>}
             </section>
         </main>
     );

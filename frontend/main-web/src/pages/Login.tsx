@@ -143,7 +143,7 @@ export default function Login() {
         return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
             <div className="flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-[#e60023]" />
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
 
             <p className="text-sm text-gray-500">
                 Đang kiểm tra đăng nhập...
@@ -164,7 +164,7 @@ export default function Login() {
       <div className="p-8 bg-white shadow-lg rounded-2xl max-w-sm w-full flex flex-col items-center border border-gray-100">
 
         {/* Logo */}
-        <div className="bg-[#e60023] p-3 rounded-xl mb-6">
+        <div className="bg-primary p-3 rounded-xl mb-6">
           <Library className="w-8 h-8 text-white" />
         </div>
 
@@ -196,7 +196,7 @@ export default function Login() {
                     value={fullName}
                     onChange={e => setFullName(e.target.value)}
                     placeholder="Họ và tên"
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#e60023]/20 focus:border-[#e60023]"
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
             )}
             <input
@@ -205,7 +205,7 @@ export default function Login() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="Email"
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#e60023]/20 focus:border-[#e60023]"
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
             <input
                 type="password"
@@ -215,7 +215,7 @@ export default function Login() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Mật khẩu"
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#e60023]/20 focus:border-[#e60023]"
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             />
             {mode === 'register' && <PasswordRequirements value={password} />}
             <Button type="submit" variant="brand" className="w-full" disabled={submitting}>
@@ -226,13 +226,13 @@ export default function Login() {
         <button
             type="button"
             onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(""); }}
-            className="mt-3 text-sm font-medium text-[#e60023] hover:underline"
+            className="mt-3 text-sm font-medium text-primary hover:underline"
         >
             {mode === 'login' ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập"}
         </button>
 
         {mode === 'login' && (
-            <a href="/reset-password" className="mt-2 text-xs text-gray-500 hover:text-[#e60023] hover:underline">
+            <a href="/reset-password" className="mt-2 text-xs text-gray-500 hover:text-primary hover:underline">
                 Quên mật khẩu?
             </a>
         )}
@@ -244,7 +244,7 @@ export default function Login() {
           onClick={() => {
             window.location.href = "/";
           }}
-          className="mt-6 text-sm text-gray-500 hover:text-[#e60023] transition-colors"
+          className="mt-6 text-sm text-gray-500 hover:text-primary transition-colors"
         >
           ← Quay lại trang chủ
         </button>

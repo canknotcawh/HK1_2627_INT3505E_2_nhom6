@@ -127,7 +127,7 @@ export default function History() {
                                                 <button
                                                     type="button"
                                                     onClick={() => navigate(`/books/${loan.bookId}`)}
-                                                    className="text-left hover:text-[#e60023] hover:underline cursor-pointer transition-colors"
+                                                    className="text-left hover:text-primary hover:underline cursor-pointer transition-colors"
                                                 >
                                                     {loan.bookTitle}
                                                 </button>
@@ -200,7 +200,7 @@ export default function History() {
                                         <button
                                             type="button"
                                             onClick={() => navigate(`/books/${loan.bookId}`)}
-                                            className="font-medium text-gray-800 text-sm flex-1 text-left hover:text-[#e60023] hover:underline cursor-pointer"
+                                            className="font-medium text-gray-800 text-sm flex-1 text-left hover:text-primary hover:underline cursor-pointer"
                                         >
                                             {loan.bookTitle}
                                         </button>

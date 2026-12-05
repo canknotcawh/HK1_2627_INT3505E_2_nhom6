@@ -129,7 +129,7 @@ export default function ReviewList({
                           <span className="text-sm font-bold text-gray-900">
                             {review.userName}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
                             Đánh giá của bạn
                           </span>
                         </div>
@@ -139,7 +139,7 @@ export default function ReviewList({
                             {formatDate(review.createdAt)}
                           </span>
                           {isEdited && (
-                            <span className="text-[11px] text-gray-400 italic">
+                            <span className="text-xs text-gray-400 italic">
                               (Đã chỉnh sửa)
                             </span>
                           )}
@@ -189,7 +189,7 @@ export default function ReviewList({
               <div key={review.id} className="pt-4 first:pt-0">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-red-100 text-[#e60023] font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-red-100 text-primary font-bold text-xs flex items-center justify-center shrink-0">
                       {initial}
                     </div>
                     <div>
@@ -204,7 +204,7 @@ export default function ReviewList({
                           {formatDate(review.createdAt)}
                         </span>
                         {isEdited && (
-                          <span className="text-[11px] text-gray-400 italic">
+                          <span className="text-xs text-gray-400 italic">
                             (Đã chỉnh sửa)
                           </span>
                         )}

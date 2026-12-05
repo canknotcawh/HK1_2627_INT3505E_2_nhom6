@@ -186,7 +186,7 @@ export default function CanaryReaderDialog({
         const pageWidth = width * zoom;
         const holder = document.createElement("div");
         holder.dataset.page = String(pageNumber);
-        holder.className = "mx-auto my-2 flex items-center justify-center rounded-md bg-white/10 text-[11px] text-white/40";
+        holder.className = "mx-auto my-2 flex items-center justify-center rounded-md bg-white/10 text-xs text-white/40";
         holder.style.width = `${Math.round(pageWidth)}px`;
         holder.style.height = `${Math.round(pageWidth * (natural.height / natural.width))}px`;
         holder.textContent = `Trang ${pageNumber}/${pdf.numPages}`;
@@ -284,7 +284,7 @@ export default function CanaryReaderDialog({
             >
               <Minus className="size-3.5" />
             </button>
-            <span className="min-w-11 text-center text-[11px] tabular-nums text-white/70">{Math.round(zoom * 100)}%</span>
+            <span className="min-w-11 text-center text-xs tabular-nums text-white/70">{Math.round(zoom * 100)}%</span>
             <button
               type="button"
               onClick={() => changeZoom(0.15)}
@@ -352,7 +352,7 @@ export default function CanaryReaderDialog({
           {Array.from({ length: 40 }).map((_, index) => (
             <span
               key={index}
-              className="absolute whitespace-nowrap text-[13px] font-semibold text-slate-900"
+              className="absolute whitespace-nowrap text-xs font-semibold text-slate-900"
               style={{
                 left: `${(index % 5) * 22 - 5}%`,
                 top: `${Math.floor(index / 5) * 13}%`,
@@ -365,7 +365,7 @@ export default function CanaryReaderDialog({
         </div>
       </div>
 
-      <footer className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[11px] text-white/50">
+      <footer className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-xs text-white/50">
         <span>Mọi thao tác mở, đóng, tải lại và hành vi tải/sao chép đều được ghi nhận.</span>
         <span>{pdf ? `${pdf.numPages} trang` : ""}</span>
       </footer>

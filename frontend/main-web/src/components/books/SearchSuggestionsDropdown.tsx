@@ -43,7 +43,7 @@ const SuggestionItem: React.FC<{
                 )}
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-800 line-clamp-2 group-hover:text-[#e60023] transition-colors">
+                <p className="text-sm font-medium text-gray-800 line-clamp-2 group-hover:text-primary transition-colors">
                     {book.title}
                 </p>
                 {book.authors && book.authors.length > 0 && (
@@ -96,7 +96,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                                 e.preventDefault();
                                 onClearRecentSearches();
                             }}
-                            className="text-[11px] text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
+                            className="text-xs text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
                         >
                             Xóa tất cả
                         </button>
@@ -113,7 +113,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                             className="flex items-center justify-between px-4 py-2.5 hover:bg-gray-50/80 cursor-pointer transition-colors group"
                         >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <Clock className="w-4 h-4 text-gray-400 group-hover:text-[#e60023] transition-colors shrink-0" />
+                                <Clock className="w-4 h-4 text-gray-400 group-hover:text-primary transition-colors shrink-0" />
                                 <span className="text-sm text-gray-700 group-hover:text-gray-900 truncate">
                                     {term}
                                 </span>
@@ -147,7 +147,7 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
         >
             {loading && suggestions.length === 0 ? (
                 <div className="flex items-center justify-center gap-2 py-6 text-sm text-gray-400">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#e60023]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
                     <span>Đang tìm kiếm sách...</span>
                 </div>
             ) : suggestions.length === 0 ? (
@@ -161,9 +161,9 @@ export const SearchSuggestionsDropdown: React.FC<SearchSuggestionsDropdownProps>
                             <SuggestionItem key={book.id} book={book} onSelect={onSelectBook} />
                         ))}
                     </div>
-                    <div className="px-4 py-2 bg-gray-50/80 border-t border-gray-100 text-[11px] text-gray-400 text-center flex items-center justify-center gap-1.5">
+                    <div className="px-4 py-2 bg-gray-50/80 border-t border-gray-100 text-xs text-gray-400 text-center flex items-center justify-center gap-1.5">
                         <span>Nhấn</span>
-                        <kbd className="px-1.5 py-0.5 bg-white border border-gray-200 rounded text-[10px] text-gray-600 font-mono shadow-xs">
+                        <kbd className="px-1.5 py-0.5 bg-white border border-gray-200 rounded text-xs text-gray-600 font-mono shadow-xs">
                             Enter
                         </kbd>
                         <span>để xem tất cả kết quả</span>

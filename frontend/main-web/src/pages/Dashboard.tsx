@@ -162,9 +162,9 @@ export default function Dashboard() {
                 </div>
             )}
 
-            <div className="p-6 bg-gradient-to-r from-red-50/60 via-rose-50/40 to-amber-50/40 rounded-2xl border border-red-100/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+            <div className="p-6 bg-gradient-to-r from-primary/10 via-primary/5 to-amber-50/40 rounded-2xl border border-primary/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
                 <div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e60023]">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
                         <Compass className="w-3.5 h-3.5" /> Dành riêng cho thành viên
                     </div>
                     <h3 className="text-lg font-bold text-gray-900 mt-1">Khám phá sách mới & nổi bật</h3>
@@ -183,7 +183,7 @@ export default function Dashboard() {
                     <Button
                         variant="brand"
                         onClick={() => navigate('/explore')}
-                        className="flex-1 sm:flex-initial rounded-xl shadow-sm shadow-[#e60023]/20"
+                        className="flex-1 sm:flex-initial rounded-xl shadow-sm shadow-primary/20"
                     >
                         <Compass className="w-4 h-4 mr-1.5" />
                         Khám phá ngay

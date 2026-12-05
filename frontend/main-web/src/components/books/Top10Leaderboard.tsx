@@ -131,20 +131,20 @@ export default function Top10Leaderboard({ books, className = '' }: Top10Leaderb
 
                                             {/* Book info */}
                                             <div className="flex-1 min-w-0">
-                                                <h3 className="text-xs font-semibold text-gray-800 truncate group-hover:text-[#e60023] transition-colors" title={book.title}>
+                                                <h3 className="text-xs font-semibold text-gray-800 truncate group-hover:text-primary transition-colors" title={book.title}>
                                                     {book.title}
                                                 </h3>
-                                                <p className="text-[11px] text-gray-400 truncate mt-0.5">
+                                                <p className="text-xs text-gray-400 truncate mt-0.5">
                                                     {book.authors?.join(', ') || 'Nhiều tác giả'}
                                                 </p>
                                                 <div className="flex items-center gap-2 mt-1">
                                                     {rating > 0 && (
-                                                        <div className="flex items-center gap-0.5 text-[10px] text-amber-500">
+                                                        <div className="flex items-center gap-0.5 text-xs text-amber-500">
                                                             <Star className="w-2.5 h-2.5 fill-amber-400 stroke-amber-400" />
                                                             <span className="font-semibold">{rating.toFixed(1)}</span>
                                                         </div>
                                                     )}
-                                                    <span className="text-[10px] text-gray-400">
+                                                    <span className="text-xs text-gray-400">
                                                         {book.publishedYear ? `Năm ${book.publishedYear}` : ''}
                                                     </span>
                                                 </div>

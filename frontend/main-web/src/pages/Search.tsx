@@ -191,7 +191,7 @@ export default function Search() {
             {/* When NO query: Display clean guidance & popular topics */}
             {!hasQuery ? (
                 <div className="py-12 md:py-20 flex flex-col items-center text-center max-w-2xl mx-auto">
-                    <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center text-[#e60023] mb-6 shadow-sm">
+                    <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center text-primary mb-6 shadow-sm">
                         <SearchIcon className="w-8 h-8" />
                     </div>
                     <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
@@ -212,7 +212,7 @@ export default function Search() {
                                     key={tag}
                                     type="button"
                                     onClick={() => handleSelectTag(tag)}
-                                    className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 hover:bg-red-50 hover:text-[#e60023] text-gray-700 transition-colors"
+                                    className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 hover:bg-red-50 hover:text-primary text-gray-700 transition-colors"
                                 >
                                     {tag}
                                 </button>
@@ -244,7 +244,7 @@ export default function Search() {
                                         key={term}
                                         type="button"
                                         onClick={() => handleSelectTag(term)}
-                                        className="px-3 py-1 rounded-lg text-xs bg-white border border-gray-200 text-gray-600 hover:border-[#e60023] hover:text-[#e60023] transition-colors"
+                                        className="px-3 py-1 rounded-lg text-xs bg-white border border-gray-200 text-gray-600 hover:border-primary hover:text-primary transition-colors"
                                     >
                                         {term}
                                     </button>
@@ -259,7 +259,7 @@ export default function Search() {
                     {/* Header: Result summary */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
                         <div>
-                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#e60023]">
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
                                 <SearchIcon className="w-3.5 h-3.5" /> Kết quả tìm kiếm
                             </div>
                             <h1 className="text-2xl font-bold text-gray-900 mt-1">
@@ -357,7 +357,7 @@ export default function Search() {
                     {/* Loading State */}
                     {loading ? (
                         <div className="flex flex-col items-center justify-center py-24 text-gray-400 gap-3" role="status">
-                            <LoaderCircle className="w-8 h-8 animate-spin text-[#e60023]" />
+                            <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
                             <p className="text-sm">Đang tìm kiếm sách...</p>
                         </div>
                     ) : books.length === 0 ? (
@@ -393,7 +393,7 @@ export default function Search() {
                                                     title={book.title}
                                                     imageClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                                 />
-                                                <span className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold backdrop-blur-md ${
+                                                <span className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-semibold backdrop-blur-md ${
                                                     isAvailable
                                                         ? 'bg-emerald-500/90 text-white'
                                                         : 'bg-gray-700/85 text-white'
@@ -407,16 +407,16 @@ export default function Search() {
                                                 <div>
                                                     <h3
                                                         onClick={() => navigate(`/books/${book.id}`)}
-                                                        className="font-semibold text-xs text-gray-900 line-clamp-2 hover:text-[#e60023] cursor-pointer transition-colors"
+                                                        className="font-semibold text-xs text-gray-900 line-clamp-2 hover:text-primary cursor-pointer transition-colors"
                                                         title={book.title}
                                                     >
                                                         {book.title}
                                                     </h3>
-                                                    <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                                                    <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
                                                         {book.authors?.join(', ') || 'Nhiều tác giả'}
                                                     </p>
                                                     {rating > 0 && (
-                                                        <div className="flex items-center gap-1 mt-1 text-[11px] text-amber-500">
+                                                        <div className="flex items-center gap-1 mt-1 text-xs text-amber-500">
                                                             <Star className="w-3 h-3 fill-amber-400 stroke-amber-400" />
                                                             <span className="font-semibold">{rating.toFixed(1)}</span>
                                                         </div>

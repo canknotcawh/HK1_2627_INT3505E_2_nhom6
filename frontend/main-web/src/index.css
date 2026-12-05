@@ -8,6 +8,14 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+    /* Thang chữ dùng chung với admin-web: nhỏ nhất 13px, chữ thường 15px */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.25rem;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.45rem;
+    --text-base: 1rem;
+    --text-base--line-height: 1.55rem;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -55,18 +63,18 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
+    --primary: oklch(0.511 0.096 186.391);
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --muted-foreground: oklch(0.45 0 0);
+    --accent: oklch(0.977 0.013 181.4);
+    --accent-foreground: oklch(0.386 0.063 188.4);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --border: oklch(0.9 0 0);
+    --input: oklch(0.88 0 0);
+    --ring: oklch(0.511 0.096 186.391);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -75,12 +83,12 @@
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary: oklch(0.511 0.096 186.391);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar-accent: oklch(0.977 0.013 181.4);
+    --sidebar-accent-foreground: oklch(0.386 0.063 188.4);
+    --sidebar-border: oklch(0.9 0 0);
+    --sidebar-ring: oklch(0.511 0.096 186.391);
 }
 
 .dark {
@@ -90,18 +98,18 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    --primary: oklch(0.777 0.152 181.912);
+    --primary-foreground: oklch(0.2 0.04 190);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
     --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.28 0.04 185);
+    --accent-foreground: oklch(0.95 0.03 185);
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --ring: oklch(0.777 0.152 181.912);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -109,7 +117,7 @@
     --chart-5: oklch(0.269 0 0);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary: oklch(0.777 0.152 181.912);
     --sidebar-primary-foreground: oklch(0.985 0 0);
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
@@ -170,10 +178,10 @@
 .book-preview-dialog__label {
     flex-shrink: 0;
     border-radius: 4px;
-    background: #fff1f2;
-    color: #9f1239;
+    background: #f0fdfa;
+    color: #115e59;
     padding: 3px 6px;
-    font-size: 10px;
+    font-size: 0.8125rem;
     font-weight: 700;
 }
 
@@ -620,69 +628,6 @@
 
 .dark .bg-gray-700\/85 {
     background-color: oklch(0.18 0.02 265 / 0.85);
-}
-
-/* Dark mode: swap the saturated brand red for a softer amber so buttons and links do not glare */
-.dark {
-    --brand: oklch(0.84 0.14 85);
-    --brand-hover: oklch(0.89 0.14 85);
-    --on-brand: oklch(0.22 0.04 80);
-}
-
-.dark .bg-\[\#e60023\] {
-    background-color: var(--brand);
-    color: var(--on-brand);
-}
-
-.dark .bg-\[\#e60023\] svg {
-    color: inherit;
-}
-
-.dark .hover\:bg-\[\#cc0020\]:hover,
-.dark .hover\:bg-\[\#c9001f\]:hover {
-    background-color: var(--brand-hover);
-}
-
-.dark .bg-\[\#e60023\]\/10 {
-    background-color: color-mix(in oklab, var(--brand) 16%, transparent);
-}
-
-.dark .text-\[\#e60023\],
-.dark .hover\:text-\[\#e60023\]:hover,
-.dark .hover\:text-\[\#c7001e\]:hover,
-.dark .group:hover .group-hover\:text-\[\#e60023\],
-.dark .group:focus-within .group-focus-within\:text-\[\#e60023\] {
-    color: var(--brand);
-}
-
-.dark .border-\[\#e60023\],
-.dark .hover\:border-\[\#e60023\]:hover,
-.dark .focus\:border-\[\#e60023\]:focus {
-    border-color: var(--brand);
-}
-
-.dark .focus\:ring-\[\#e60023\]\/20:focus {
-    --tw-ring-color: color-mix(in oklab, var(--brand) 30%, transparent);
-}
-
-.dark .focus-visible\:ring-\[\#e60023\]:focus-visible {
-    --tw-ring-color: var(--brand);
-}
-
-.dark .focus-visible\:outline-\[\#e60023\]:focus-visible {
-    outline-color: var(--brand);
-}
-
-.dark .shadow-\[\#e60023\]\/20 {
-    --tw-shadow-color: color-mix(in oklab, var(--brand) 20%, transparent);
-}
-
-.dark .from-\[\#e60023\]\/10 {
-    --tw-gradient-from: color-mix(in oklab, var(--brand) 14%, transparent);
-}
-
-.dark .to-\[\#e60023\]\/40 {
-    --tw-gradient-to: color-mix(in oklab, var(--brand) 30%, transparent);
 }
 
 /* Keep the red-tinted text of errors readable but calmer */

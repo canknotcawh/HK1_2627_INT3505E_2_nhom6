@@ -94,8 +94,8 @@ export default function OtpInput({
                     onPaste={handlePaste}
                     onFocus={(event) => event.target.select()}
                     className={`h-14 w-11 rounded-xl border-2 text-center text-2xl font-bold outline-none transition-colors sm:w-12
-                        ${invalid ? "border-red-400" : digit ? "border-[#e60023] text-[#e60023]" : "border-gray-200 text-gray-900"}
-                        focus:border-[#e60023] focus:ring-2 focus:ring-[#e60023]/20 disabled:bg-gray-50`}
+                        ${invalid ? "border-red-400" : digit ? "border-primary text-primary" : "border-gray-200 text-gray-900"}
+                        focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-gray-50`}
                 />
             ))}
         </div>
