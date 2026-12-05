@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ExternalLink, LoaderCircle, ShieldOff } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, LoaderCircle, ShieldOff } from "lucide-react";
 import type { ConflictFlag, EvidenceStrength, RiskLevel, SuspectRankItem } from "../../lib/leak-predictor";
 
 const riskStyles: Record<RiskLevel, string> = {
@@ -53,6 +54,13 @@ const conflictFlagText: Record<ConflictFlag, string> = {
   outscores_canary: "Điểm cao hơn người khớp canary",
 };
 
+const barStyles: Record<RiskLevel, string> = {
+  LOW: "bg-neutral-300",
+  MEDIUM: "bg-amber-400",
+  HIGH: "bg-orange-500",
+  CRITICAL: "bg-red-600",
+};
+
 const CONFIDENCE_NOTE = "Độ tin cậy do AI tự đánh giá, chưa được hiệu chuẩn: không phải xác suất người này làm rò rỉ.";
 
 function formatPoints(value: number) {
@@ -67,32 +75,31 @@ function RiskBadge({ level }: { level: RiskLevel }) {
   );
 }
 
-/** Bằng chứng có nhãn và độ mạnh của một người; điểm các dòng cộng lại bằng Re(w) thô. */
+/** Bằng chứng của hệ thống: mỗi dòng một nhãn, độ mạnh và điểm; các dòng cộng lại bằng Re(w) thô. */
 function EvidenceList({ suspect }: { suspect: SuspectRankItem }) {
   const evidence = suspect.evidence ?? [];
   if (evidence.length === 0) {
-    return <p className="mt-1 text-[11px] text-neutral-500">Chưa có bằng chứng nào được tính.</p>;
+    return <p className="text-xs text-neutral-500">Không có hành vi đáng ngờ nào được tính.</p>;
   }
   return (
-    <details className="mt-1.5 text-[11px]" open={suspect.direct_match || suspect.conflict_flag != null}>
-      <summary className="cursor-pointer text-neutral-600 hover:text-neutral-900">
-        Bằng chứng ({evidence.length}) · Re(w) thô {formatPoints(suspect.raw_score)}
-      </summary>
-      <ul className="mt-1 space-y-1">
-        {evidence.map((item) => (
-          <li key={`${item.kind}:${item.group ?? ""}`} className="flex items-start justify-between gap-2">
-            <span className="text-neutral-700">
-              {item.label}
-              {item.kind === "behavior" && item.count > 1 && <span className="text-neutral-500"> ×{item.count}</span>}
-              <span className={`ml-1.5 rounded px-1 py-0.5 text-[10px] font-medium ${strengthStyles[item.strength]}`}>
-                {strengthLabels[item.strength]}
-              </span>
+    <ul className="space-y-1.5 text-xs">
+      {evidence.map((item) => (
+        <li key={`${item.kind}:${item.group ?? ""}`} className="flex items-start justify-between gap-3">
+          <span className="text-neutral-700">
+            {item.label}
+            {item.kind === "behavior" && item.count > 1 && <span className="text-neutral-500"> ×{item.count}</span>}
+            <span className={`ml-1.5 rounded px-1 py-0.5 text-[10px] font-medium ${strengthStyles[item.strength]}`}>
+              {strengthLabels[item.strength]}
             </span>
-            <span className="shrink-0 font-medium text-gray-900">+{formatPoints(item.points)}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
+          </span>
+          <span className="shrink-0 font-semibold text-gray-900">+{formatPoints(item.points)}</span>
+        </li>
+      ))}
+      <li className="flex justify-between border-t border-gray-100 pt-1.5 text-neutral-500">
+        <span>Re(w) thô</span>
+        <span className="font-medium text-gray-700">{formatPoints(suspect.raw_score)}</span>
+      </li>
+    </ul>
   );
 }
 
@@ -106,11 +113,11 @@ function AiNotes({ suspect }: { suspect: SuspectRankItem }) {
   ].filter((section) => section.items.length > 0);
   if (sections.length === 0) return null;
   return (
-    <div className="mt-2 grid gap-1.5">
+    <div className="mt-3 grid gap-2.5">
       {sections.map((section) => (
         <div key={section.title}>
           <p className={`text-[11px] font-semibold ${section.style}`}>{section.title}</p>
-          <ul className="list-inside list-disc text-neutral-700">
+          <ul className="mt-0.5 list-inside list-disc text-xs text-neutral-700">
             {section.items.map((item) => <li key={item}>{item}</li>)}
           </ul>
         </div>
@@ -127,7 +134,7 @@ function ScoreBreakdown({ suspect }: { suspect: SuspectRankItem }) {
     return <p className="mt-1 text-[11px] text-neutral-500">Không có hành vi đáng ngờ.</p>;
   }
   return (
-    <details className="mt-1.5 text-[11px]">
+    <details className="text-[11px]">
       <summary className="cursor-pointer text-neutral-600 hover:text-neutral-900">
         Chi tiết điểm (Re(w) thô {formatPoints(suspect.raw_score)})
       </summary>
@@ -167,9 +174,141 @@ function ScoreBreakdown({ suspect }: { suspect: SuspectRankItem }) {
   );
 }
 
+/** Mã tổ hợp thô do AI trả (vd canary_token_matched) không đọc được; chỉ giữ chuỗi viết bằng lời. */
+function readableCombos(combos: string[]) {
+  return combos.filter((combo) => /\s/.test(combo));
+}
+
+function SuspectRow({
+  suspect,
+  bookId,
+  open,
+  onToggle,
+  revoking,
+  onRevoke,
+}: {
+  suspect: SuspectRankItem;
+  bookId: string | null;
+  open: boolean;
+  onToggle: () => void;
+  revoking: boolean;
+  onRevoke?: (suspect: SuspectRankItem) => void;
+}) {
+  const canaryParams = new URLSearchParams({ q: suspect.email });
+  if (bookId) canaryParams.set("bookId", bookId);
+  const detailId = `suspect-${suspect.user_id}`;
+  const combos = readableCombos(suspect.detected_combinations);
+  const score = Math.max(0, Math.min(100, suspect.deterministic_score));
+  return (
+    <li className={suspect.ai_above_score || suspect.conflict_flag ? "bg-amber-50/40" : ""}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={detailId}
+        onClick={onToggle}
+        className="grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-left hover:bg-neutral-50/70 sm:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(10rem,1fr)_auto_auto]"
+      >
+        <span className="text-base font-semibold text-gray-800">#{suspect.rank}</span>
+
+        <span className="min-w-0">
+          <span className="block truncate font-medium text-gray-800">{suspect.full_name}</span>
+          <span className="block truncate text-xs text-neutral-500">{suspect.email}</span>
+          {(suspect.direct_match || suspect.conflict_flag) && (
+            <span className="mt-1 flex flex-wrap gap-1">
+              {suspect.direct_match && (
+                <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">Khớp canary</span>
+              )}
+              {suspect.conflict_flag && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                  <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+                  {conflictFlagText[suspect.conflict_flag]}
+                </span>
+              )}
+            </span>
+          )}
+        </span>
+
+        <span className="col-span-3 flex items-center gap-2 sm:col-span-1" title="Điểm Re(w) trên thang 0-100">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+            <span className={`block h-full rounded-full ${barStyles[suspect.score_risk_level]}`} style={{ width: `${score}%` }} />
+          </span>
+          <span className="w-9 shrink-0 text-right text-sm font-semibold text-gray-900">{formatPoints(suspect.deterministic_score)}</span>
+        </span>
+
+        <span className="hidden items-center gap-1.5 sm:flex">
+          <RiskBadge level={suspect.score_risk_level} />
+          {suspect.ai_above_score && suspect.risk_level && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900" title="AI đánh giá rủi ro cao hơn mức theo điểm">
+              <AlertTriangle className="size-3" aria-hidden="true" /> AI: {riskLabels[suspect.risk_level]}
+            </span>
+          )}
+        </span>
+
+        <ChevronDown className={`size-4 shrink-0 text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div id={detailId} className="grid gap-5 border-t border-gray-100 bg-white px-4 py-4 pl-[3.75rem] lg:grid-cols-2">
+          <section aria-label="Bằng chứng của hệ thống">
+            <h4 className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">Bằng chứng hệ thống</h4>
+            {suspect.evidence ? <EvidenceList suspect={suspect} /> : <ScoreBreakdown suspect={suspect} />}
+          </section>
+
+          <section aria-label="Nhận định của AI">
+            <h4 className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+              Nhận định AI
+              {suspect.risk_level ? <RiskBadge level={suspect.risk_level} /> : <span className="font-normal normal-case">Không có</span>}
+              {suspect.confidence !== null && (
+                <abbr title={CONFIDENCE_NOTE} className="cursor-help font-normal normal-case no-underline">
+                  tin cậy {Math.round(suspect.confidence * 100)}%*
+                </abbr>
+              )}
+            </h4>
+            {combos.length > 0 && (
+              <ul className="mb-2 list-inside list-disc text-xs text-amber-800">
+                {combos.map((combo) => <li key={combo}>{combo}</li>)}
+              </ul>
+            )}
+            {suspect.reasoning ? <p className="text-sm text-neutral-700">{suspect.reasoning}</p>
+              : <p className="text-xs text-neutral-500">AI không đưa nhận định cho người này.</p>}
+            <AiNotes suspect={suspect} />
+          </section>
+
+          <div className="flex flex-wrap gap-2 lg:col-span-2">
+            <Link
+              to={`/admin/canary?${canaryParams.toString()}`}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-neutral-50"
+            >
+              <ExternalLink className="size-3" /> Xem trên Canary
+            </Link>
+            <Link
+              to={`/admin/users/${suspect.user_id}`}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-neutral-50"
+            >
+              <ExternalLink className="size-3" /> Hồ sơ
+            </Link>
+            {onRevoke && (
+              <button
+                type="button"
+                disabled={revoking}
+                onClick={() => onRevoke(suspect)}
+                className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+              >
+                {revoking ? <LoaderCircle className="size-3 animate-spin" /> : <ShieldOff className="size-3" />}
+                Thu hồi token
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
 /**
- * Bảng kết quả điều tra: thứ hạng và Re(w) do code tính, đánh giá AI đặt cạnh để người điều tra
- * thấy chỗ lệch. AI không đổi được thứ tự.
+ * Kết quả điều tra dạng danh sách gọn: mỗi người một dòng (hạng, tên, thanh điểm, mức rủi ro, cờ). Bấm vào dòng
+ * để xem bằng chứng hệ thống cạnh nhận định AI và các thao tác. Thứ hạng và Re(w) do code tính, AI không đổi thứ tự.
+ * Người khớp canary, người bị gắn cờ và hạng 1 được mở sẵn.
  */
 export function LeakSuspectTable({
   suspects,
@@ -185,120 +324,42 @@ export function LeakSuspectTable({
   /** Bỏ trống thì bảng chỉ để xem (ví dụ kết quả cũ trong lịch sử): không có nút thu hồi. */
   onRevoke?: (suspect: SuspectRankItem) => void;
 }) {
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
+  const isOpen = (suspect: SuspectRankItem) => {
+    const byDefault = suspect.rank === 1 || suspect.direct_match || suspect.conflict_flag != null;
+    return toggled.has(suspect.user_id) ? !byDefault : byDefault;
+  };
+  const toggle = (id: string) =>
+    setToggled((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
   return (
-    <div tabIndex={0} role="region" aria-labelledby={labelledBy} className="overflow-x-auto">
-      <table className="w-full min-w-[960px] text-left text-sm">
-        <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
-          <tr>
-            <th scope="col" className="px-3 py-3 font-medium">Hạng</th>
-            <th scope="col" className="px-3 py-3 font-medium">Người dùng</th>
-            <th scope="col" className="px-3 py-3 font-medium">Điểm Re(w) và bằng chứng</th>
-            <th scope="col" className="px-3 py-3 font-medium">Đánh giá AI</th>
-            <th scope="col" className="px-3 py-3 font-medium">
-              <abbr title={CONFIDENCE_NOTE} className="cursor-help no-underline">Tin cậy*</abbr>
-            </th>
-            <th scope="col" className="px-3 py-3 font-medium">Lý do</th>
-            <th scope="col" className="px-3 py-3 text-right font-medium">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {suspects.map((suspect) => {
-            const canaryParams = new URLSearchParams({ q: suspect.email });
-            if (bookId) canaryParams.set("bookId", bookId);
-            return (
-              <tr
-                key={suspect.user_id}
-                className={`align-top hover:bg-neutral-50/70 ${suspect.ai_above_score ? "bg-amber-50/40" : ""}`}
-              >
-                <th scope="row" className="px-3 py-3 font-semibold text-gray-800">
-                  #{suspect.rank}
-                  {suspect.direct_match && (
-                    <span className="mt-1 block w-max rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
-                      Khớp canary
-                    </span>
-                  )}
-                  {suspect.conflict_flag && (
-                    <span className="mt-1 flex w-36 items-start gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                      <AlertTriangle className="mt-px size-3 shrink-0" aria-hidden="true" />
-                      {conflictFlagText[suspect.conflict_flag]}
-                    </span>
-                  )}
-                </th>
-                <td className="px-3 py-3">
-                  <div className="font-medium text-gray-800">{suspect.full_name}</div>
-                  <div className="text-xs text-neutral-500">{suspect.email}</div>
-                  <span className="mt-1 inline-block rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
-                    {suspect.user_status}
-                  </span>
-                </td>
-                <td className="w-56 px-3 py-3 text-xs text-neutral-700">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base font-semibold text-gray-900">{formatPoints(suspect.deterministic_score)}</span>
-                    <span className="text-neutral-500">/100</span>
-                    <RiskBadge level={suspect.score_risk_level} />
-                  </div>
-                  {suspect.evidence ? <EvidenceList suspect={suspect} /> : <ScoreBreakdown suspect={suspect} />}
-                </td>
-                <td className="px-3 py-3 whitespace-nowrap">
-                  {suspect.risk_level ? <RiskBadge level={suspect.risk_level} /> : (
-                    <span className="text-xs text-neutral-500">Không có</span>
-                  )}
-                  {suspect.ai_above_score && (
-                    <div className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
-                      <AlertTriangle className="size-3" aria-hidden="true" /> AI cho cao hơn điểm
-                    </div>
-                  )}
-                </td>
-                <td className="px-3 py-3 text-xs whitespace-nowrap text-neutral-700">
-                  {suspect.confidence === null ? "—" : `${Math.round(suspect.confidence * 100)}%`}
-                </td>
-                <td className="px-3 py-3 text-xs">
-                  {suspect.detected_combinations.length > 0 && (
-                    <ul className="mb-1.5 list-inside list-disc text-amber-800">
-                      {suspect.detected_combinations.map((combo) => <li key={combo}>{combo}</li>)}
-                    </ul>
-                  )}
-                  <p className="text-neutral-700">{suspect.reasoning}</p>
-                  <AiNotes suspect={suspect} />
-                </td>
-                <td className="px-3 py-3 text-right">
-                  <div className="flex flex-col items-end gap-1.5">
-                    <Link
-                      to={`/admin/canary?${canaryParams.toString()}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-neutral-50"
-                    >
-                      <ExternalLink className="size-3" /> Xem trên Canary
-                    </Link>
-                    <Link
-                      to={`/admin/users/${suspect.user_id}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs text-gray-700 hover:bg-neutral-50"
-                    >
-                      <ExternalLink className="size-3" /> Hồ sơ
-                    </Link>
-                    {onRevoke && <button
-                      type="button"
-                      disabled={revokingUserId === suspect.user_id}
-                      onClick={() => onRevoke(suspect)}
-                      className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      {revokingUserId === suspect.user_id
-                        ? <LoaderCircle className="size-3 animate-spin" />
-                        : <ShieldOff className="size-3" />}
-                      Thu hồi token
-                    </button>}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="border-t border-gray-100 px-3 py-2 text-[11px] text-neutral-500">
-        Điểm Re(w) do hệ thống tính theo công thức cố định từ các bằng chứng; AI chỉ nhận định bên cạnh và không đổi thứ tự.
-        Dòng "Khớp canary" là người mà mã trên ảnh rò trỏ tới: được liệt kê đầu bảng và cộng điểm bằng chứng, nhưng điểm
-        vẫn tính trung thực nên người khác có thể cao hơn, khi đó hai bên được gắn cờ để xem kỹ.
-        * {CONFIDENCE_NOTE}
-      </p>
+    <div role="region" aria-labelledby={labelledBy}>
+      <ul className="divide-y divide-gray-100">
+        {suspects.map((suspect) => (
+          <SuspectRow
+            key={suspect.user_id}
+            suspect={suspect}
+            bookId={bookId}
+            open={isOpen(suspect)}
+            onToggle={() => toggle(suspect.user_id)}
+            revoking={revokingUserId === suspect.user_id}
+            onRevoke={onRevoke}
+          />
+        ))}
+      </ul>
+      <details className="border-t border-gray-100 px-4 py-2 text-[11px] text-neutral-500">
+        <summary className="cursor-pointer hover:text-neutral-800">Cách đọc danh sách</summary>
+        <p className="mt-1">
+          Điểm (0 đến 100) là Re(w) do hệ thống tính theo công thức cố định từ các bằng chứng; AI chỉ nhận định bên cạnh và
+          không đổi thứ tự. "Khớp canary" là người mà mã trên ảnh rò trỏ tới: được liệt kê đầu danh sách và cộng điểm bằng
+          chứng, nhưng điểm vẫn tính trung thực nên người khác có thể cao hơn, khi đó hai bên được gắn cờ để xem kỹ.
+        </p>
+        <p className="mt-1">* {CONFIDENCE_NOTE}</p>
+      </details>
     </div>
   );
 }
