@@ -4,6 +4,7 @@ import com.soa.gr6.lms.dto.ComplaintResolveRequest;
 import com.soa.gr6.lms.dto.ComplaintResponse;
 import com.soa.gr6.lms.dto.ComplaintStatusResponse;
 import com.soa.gr6.lms.dto.ComplaintSubmission;
+import com.soa.gr6.lms.dto.MyComplaintResponse;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 import org.slf4j.Logger;
@@ -116,6 +117,36 @@ public class ComplaintService {
         List<ComplaintResponse> rows = jdbc.query(SELECT + where
                 + "ORDER BY (c.status = 'PENDING') DESC, c.created_at DESC, c.id LIMIT ? OFFSET ?", ROW, args.toArray());
         return new PageImpl<>(rows, PageRequest.of(page, PAGE_SIZE), total == null ? 0 : total);
+    }
+
+    /** Báo cáo của độc giả đang đăng nhập: khớp theo tài khoản hoặc theo email đã dùng khi gửi (kể cả khi chưa đăng nhập). */
+    public List<MyComplaintResponse> mine(UUID userId, String email) {
+        return jdbc.query("""
+                SELECT c.code, c.reason, b.title AS book_title, c.status, c.admin_response, c.created_at, c.resolved_at,
+                       (c.status <> 'PENDING' AND c.reporter_seen_at IS NULL) AS unread
+                FROM complaint c LEFT JOIN book b ON b.id = c.book_id
+                WHERE c.reporter_user_id = ? OR lower(c.reporter_email) = ?
+                ORDER BY c.created_at DESC LIMIT 50
+                """, (rs, n) -> new MyComplaintResponse(rs.getString("code"), rs.getString("reason"),
+                rs.getString("book_title"), rs.getString("status"), rs.getString("admin_response"),
+                instant(rs.getTimestamp("created_at")), instant(rs.getTimestamp("resolved_at")), rs.getBoolean("unread")),
+                userId, email.trim().toLowerCase(Locale.ROOT));
+    }
+
+    public int unreadCount(UUID userId, String email) {
+        Integer count = jdbc.queryForObject("""
+                SELECT count(*) FROM complaint
+                WHERE (reporter_user_id = ? OR lower(reporter_email) = ?) AND status <> 'PENDING' AND reporter_seen_at IS NULL
+                """, Integer.class, userId, email.trim().toLowerCase(Locale.ROOT));
+        return count == null ? 0 : count;
+    }
+
+    /** Đánh dấu mọi kết quả đã xem (gọi khi độc giả mở danh sách báo cáo của mình). */
+    public void markSeen(UUID userId, String email) {
+        jdbc.update("""
+                UPDATE complaint SET reporter_seen_at = now()
+                WHERE (reporter_user_id = ? OR lower(reporter_email) = ?) AND status <> 'PENDING' AND reporter_seen_at IS NULL
+                """, userId, email.trim().toLowerCase(Locale.ROOT));
     }
 
     public ComplaintResponse get(UUID id) {
