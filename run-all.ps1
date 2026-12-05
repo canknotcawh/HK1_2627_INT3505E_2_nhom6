@@ -5,7 +5,7 @@
 .DESCRIPTION
     Cach dung (tai thu muc goc cua repo):
         .\run-all.ps1              # khoi dong tat ca
-        .\run-all.ps1 -Stop        # dung backend, 2 web va docker compose
+        .\run-all.ps1 -Stop        # dung backend, 2 web, AI Leak Predictor va docker compose
         .\run-all.ps1 -SkipInstall # bo qua npm install
         .\run-all.ps1 -NoBrowser   # khong tu mo trinh duyet
         .\run-all.ps1 -Status      # chi kiem tra dich vu nao dang chay
@@ -26,11 +26,14 @@ $Root      = $PSScriptRoot
 $BackendDir = Join-Path $Root 'backend\src\lms'
 $MainWeb   = Join-Path $Root 'frontend\main-web'
 $AdminWeb  = Join-Path $Root 'frontend\admin-web'
+$AiDir     = Join-Path $Root 'backend\src\ai-leak-predictor'
 $BooksSql  = Join-Path $Root 'database\books.sql'
 
 $ApiPort = 8080
 $MainPort = 5173
 $AdminPort = 5175
+$AiPort = 6767
+$PageMatchingPort = 8092
 $ApiProbe = "http://localhost:$ApiPort/api/v1/public/books/categories"
 
 function Write-Step($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
@@ -96,10 +99,11 @@ if ($Stop) {
     Stop-Port $AdminPort 'admin-web'
     Stop-Port $MainPort  'main-web'
     Stop-Port $ApiPort   'backend'
+    Stop-Port $AiPort    'AI Leak Predictor'
     if (Get-Command docker -ErrorAction SilentlyContinue) {
         if (Test-Docker) {
             Push-Location $BackendDir
-            try { & docker compose stop; Write-Ok 'Da dung postgres, mailpit (du lieu van giu trong volume)' }
+            try { & docker compose --profile page-matching stop; Write-Ok 'Da dung postgres, mailpit (du lieu van giu trong volume)' }
             finally { Pop-Location }
         }
     }
@@ -110,6 +114,8 @@ if ($Status) {
     Write-Step 'Trang thai'
     foreach ($svc in @(
         @{ n = 'backend   '; p = $ApiPort },
+        @{ n = 'AI leak   '; p = $AiPort },
+        @{ n = 'page-match'; p = $PageMatchingPort },
         @{ n = 'main-web  '; p = $MainPort },
         @{ n = 'admin-web '; p = $AdminPort },
         @{ n = 'postgres  '; p = 5433 },
@@ -162,6 +168,16 @@ try {
 } finally { Pop-Location }
 Write-Ok 'Postgres (5433) va Mailpit (UI 8025, SMTP 1025) dang chay'
 
+# Worker nhan dien trang cho truy vet anh (profile page-matching). Image build rat nang nen khong tu build:
+# chua co image thi bo qua va nhac cach build.
+if (& docker image ls -q --filter 'reference=lms-page-matching') {
+    Push-Location $BackendDir
+    try { & docker compose --profile page-matching up -d page-matching *> $null } finally { Pop-Location }
+    if (Wait-Until { Test-Port $PageMatchingPort } 60 'page-matching') { Write-Ok "Worker page-matching dang chay (cong $PageMatchingPort)" }
+} else {
+    Write-Warn2 'Chua co image page-matching, tra cuu anh se loi 503. Build 1 lan: cd backend\src\lms; docker compose --profile page-matching build page-matching'
+}
+
 $firstRun = -not $volumeExisted
 if ($firstRun) {
     # docker-compose mount database/books.sql vao initdb nen schema da co san truoc khi Flyway chay,
@@ -208,6 +224,18 @@ if (-not $apiReady) {
 }
 Write-Ok "Backend dang chay: http://localhost:$ApiPort"
 
+# AI Leak Predictor (FastAPI, loopback). Backend goi qua proxy; thieu thi man Truy vet ro ri bao loi.
+if (Test-Port $AiPort) {
+    Write-Ok "AI Leak Predictor: cong $AiPort da chay, bo qua"
+} elseif (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+    Write-Warn2 'Khong tim thay python, bo qua AI Leak Predictor (xem backend\src\ai-leak-predictor\README.md).'
+} else {
+    Ensure-EnvFile $AiDir
+    Start-Process -FilePath 'python' -ArgumentList '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', $AiPort -WorkingDirectory $AiDir | Out-Null
+    if (Wait-Until { Test-Port $AiPort } 60 'AI Leak Predictor') { Write-Ok "AI Leak Predictor dang chay: http://127.0.0.1:$AiPort" }
+    else { Write-Warn2 'AI Leak Predictor chua len; xem cua so python (thieu thu vien: pip install -r requirements.txt).' }
+}
+
 if ($firstRun) {
     Write-Host '    Dang nap du lieu sach mau (database\books.sql, ~6.100 sach)...'
     if (Test-Path $BooksSql) {
@@ -249,6 +277,7 @@ Write-Host @"
     Quan tri (admin-web) http://localhost:$AdminPort      (chi dang nhap email + mat khau)
     API / Swagger        http://localhost:$ApiPort/swagger-ui.html
     Mailpit (xem OTP)    http://localhost:8025
+    AI Leak Predictor    http://127.0.0.1:$AiPort      (goi qua backend, can GEMINI_API_KEY trong .env cua no)
 
     Tai khoan thu (neu volume DB cu con giu - xem RUN_GUIDE.md muc 0.1):
         admin.test@lms.local / user.test@lms.local
