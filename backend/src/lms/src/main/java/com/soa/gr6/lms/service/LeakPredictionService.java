@@ -101,14 +101,16 @@ public class LeakPredictionService {
      */
     private AnalyzeBody resolveDirectMatch(LeakAnalysisRequest body) {
         if (body.directMatchTokenId() == null) {
-            return new AnalyzeBody(body.from(), body.to(), body.bookId(), body.topK(), null);
+            return new AnalyzeBody(body.from(), body.to(), body.bookId(), body.topK(), null,
+                    body.pageNumber(), body.capturedAt());
         }
         CanaryTokenOwner owner = canaryTokens.findOwnerById(body.directMatchTokenId())
                 .orElseThrow(() -> new ApiException(ErrorCode.CANARY_TOKEN_NOT_FOUND));
         if (body.bookId() != null && !body.bookId().equals(owner.bookId())) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED);
         }
-        return new AnalyzeBody(body.from(), body.to(), owner.bookId(), body.topK(), List.of(owner.userId()));
+        return new AnalyzeBody(body.from(), body.to(), owner.bookId(), body.topK(), List.of(owner.userId()),
+                body.pageNumber(), body.capturedAt());
     }
 
     /** Body gửi sang ai-leak-predictor: token đã được đổi thành id người đọc. */
@@ -118,7 +120,9 @@ public class LeakPredictionService {
             @JsonProperty("to") Instant to,
             @JsonProperty("book_id") UUID bookId,
             @JsonProperty("top_k") Integer topK,
-            @JsonProperty("direct_match_user_ids") List<UUID> directMatchUserIds) {
+            @JsonProperty("direct_match_user_ids") List<UUID> directMatchUserIds,
+            @JsonProperty("page_number") Integer pageNumber,
+            @JsonProperty("captured_at") Instant capturedAt) {
     }
 
     private static LeakPredictionException toException(HttpStatusCode status, String detail) {

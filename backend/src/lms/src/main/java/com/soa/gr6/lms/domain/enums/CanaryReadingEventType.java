@@ -9,7 +9,9 @@ public enum CanaryReadingEventType {
     /** Tải lại trang / làm mới phiên đọc. */
     RELOAD,
     /** Thao tác đáng ngờ: chuột phải, Ctrl+S/P, chụp màn hình, copy nội dung. */
-    SUSPICIOUS;
+    SUSPICIOUS,
+    /** Các trang người đọc vừa cuộn tới, gom thành một sự kiện: detail dạng "p:3,4,5". */
+    PAGE_VIEW;
 
     public static CanaryReadingEventType parse(String raw) {
         if (raw == null || raw.isBlank()) {
