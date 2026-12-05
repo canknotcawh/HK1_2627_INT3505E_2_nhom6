@@ -150,7 +150,7 @@ export default function Categories() {
         <div className="mx-auto">
             {/* Header */}
             <section className="relative isolate overflow-hidden rounded-3xl border border-gray-100 bg-gradient-to-br from-gray-50 via-white to-gray-50 px-6 py-10 md:px-10 md:py-12">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-primary/15 blur-3xl dark:bg-amber-300/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-primary/15 blur-3xl" />
                 <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-1/3 -z-10 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl" />
 
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Danh mục</p>

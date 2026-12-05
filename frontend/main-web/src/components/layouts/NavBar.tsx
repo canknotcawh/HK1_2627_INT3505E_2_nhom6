@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "../ui/ThemeToggle";
 import { Search, UserCircle, LogOut, ChevronDown, Menu, MessageSquareWarning } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAuth } from "../../contexts/AuthContext";
@@ -201,7 +200,6 @@ export default function NavBar({ onMenu }: { onMenu: () => void }) {
 
                 {/* Tài khoản */}
                 <div className="flex shrink-0 items-center gap-2">
-                    <ThemeToggle />
                     {isMember ? (
                         <div ref={accountRef} className="relative">
                             <button
