@@ -4,7 +4,7 @@ const steps = [
   { title: "Tải ảnh hoặc tra mã CNR", hint: "Tải ảnh rò lên hoặc nhập mã CNR in trên ảnh để biết ảnh thuộc sách nào." },
   { title: "Xem kết quả truy vết", hint: "Kiểm tra sách, trang và phiên đọc tìm được, rồi mở trang xếp hạng nghi vấn." },
   { title: "Xếp hạng nghi vấn", hint: "Chạy xếp hạng, xem người nào có bằng chứng mạnh nhất và đọc nhận định của AI." },
-  { title: "Xử lý", hint: "Mở hồ sơ hành vi, xem trên Canary hoặc thu hồi token của người bị nghi." },
+  { title: "Xử lý", hint: "Bấm vào người nghi vấn trong danh sách để mở hồ sơ hành vi, hoặc thu hồi token đang hoạt động của họ." },
 ] as const;
 
 /**

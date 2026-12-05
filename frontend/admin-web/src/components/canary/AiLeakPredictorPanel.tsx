@@ -20,10 +20,13 @@ export default function AiLeakPredictorPanel({
   bookId,
   directMatchTokenId,
   initialPageNumber,
+  onResult,
 }: {
   bookId: string;
   directMatchTokenId?: string | null;
   initialPageNumber?: number | null;
+  /** Báo cho trang cha khi đã có kết quả xếp hạng, để thanh bước chuyển sang bước "Xử lý". */
+  onResult?: (hasResult: boolean) => void;
 }) {
   const daysInputId = useId();
   const topKInputId = useId();
@@ -64,6 +67,7 @@ export default function AiLeakPredictorPanel({
         ...(captured && !Number.isNaN(captured.getTime()) ? { captured_at: captured.toISOString() } : {}),
       });
       setResult(data);
+      onResult?.(true);
     } catch (requestError) {
       setError(formatAiError(requestError));
     } finally {

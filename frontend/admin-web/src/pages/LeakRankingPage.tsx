@@ -71,6 +71,7 @@ export default function LeakRankingPage() {
   const tokenId = query.get("tokenId");
   const pageParam = Number(query.get("page"));
   const pageNumber = Number.isInteger(pageParam) && pageParam >= 1 ? pageParam : null;
+  const [ranked, setRanked] = useState(false);
 
   return (
     <div className="mx-auto grid max-w-6xl gap-5">
@@ -78,7 +79,7 @@ export default function LeakRankingPage() {
         <BackLink />
         <h1 className="text-xl font-semibold tracking-tight">Xếp hạng nghi vấn</h1>
       </div>
-      <LeakFlowSteps current={investigationId ? 4 : 3} />
+      <LeakFlowSteps current={investigationId || ranked ? 4 : 3} />
 
       {investigationId ? <SavedInvestigation id={investigationId} /> : bookId ? (
         <>
@@ -95,7 +96,7 @@ export default function LeakRankingPage() {
             </p>
           </section>
           <AiLeakPredictorPanel key={`${bookId}:${tokenId ?? ""}:${pageNumber ?? ""}`} bookId={bookId}
-            directMatchTokenId={tokenId} initialPageNumber={pageNumber} />
+            directMatchTokenId={tokenId} initialPageNumber={pageNumber} onResult={setRanked} />
         </>
       ) : (
         <p className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
