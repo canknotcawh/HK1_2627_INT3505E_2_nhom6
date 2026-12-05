@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ThemeToggle from "../ui/ThemeToggle";
-import { Search, Library, UserCircle, LogOut, Clock, LayoutDashboard, Compass, Tags, ChevronDown, ArrowRight, MessageSquareWarning } from "lucide-react";
+import { Search, Library, UserCircle, LogOut, Clock, LayoutDashboard, Compass, Tags, ChevronDown, ArrowRight, MessageSquareWarning, ClipboardCheck } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAuth } from "../../contexts/AuthContext";
 import { fetchCategories, searchBooks, type BookDto } from "../../lib/books";
@@ -336,7 +336,10 @@ export default function NavBar() {
                                         <UserCircle className="h-4 w-4" aria-hidden="true" /> Hồ sơ cá nhân
                                     </button>
                                     <button type="button" role="menuitem" onClick={() => goTo("/complaint")} className={menuItem}>
-                                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Báo cáo rò rỉ / Khiếu nại{unreadReports > 0 && <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{unreadReports} mới</span>}
+                                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Báo cáo rò rỉ
+                                    </button>
+                                    <button type="button" role="menuitem" onClick={() => goTo("/complaint/results")} className={menuItem}>
+                                        <ClipboardCheck className="h-4 w-4" aria-hidden="true" /> Kết quả báo cáo{unreadReports > 0 && <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{unreadReports} mới</span>}
                                     </button>
                                     <div className="my-1 border-t border-border" />
                                     <button
