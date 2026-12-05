@@ -397,6 +397,15 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
 
 Chạy lại được nhiều lần; mỗi lệnh xóa dữ liệu cũ của nick giả rồi tạo lại, mốc thời gian tính từ lúc chạy.
 
+Cách nhanh nhất là để script nạp cả hai bộ (hệ thống đã chạy thì script chỉ nạp seed, không khởi động lại gì):
+
+```powershell
+.un-all.ps1 -Seed        # nạp dữ liệu demo
+.un-all.ps1 -Restart     # dừng rồi chạy lại (sau khi thêm migration hoặc đổi .env)
+```
+
+Hoặc nạp riêng từng bộ:
+
 ```powershell
 # 10 độc giả trên 1 sách: kịch bản nhất quán / mâu thuẫn của xếp hạng nghi vấn
 docker compose -f backend/src/lms/docker-compose.yml exec -T postgres psql -U lms -d lms -v ON_ERROR_STOP=1 < dev/seed-leak-demo.sql

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Chay toan bo he thong LMS tren may local: Postgres + Mailpit, backend, main-web, admin-web.
+    Chay toan bo he thong LMS tren may local: Postgres + Mailpit, backend, AI Leak Predictor, page-matching, main-web, admin-web.
 
 .DESCRIPTION
     Cach dung (tai thu muc goc cua repo):
@@ -15,6 +15,8 @@
 [CmdletBinding()]
 param(
     [switch]$Stop,
+    [switch]$Restart,
+    [switch]$Seed,
     [switch]$Status,
     [switch]$SkipInstall,
     [switch]$NoBrowser
@@ -94,6 +96,11 @@ function Ensure-EnvFile([string]$dir) {
 }
 
 # ---------------------------------------------------------------- Stop / Status
+if ($Restart -and -not $Stop) {
+    & $PSCommandPath -Stop
+    Start-Sleep -Seconds 3
+}
+
 if ($Stop) {
     Write-Step 'Dung he thong'
     Stop-Port $AdminPort 'admin-web'
@@ -231,6 +238,12 @@ if (Test-Port $AiPort) {
     Write-Warn2 'Khong tim thay python, bo qua AI Leak Predictor (xem backend\src\ai-leak-predictor\README.md).'
 } else {
     Ensure-EnvFile $AiDir
+    & python -c 'import fastapi, uvicorn, psycopg, google.genai' *> $null
+    if ($LASTEXITCODE -ne 0 -and -not $SkipInstall) {
+        Write-Host '    Thieu thu vien Python cho AI Leak Predictor, dang pip install -r requirements.txt...'
+        Push-Location $AiDir
+        try { & python -m pip install -q -r requirements.txt } finally { Pop-Location }
+    }
     Start-Process -FilePath 'python' -ArgumentList '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', $AiPort -WorkingDirectory $AiDir | Out-Null
     if (Wait-Until { Test-Port $AiPort } 60 'AI Leak Predictor') { Write-Ok "AI Leak Predictor dang chay: http://127.0.0.1:$AiPort" }
     else { Write-Warn2 'AI Leak Predictor chua len; xem cua so python (thieu thu vien: pip install -r requirements.txt).' }
@@ -245,6 +258,19 @@ if ($firstRun) {
         else { Write-Warn2 'Nap sach mau that bai; he thong van chay nhung danh muc se trong.' }
     } else {
         Write-Warn2 "Khong thay $BooksSql, bo qua nap sach mau."
+    }
+}
+
+# Du lieu demo (idempotent: chay lai se xoa va tao lai du lieu demo cu). Chi dung local/dev.
+if ($Seed) {
+    Write-Step 'Nap du lieu demo'
+    foreach ($name in 'seed-leak-demo.sql', 'seed-more-demo.sql') {
+        $file = Join-Path $Root "dev\$name"
+        if (-not (Test-Path $file)) { Write-Warn2 "Khong thay dev\$name, bo qua"; continue }
+        # Chuyen file thang vao psql qua cmd (pipe cua PowerShell lam hong ky tu tieng Viet trong file dai).
+        $compose = Join-Path $BackendDir 'docker-compose.yml'
+        & cmd.exe /c "docker compose -f `"$compose`" exec -T postgres psql -U lms -d lms -X -q -v ON_ERROR_STOP=1 < `"$file`"" *> $null
+        if ($LASTEXITCODE -eq 0) { Write-Ok "Da nap $name" } else { Write-Warn2 "Nap $name that bai (can co du lieu sach mau va backend da chay Flyway)" }
     }
 }
 
@@ -284,7 +310,11 @@ Write-Host @"
     Neu DB moi tao: dang ky o main-web, lay ma OTP tai Mailpit; de co quyen admin hay dat
     APP_BOOTSTRAP_ADMIN_EMAILS trong backend\src\lms\.env (xem RUN_GUIDE.md muc 3).
 
-    Dung he thong:  .\run-all.ps1 -Stop
+    Bao cao ro ri        http://localhost:$MainPort/complaint   (doc gia gui anh + xem ket qua)
+                         http://localhost:$AdminPort  -> Khieu nai   (admin xu ly, truy vet anh)
+    Nap du lieu demo:    .\run-all.ps1 -Seed
+    Khoi dong lai:       .\run-all.ps1 -Restart
+    Dung he thong:       .\run-all.ps1 -Stop
 "@
 
 if (-not $NoBrowser) {
