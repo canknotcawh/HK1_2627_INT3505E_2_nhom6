@@ -46,6 +46,36 @@ export async function submitComplaint(input: ComplaintInput): Promise<string> {
   return response.data.code;
 }
 
+export type MyComplaint = {
+  code: string;
+  reason: ComplaintReason;
+  bookTitle: string | null;
+  status: ComplaintStatus;
+  adminResponse: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  /** Đã có kết quả mà độc giả chưa mở xem. */
+  unread: boolean;
+};
+
+/** Phát khi độc giả đã xem kết quả để thanh điều hướng cập nhật chấm báo. */
+export const COMPLAINTS_SEEN_EVENT = "complaints:seen";
+
+export async function listMyComplaints(): Promise<MyComplaint[]> {
+  const response = await apiClient.get<MyComplaint[]>("/api/v1/complaints/mine");
+  return response.data;
+}
+
+export async function fetchUnreadComplaintCount(): Promise<number> {
+  const response = await apiClient.get<{ count: number }>("/api/v1/complaints/mine/unread-count");
+  return response.data.count;
+}
+
+export async function markComplaintsSeen(): Promise<void> {
+  await apiClient.post("/api/v1/complaints/mine/seen");
+  window.dispatchEvent(new Event(COMPLAINTS_SEEN_EVENT));
+}
+
 export async function lookupComplaint(code: string, email: string): Promise<ComplaintLookup> {
   const response = await apiClient.get<ComplaintLookup>("/api/v1/public/complaints/status", { params: { code, email } });
   return response.data;

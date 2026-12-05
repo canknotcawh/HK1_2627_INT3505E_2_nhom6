@@ -5,6 +5,7 @@ import { Search, Library, UserCircle, LogOut, Clock, LayoutDashboard, Compass, T
 import { Button } from "../ui/button";
 import { useAuth } from "../../contexts/AuthContext";
 import { fetchCategories, searchBooks, type BookDto } from "../../lib/books";
+import { COMPLAINTS_SEEN_EVENT, fetchUnreadComplaintCount } from "../../lib/complaints";
 import SearchSuggestionsDropdown from "../books/SearchSuggestionsDropdown";
 import {
     getRecentSearches,
@@ -39,6 +40,18 @@ export default function NavBar() {
     const [genres, setGenres] = useState<string[] | null>(null);
     const [accountOpen, setAccountOpen] = useState(false);
     const isMember = role === 'user' || role === 'admin';
+    const [unreadReports, setUnreadReports] = useState(0);
+
+    // Số kết quả báo cáo rò rỉ chưa xem: tải khi đăng nhập, khi đổi trang và khi độc giả vừa xem xong
+    useEffect(() => {
+        if (!isMember) return;
+        let cancelled = false;
+        const load = () => fetchUnreadComplaintCount().then((count) => { if (!cancelled) setUnreadReports(count); }).catch(() => undefined);
+        load();
+        const onSeen = () => setUnreadReports(0);
+        window.addEventListener(COMPLAINTS_SEEN_EVENT, onSeen);
+        return () => { cancelled = true; window.removeEventListener(COMPLAINTS_SEEN_EVENT, onSeen); };
+    }, [isMember, pathname]);
     const reqIdRef = useRef(0);
 
     // Refresh user-scoped search history when auth state changes
@@ -306,9 +319,10 @@ export default function NavBar() {
                                 aria-expanded={accountOpen}
                                 aria-haspopup="menu"
                                 aria-label="Mở menu tài khoản"
-                                className="flex h-9 items-center gap-1 rounded-full border border-border pl-1 pr-2 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="relative flex h-9 items-center gap-1 rounded-full border border-border pl-1 pr-2 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             >
                                 <UserCircle className="h-7 w-7 text-primary" aria-hidden="true" />
+                                {isMember && unreadReports > 0 && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-primary" aria-label={`${unreadReports} kết quả báo cáo mới`} />}
                                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                             </button>
                             {accountOpen && (
@@ -322,7 +336,7 @@ export default function NavBar() {
                                         <UserCircle className="h-4 w-4" aria-hidden="true" /> Hồ sơ cá nhân
                                     </button>
                                     <button type="button" role="menuitem" onClick={() => goTo("/complaint")} className={menuItem}>
-                                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Báo cáo rò rỉ / Khiếu nại
+                                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Báo cáo rò rỉ / Khiếu nại{unreadReports > 0 && <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{unreadReports} mới</span>}
                                     </button>
                                     <div className="my-1 border-t border-border" />
                                     <button

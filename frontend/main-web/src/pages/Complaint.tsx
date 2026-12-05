@@ -6,11 +6,14 @@ import { searchBooks, type BookDto } from "../lib/books";
 import {
     complaintErrorMessage,
     IMAGE_TYPES,
+    listMyComplaints,
     lookupComplaint,
+    markComplaintsSeen,
     MAX_IMAGE_BYTES,
     REASONS,
     submitComplaint,
     type ComplaintLookup,
+    type MyComplaint,
     type ComplaintReason,
 } from "../lib/complaints";
 
@@ -42,6 +45,45 @@ function StatusCard({ result }: { result: ComplaintLookup }) {
                 </div>
             )}
         </div>
+    );
+}
+
+const REASON_TITLE = Object.fromEntries(REASONS.map((r) => [r.value, r.title])) as Record<string, string>;
+
+/** Báo cáo của chính độc giả: thấy trạng thái và phản hồi của admin ngay trong app; mở ra là đánh dấu đã xem. */
+function MyReports({ refreshKey }: { refreshKey: string }) {
+    const [items, setItems] = useState<MyComplaint[] | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        listMyComplaints()
+            .then((list) => {
+                if (cancelled) return;
+                setItems(list);
+                if (list.some((c) => c.unread)) void markComplaintsSeen().catch(() => undefined);
+            })
+            .catch(() => { if (!cancelled) setItems([]); });
+        return () => { cancelled = true; };
+    }, [refreshKey]);
+
+    if (items === null || items.length === 0) return null;
+    return (
+        <section aria-labelledby="mine-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <h2 id="mine-title" className="text-lg font-semibold">Báo cáo của tôi</h2>
+            <ul className="mt-4 grid gap-3">
+                {items.map((c) => (
+                    <li key={c.code} className={`rounded-xl border p-4 ${c.unread ? "border-primary bg-accent/50" : "border-border"}`}>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="font-mono text-sm font-semibold">{c.code}</span>
+                            {c.unread && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">Kết quả mới</span>}
+                            <span className="ml-auto text-xs text-muted-foreground">{dateTime.format(new Date(c.createdAt))}</span>
+                        </div>
+                        <p className="mt-1 text-sm">{REASON_TITLE[c.reason]}{c.bookTitle ? ` · ${c.bookTitle}` : ""}</p>
+                        <StatusCard result={{ code: c.code, status: c.status, adminResponse: c.adminResponse, createdAt: c.createdAt, resolvedAt: c.resolvedAt }} />
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
 
@@ -182,7 +224,7 @@ export default function Complaint() {
             {sentCode ? (
                 <section className="rounded-2xl border border-primary/30 bg-accent p-5 sm:p-6" role="status">
                     <p className="flex items-center gap-2 font-semibold text-accent-foreground"><CheckCircle2 className="size-5" aria-hidden="true" /> Đã gửi báo cáo</p>
-                    <p className="mt-2 text-sm">Mã của bạn: <span className="font-mono text-base font-bold">{sentCode}</span>. Hãy giữ mã này để tra cứu kết quả; chúng tôi cũng gửi kết quả về email khi xử lý xong.</p>
+                    <p className="mt-2 text-sm">Mã của bạn: <span className="font-mono text-base font-bold">{sentCode}</span>. Kết quả sẽ hiện ở mục "Báo cáo của tôi" ngay trong trang này (có chấm báo ở menu tài khoản) và được gửi về email. Nếu không đăng nhập, hãy giữ mã này để tra cứu.</p>
                 </section>
             ) : (
                 <section aria-labelledby="submit-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -245,6 +287,7 @@ export default function Complaint() {
                 </section>
             )}
 
+            {user && <MyReports refreshKey={sentCode} />}
             <LookupForm key={sentCode} initialCode={sentCode || params.get("code") || ""} initialEmail={email} />
             <p className="text-sm text-muted-foreground"><Link to="/" className="text-primary hover:underline">Về trang chủ</Link></p>
         </div>
