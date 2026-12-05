@@ -13,6 +13,7 @@ from app.ai import (
     GeminiServiceError,
     LeakAnalysisResponse,
 )
+from app.ai.watermark_reader import WatermarkReader
 from app.config import Settings
 from app.db import InvalidBookIdError, InvalidUserIdError, LeakEventRepository
 from app.scoring import aggregate_user_risks
@@ -118,5 +119,25 @@ def analyze_leaks(
             book_id=cleaned_book_id,
             aggregation=aggregation,
         )
+    except (GeminiConfigurationError, GeminiServiceError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+_MAX_WATERMARK_IMAGE_BYTES = 10 * 1024 * 1024
+_WATERMARK_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
+
+
+@router.post("/read-watermark")
+async def read_watermark(request: Request) -> dict[str, list[str]]:
+    """Đọc chữ watermark (email, mã CNR, ngày giờ) trên ảnh rò; ảnh gửi nguyên bytes, Content-Type là ảnh."""
+    settings: Settings = request.app.state.settings
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if mime not in _WATERMARK_IMAGE_TYPES:
+        raise HTTPException(status_code=415, detail="Only PNG, JPEG or WebP images are accepted.")
+    image = await request.body()
+    if not image or len(image) > _MAX_WATERMARK_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image is empty or larger than 10 MB.")
+    try:
+        return WatermarkReader(settings).read(image, mime)
     except (GeminiConfigurationError, GeminiServiceError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
