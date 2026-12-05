@@ -6,6 +6,7 @@ from uuid import UUID
 
 from app.config import Settings
 from app.db.connection import open_readonly_connection
+from app.scoring.page_evidence import RawPageView
 from app.scoring.sessionizer import (
     PREVIEW_TOKEN_PREFIX,
     RawCanaryEvent,
@@ -56,6 +57,8 @@ class FetchedWindowData:
     tokens: tuple[TokenWindow, ...]
     canary_events: tuple[RawCanaryEvent, ...]
     security_events: tuple[RawSecurityEvent, ...]
+    # Pages served to preview readers; PAGE_VIEW events of the PDF reader arrive inside canary_events
+    page_views: tuple[RawPageView, ...] = ()
 
 
 def _parse_book_uuid(book_id: str | None) -> UUID | None:
@@ -150,6 +153,9 @@ class LeakEventRepository:
                 preview_events = self._fetch_preview_events(
                     cur, params, book_uuid is not None, users
                 )
+                page_views = self._fetch_page_views(
+                    cur, params, book_uuid is not None, users
+                )
                 if user_uuids:
                     # Direct matches may have no activity in the window: load their profiles anyway
                     self._fetch_users(cur, user_uuids, users)
@@ -159,6 +165,7 @@ class LeakEventRepository:
             tokens=(*tokens, *preview_sessions),
             canary_events=(*canary_events, *preview_events),
             security_events=tuple(security_events),
+            page_views=tuple(page_views),
         )
 
     def _fetch_tokens(
@@ -417,6 +424,39 @@ class LeakEventRepository:
                     occurred_at=_ensure_utc(created_at),
                     event=event_type,
                     detail=reason or None,
+                )
+            )
+        return result
+
+    def _fetch_page_views(
+        self,
+        cur: CursorProtocol,
+        params: dict[str, Any],
+        has_book_filter: bool,
+        users: dict[str, UserProfile],
+    ) -> list[RawPageView]:
+        book_clause = "AND p.book_id = %(book_id)s" if has_book_filter else ""
+        sql = f"""
+            SELECT p.user_id, p.book_id, d.page_number, d.created_at,
+                   u.email, u.full_name, u.role, u.status
+            FROM book_preview_distribution d
+            JOIN book_preview_session p ON p.fingerprint = d.session_id
+            JOIN app_user u ON u.id = p.user_id
+            WHERE d.created_at >= %(window_from)s
+              AND d.created_at <= %(window_to)s
+              {book_clause}
+            ORDER BY d.created_at ASC
+        """
+        cur.execute(sql, params)
+        result: list[RawPageView] = []
+        for user_id, row_book_id, page_number, created_at, email, full_name, role, status in cur.fetchall():
+            uid = _upsert_user(users, user_id, email, full_name, role, status)
+            result.append(
+                RawPageView(
+                    user_id=uid,
+                    book_id=str(row_book_id),
+                    page_number=int(page_number),
+                    viewed_at=_ensure_utc(created_at),
                 )
             )
         return result

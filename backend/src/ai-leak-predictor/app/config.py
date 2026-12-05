@@ -1,8 +1,12 @@
 from functools import lru_cache
+from typing import TYPE_CHECKING
 from urllib.parse import quote_plus
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+if TYPE_CHECKING:
+    from app.scoring.page_evidence import PageEvidenceConfig
 
 ACTION_GROUPS: tuple[str, ...] = (
     "watermark-tamper",
@@ -67,7 +71,7 @@ class Settings(BaseSettings):
     db_password: str = Field(default="lms")
 
     gemini_api_key: str = Field(default="")
-    gemini_model: str = Field(default="gemini-4-hydrogen")
+    gemini_model: str = Field(default="gemini-3.1-flash-lite")
     gemini_fallback_models: str = Field(default="gemini-3.8-flash,gemini-3.5-flash-lite")
     gemini_timeout_seconds: float = Field(default=20.0, gt=0)
 
@@ -79,6 +83,22 @@ class Settings(BaseSettings):
     # Context points: reading from at least N distinct IPs adds points to Re(w)
     context_multi_ip_min: int = Field(default=3, ge=2)
     context_multi_ip_points: float = Field(default=3.0, ge=0)
+
+    # Evidence: the code on the leaked image points at this reader. Strong but one evidence among others,
+    # so a reader with very heavy behaviour can still outscore it (it never pins the ranking by itself)
+    canary_match_points: float = Field(default=40.0, ge=0)
+    # Gap (on the 0-100 score) at which another reader outscoring the canary match counts as a conflict
+    # instead of just "review"
+    conflict_score_margin: float = Field(default=10.0, gt=0, le=100)
+
+    # Evidence that depends on what the image shows. Each only counts when its input exists (page number or
+    # capture time given by the admin, page-view data recorded), and is left out of the score ceiling otherwise
+    viewed_page_points: float = Field(default=10.0, ge=0)
+    near_capture_points: float = Field(default=3.0, ge=0)
+    near_capture_minutes: int = Field(default=60, ge=1, le=1440)
+    dense_paging_points: float = Field(default=3.0, ge=0)
+    dense_paging_pages: int = Field(default=10, ge=2)
+    dense_paging_seconds: int = Field(default=60, ge=1)
 
     # Partial overrides of DEFAULT_GROUP_WEIGHTS / DEFAULT_GROUP_CAPS
     action_weights: dict[str, float] = Field(default_factory=dict)
@@ -131,6 +151,19 @@ class Settings(BaseSettings):
         if score >= self.score_band_medium:
             return "MEDIUM"
         return "LOW"
+
+    @property
+    def page_evidence(self) -> "PageEvidenceConfig":
+        from app.scoring.page_evidence import PageEvidenceConfig
+
+        return PageEvidenceConfig(
+            viewed_page_points=self.viewed_page_points,
+            near_capture_points=self.near_capture_points,
+            near_capture_minutes=self.near_capture_minutes,
+            dense_paging_points=self.dense_paging_points,
+            dense_paging_seconds=self.dense_paging_seconds,
+            dense_paging_pages=self.dense_paging_pages,
+        )
 
     @property
     def gemini_model_candidates(self) -> tuple[str, ...]:

@@ -72,7 +72,8 @@ def test_analyze_endpoint_end_to_end_pipeline():
         [
             (sec1, u2, T0 + timedelta(minutes=3), "DEVTOOLS_DETECTED", "Debugger", None, None, "10.0.0.2", "b@lms.local", "Tran Thi B", "USER", "ACTIVE"),
         ],
-        # 4. book_preview_session without canary token, 5. book_preview_event
+        # 4. book_preview_session without canary token, 5. book_preview_event, 6. book_preview_distribution
+        [],
         [],
         [],
     ]
@@ -126,7 +127,7 @@ def test_analyze_endpoint_end_to_end_pipeline():
     assert body["window"]["book_id"] == str(book_id)
     assert "from" in body["window"]
     assert body["total_candidates_evaluated"] == 2
-    assert body["model"] == "gemini-4-hydrogen"
+    assert body["model"] == "gemini-3.1-flash-lite"
     assert [item["user_id"] for item in body["ranked_suspects"]] == [str(u2), str(u1)]
     assert body["ranked_suspects"][0]["deterministic_score"] == 9.7
     assert body["ranked_suspects"][0]["raw_score"] == 7.0
@@ -149,7 +150,7 @@ def test_analyze_endpoint_end_to_end_pipeline():
 
 def test_analyze_empty_body_returns_empty_list_when_no_candidates():
     settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
-    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], []]))
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], [], []]))
     analyzer = GeminiLeakAnalyzer(settings)
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
@@ -163,7 +164,7 @@ def test_analyze_empty_body_returns_empty_list_when_no_candidates():
 
 def test_analyze_rejects_invalid_book_id_and_reversed_window():
     settings = Settings(_env_file=None, gemini_api_key="test-key", internal_api_key=INTERNAL_KEY)
-    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], []]))
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], [], []]))
     analyzer = GeminiLeakAnalyzer(settings)
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
@@ -190,6 +191,7 @@ def test_analyze_returns_503_when_gemini_key_missing_with_candidates():
     db_rows = [
         [],
         [(tok1, u1, book_id, "Clean Code", T0, "SUSPICIOUS", "copy", None, "a@lms.local", "A", "USER", "ACTIVE")],
+        [],
         [],
         [],
         [],
@@ -221,7 +223,7 @@ def test_analyze_returns_503_when_database_unavailable():
 
 
 def _empty_client(settings: Settings, headers: dict[str, str] | None = None) -> TestClient:
-    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], []]))
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], [], []]))
     return TestClient(
         create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)),
         headers=headers or {},
@@ -262,7 +264,7 @@ def test_health_stays_public_without_internal_api_key():
     assert response.json()["internal_api_key_configured"] is True
 
 
-def test_analyze_pins_direct_match_user_without_calling_gemini_for_zero_scores():
+def test_analyze_lists_canary_match_first_without_calling_gemini_for_zero_scores():
     u1 = UUID("11111111-1111-1111-1111-111111111111")
     u9 = UUID("99999999-9999-9999-9999-999999999999")
     tok1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
@@ -273,9 +275,11 @@ def test_analyze_pins_direct_match_user_without_calling_gemini_for_zero_scores()
         [],
         [],
         [],
+        [],
         [(u9, "leaker@lms.local", "Le Van C", "USER", "ACTIVE")],
     ]
-    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
+    # canary_match_points=0: no evidence scores, so there is nothing for Gemini to weigh
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY, canary_match_points=0)
     repo = LeakEventRepository(connection_factory=lambda: _FakeConnection(db_rows))
     client = TestClient(
         create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
@@ -304,3 +308,32 @@ def test_analyze_rejects_invalid_direct_match_user_id():
     response = client.post("/api/v1/leak-predictions/analyze", json={"direct_match_user_ids": ["nope"]})
 
     assert response.status_code == 422
+
+
+def test_analyze_accepts_page_number_and_capture_time_and_echoes_them():
+    book_id = UUID("33333333-3333-3333-3333-333333333333")
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([[], [], [], [], [], []]))
+    client = TestClient(
+        create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
+    )
+
+    response = client.post(
+        "/api/v1/leak-predictions/analyze",
+        json={"book_id": str(book_id), "page_number": 12, "captured_at": "2026-11-29T10:30:00Z"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["image_signals"]["page_number"] == 12
+    assert body["image_signals"]["captured_at"].startswith("2026-11-29T10:30:00")
+
+
+def test_analyze_rejects_invalid_page_number():
+    settings = Settings(_env_file=None, gemini_api_key="", internal_api_key=INTERNAL_KEY)
+    repo = LeakEventRepository(connection_factory=lambda: _FakeConnection([]))
+    client = TestClient(
+        create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
+    )
+
+    assert client.post("/api/v1/leak-predictions/analyze", json={"page_number": 0}).status_code == 422

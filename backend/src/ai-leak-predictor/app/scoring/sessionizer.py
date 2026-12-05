@@ -9,6 +9,15 @@ from app.scoring.mapping import (
     map_security_event,
 )
 from app.config import DEFAULT_GROUP_CAPS, DEFAULT_GROUP_WEIGHTS
+from app.scoring.page_evidence import (
+    PAGE_VIEW_EVENT,
+    PageEvidenceConfig,
+    RawPageView,
+    has_activity_near_capture,
+    has_dense_paging,
+    has_viewed_page,
+    parse_page_view_detail,
+)
 from app.scoring.risk import assess_risk, weigh_counts
 
 
@@ -94,15 +103,26 @@ class UserRiskCandidate:
     book_ids: tuple[str, ...]
     book_titles: tuple[str, ...]
     sessions: tuple[ScoredSession, ...]
-    # Identified straight from the code on the leaked image: pinned on top, not ranked by score
+    # The code on the leaked image points at this reader (canary match): listed first, scored like the rest
     direct_match: bool = False
+    # "outscored_by_others" on a canary match another reader outscores; "outscores_canary" on that other reader
+    conflict_flag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class AggregationResult:
-    # Top-K candidates ranked by Re(w), plus how many readers were scored in total
+    # Canary matches first, then the top-K readers ranked by Re(w), plus how many readers were scored in total
     total_candidates_evaluated: int
     candidates: tuple[UserRiskCandidate, ...]
+    # Highest reachable Re(w) of this analysis (the canary evidence counts only when the image carries a code)
+    max_raw_score: float = 0.0
+    # "none" no canary match | "consistent" the match also scores highest | "review" | "conflict"
+    consistency: str = "none"
+    # What the admin told us about the image (None = not given)
+    image_page_number: int | None = None
+    captured_at: datetime | None = None
+    # (evidence kind, why it could not be scored) for evidence whose input is missing
+    unavailable_evidence: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(slots=True)
@@ -148,14 +168,21 @@ def aggregate_user_risks(
     multi_ip_min: int = 3,
     multi_ip_points: float = 3.0,
     pinned_user_ids: Sequence[str] = (),
+    canary_match_points: float = 0.0,
+    conflict_margin: float = 10.0,
+    page_views: Sequence[RawPageView] = (),
+    image_page_number: int | None = None,
+    captured_at: datetime | None = None,
+    page_config: PageEvidenceConfig | None = None,
 ) -> AggregationResult:
     # Score every reader in scope with Re(w) and rank top-K; readers without suspicious actions
-    # stay in the list with score 0 so they rank last instead of disappearing
+    # stay in the list with score 0 so they rank last instead of disappearing.
+    # pinned_user_ids are the canary matches: they get canary_match_points as evidence and are listed first,
+    # but every reader keeps an honest score so a heavier reader shows up as a conflict, not as a hidden one
     resolved_weights = DEFAULT_GROUP_WEIGHTS if weights is None else weights
     resolved_caps = DEFAULT_GROUP_CAPS if caps is None else caps
-    max_raw_score = multi_ip_points + sum(
-        weight * resolved_caps.get(group, 1) for group, weight in resolved_weights.items()
-    )
+    pinned = [uid for uid in dict.fromkeys(pinned_user_ids) if uid in users]
+    page_cfg = page_config or PageEvidenceConfig()
     tokens_by_user: dict[str, list[TokenWindow]] = defaultdict(list)
     tokens_by_id: dict[str, TokenWindow] = {}
     for token in tokens:
@@ -176,7 +203,33 @@ def aggregate_user_risks(
             continue
         security_by_user[ev.user_id].append(ev)
 
-    pinned = [uid for uid in dict.fromkeys(pinned_user_ids) if uid in users]
+    views_by_user = _page_views_by_user(page_views, canary_by_user, book_id)
+    has_page_data = bool(views_by_user)
+    viewed_page_available = image_page_number is not None and has_page_data
+    near_capture_available = captured_at is not None
+    dense_paging_available = has_page_data
+    max_raw_score = (
+        multi_ip_points
+        + (canary_match_points if pinned else 0.0)
+        + (page_cfg.viewed_page_points if viewed_page_available else 0.0)
+        + (page_cfg.near_capture_points if near_capture_available else 0.0)
+        + (page_cfg.dense_paging_points if dense_paging_available else 0.0)
+        + sum(weight * resolved_caps.get(group, 1) for group, weight in resolved_weights.items())
+    )
+    unavailable: list[tuple[str, str]] = []
+    if not viewed_page_available:
+        unavailable.append(
+            (
+                "viewed-page",
+                "chưa nhập trang xuất hiện trong ảnh" if image_page_number is None
+                else "chưa có dữ liệu xem trang của bản đọc",
+            )
+        )
+    if not near_capture_available:
+        unavailable.append(("near-capture-time", "chưa nhập thời điểm ảnh"))
+    if not dense_paging_available:
+        unavailable.append(("dense-paging", "chưa có dữ liệu xem trang của bản đọc"))
+
     all_user_ids = set(tokens_by_user) | set(canary_by_user) | set(security_by_user) | set(pinned)
     scored_candidates: list[UserRiskCandidate] = []
     pinned_candidates: dict[str, UserRiskCandidate] = {}
@@ -199,6 +252,17 @@ def aggregate_user_risks(
             session_gap_minutes=session_gap_minutes,
             multi_ip_min=multi_ip_min,
             multi_ip_points=multi_ip_points,
+            canary_points=canary_match_points if user_id in pinned else 0.0,
+            extra_context=_image_evidence(
+                views=views_by_user.get(user_id, ()),
+                activity=_activity_times(
+                    canary_by_user.get(user_id, ()), security_by_user.get(user_id, ()), views_by_user.get(user_id, ())
+                ),
+                image_page_number=image_page_number if viewed_page_available else None,
+                captured_at=captured_at if near_capture_available else None,
+                dense_paging_available=dense_paging_available,
+                config=page_cfg,
+            ),
         )
         if user_id in pinned:
             # Kept whatever their score; the behaviour profile is still shown
@@ -213,21 +277,110 @@ def aggregate_user_risks(
         ):
             scored_candidates.append(candidate)
 
-    scored_candidates.sort(
-        key=lambda item: (
-            -item.raw_score,
-            -item.max_session_score,
-            -item.suspicious_session_count,
-            item.user.user_id,
-        )
+    scored_candidates.sort(key=_rank_key)
+    matched = sorted(pinned_candidates.values(), key=_rank_key)
+    consistency, matched, scored_candidates = _flag_conflicts(
+        matched, scored_candidates, conflict_margin
     )
     return AggregationResult(
-        total_candidates_evaluated=len(scored_candidates) + len(pinned_candidates),
-        candidates=(
-            *(pinned_candidates[uid] for uid in pinned),
-            *scored_candidates[:top_k],
-        ),
+        total_candidates_evaluated=len(scored_candidates) + len(matched),
+        candidates=(*matched, *scored_candidates[:top_k]),
+        max_raw_score=max_raw_score,
+        consistency=consistency,
+        image_page_number=image_page_number,
+        captured_at=captured_at,
+        unavailable_evidence=tuple(unavailable),
     )
+
+
+def _page_views_by_user(
+    page_views: Sequence[RawPageView],
+    canary_by_user: Mapping[str, Sequence[RawCanaryEvent]],
+    book_id: str | None,
+) -> dict[str, list[tuple[datetime, int]]]:
+    # Pages each reader viewed: preview distribution rows plus PAGE_VIEW events of the canary PDF reader
+    views: dict[str, list[tuple[datetime, int]]] = defaultdict(list)
+    for view in page_views:
+        if book_id is None or view.book_id == book_id:
+            views[view.user_id].append((view.viewed_at, view.page_number))
+    for user_id, events in canary_by_user.items():
+        for ev in events:
+            if ev.event.strip().upper() == PAGE_VIEW_EVENT:
+                views[user_id].extend((ev.occurred_at, page) for page in parse_page_view_detail(ev.detail))
+    return {user_id: items for user_id, items in views.items() if items}
+
+
+def _activity_times(
+    canary_events: Sequence[RawCanaryEvent],
+    security_events: Sequence[RawSecurityEvent],
+    views: Sequence[tuple[datetime, int]],
+) -> list[datetime]:
+    return [
+        *(ev.occurred_at for ev in canary_events),
+        *(ev.created_at for ev in security_events),
+        *(when for when, _ in views),
+    ]
+
+
+def _image_evidence(
+    *,
+    views: Sequence[tuple[datetime, int]],
+    activity: Sequence[datetime],
+    image_page_number: int | None,
+    captured_at: datetime | None,
+    dense_paging_available: bool,
+    config: PageEvidenceConfig,
+) -> dict[str, float]:
+    # Points of the evidence that depends on the image; None inputs mean the evidence is not scored at all
+    points: dict[str, float] = {}
+    if image_page_number is not None and config.viewed_page_points > 0 and has_viewed_page(views, image_page_number):
+        points["viewed-page"] = config.viewed_page_points
+    if captured_at is not None and config.near_capture_points > 0 and has_activity_near_capture(
+        activity, captured_at, config.near_capture_minutes
+    ):
+        points["near-capture-time"] = config.near_capture_points
+    if (
+        dense_paging_available
+        and config.dense_paging_points > 0
+        and has_dense_paging(views, config.dense_paging_pages, config.dense_paging_seconds)
+    ):
+        points["dense-paging"] = config.dense_paging_points
+    return points
+
+
+def _rank_key(item: UserRiskCandidate) -> tuple[float, float, int, str]:
+    return (
+        -item.raw_score,
+        -item.max_session_score,
+        -item.suspicious_session_count,
+        item.user.user_id,
+    )
+
+
+def _flag_conflicts(
+    matched: list[UserRiskCandidate],
+    others: list[UserRiskCandidate],
+    margin: float,
+) -> tuple[str, list[UserRiskCandidate], list[UserRiskCandidate]]:
+    # Compare the best-scoring canary match with every other reader; flags inform the admin, ranking is unchanged
+    if not matched:
+        return "none", matched, others
+    reference = max(item.total_score for item in matched)
+    outscoring = [item for item in others if item.total_score > reference]
+    if not outscoring:
+        return "consistent", matched, others
+    gap = max(item.total_score for item in outscoring) - reference
+    flagged_matched = [
+        replace(item, conflict_flag="outscored_by_others") if item.total_score < max(
+            other.total_score for other in outscoring
+        ) else item
+        for item in matched
+    ]
+    flagged_others = [
+        replace(item, conflict_flag="outscores_canary") if item.total_score > reference else item
+        for item in others
+    ]
+    return ("conflict" if gap >= margin else "review"), flagged_matched, flagged_others
 
 
 def _evaluate_user(
@@ -245,6 +398,8 @@ def _evaluate_user(
     session_gap_minutes: int,
     multi_ip_min: int,
     multi_ip_points: float,
+    canary_points: float = 0.0,
+    extra_context: Mapping[str, float] | None = None,
 ) -> UserRiskCandidate:
     token_buffers: dict[str, _SessionBuffer] = {}
     unattached_security: list[RawSecurityEvent] = []
@@ -333,6 +488,9 @@ def _evaluate_user(
     # Caps apply to the user's whole window, so many short sessions cannot inflate the score
     user_assessment = weigh_counts(merged_raw, weights=weights, caps=caps)
     context_points: dict[str, float] = {}
+    if canary_points > 0:
+        context_points["canary-match"] = float(canary_points)
+    context_points.update({kind: float(points) for kind, points in (extra_context or {}).items()})
     if multi_ip_points > 0 and len(ips) >= multi_ip_min:
         context_points["multi-ip"] = float(multi_ip_points)
     raw_score = round(user_assessment.score + sum(context_points.values()), 4)

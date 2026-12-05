@@ -33,8 +33,12 @@ class AnalyzeLeakRequest(BaseModel):
     to: datetime | None = None
     book_id: str | None = None
     top_k: int | None = Field(default=None, ge=1, le=100)
-    # Users identified straight from the code on the leaked image (resolved by LMS): pinned on top
+    # Users the code on the leaked image points at (resolved by LMS): scored with the canary-match evidence
+    # and listed first, flagged when another reader outscores them
     direct_match_user_ids: list[str] = Field(default_factory=list, max_length=10)
+    # What the admin knows about the leaked image: which page it shows and when it was taken (both optional)
+    page_number: int | None = Field(default=None, ge=1, le=100_000)
+    captured_at: datetime | None = None
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -99,6 +103,12 @@ def analyze_leaks(
         multi_ip_min=settings.context_multi_ip_min,
         multi_ip_points=settings.context_multi_ip_points,
         pinned_user_ids=[str(UUID(uid.strip())) for uid in body.direct_match_user_ids],
+        canary_match_points=settings.canary_match_points,
+        conflict_margin=settings.conflict_score_margin,
+        page_views=fetched.page_views,
+        image_page_number=body.page_number,
+        captured_at=_ensure_utc(body.captured_at) if body.captured_at is not None else None,
+        page_config=settings.page_evidence,
     )
 
     try:
