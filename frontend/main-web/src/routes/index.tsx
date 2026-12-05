@@ -12,6 +12,7 @@ import BookDetail from "@/pages/BookDetail";
 import Profile from "@/pages/Profile";
 import PasswordReset from "@/pages/PasswordReset";
 import EmailVerification from "@/pages/EmailVerification";
+import Complaint from "@/pages/Complaint";
 import { useAuth } from "@/contexts/AuthContext";
 
 function HomeRouter() {
@@ -35,6 +36,7 @@ const router = createBrowserRouter([
             { path: "/", element: <HomeRouter /> },
             { path: "/search", element: <Search /> },
             { path: "/categories", element: <Categories /> },
+            { path: "/complaint", element: <Complaint /> },
             { path: "/books", element: <Navigate to="/search" replace /> },
             { path: "/books/:id", element: <BookDetail /> },
         ]

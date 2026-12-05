@@ -238,6 +238,11 @@ export default function Login() {
         )}
 
         {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
+        {error.includes("bị khóa") && (
+          <a href="/complaint" className="mt-1 inline-block text-sm font-semibold text-primary hover:underline">
+            Cho rằng đây là nhầm lẫn? Gửi khiếu nại
+          </a>
+        )}
 
         {/* Back */}
         <button
