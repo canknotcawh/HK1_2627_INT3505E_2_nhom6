@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { CheckCircle2, ImagePlus, LoaderCircle, Send, X } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { LookupForm, MyReports } from "../components/complaints/ReportResults";
 import { searchBooks, type BookDto } from "../lib/books";
 import {
     complaintErrorMessage,
@@ -70,7 +70,6 @@ export default function Complaint() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [sentCode, setSentCode] = useState("");
-
     const preview = useMemo(() => (image ? URL.createObjectURL(image) : ""), [image]);
     useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -89,6 +88,7 @@ export default function Complaint() {
         setError("");
         try {
             setSentCode(await submitComplaint({ email: email.trim(), fullName: fullName.trim(), reason, bookId: book?.id ?? null, sourceUrl, description, image }));
+            setImage(null); setBook(null); setSourceUrl(""); setDescription("");
         } catch (e) {
             setError(complaintErrorMessage(e));
         } finally {
@@ -97,39 +97,49 @@ export default function Complaint() {
     };
 
     return (
-        <div className="container mx-auto grid max-w-3xl gap-6 px-4 py-8">
+        <div className="container mx-auto grid max-w-6xl gap-3 px-4 py-3">
             <header>
-                <h1 className="text-2xl font-bold tracking-tight">Báo cáo nội dung sách bị rò rỉ</h1>
-                <p className="mt-2 text-sm text-muted-foreground">
-                    Thấy nội dung sách của thư viện xuất hiện ở nơi không nên có? Hãy chọn lý do và gửi ảnh chụp. Quản trị viên sẽ truy vết ảnh
-                    và phản hồi qua email.
-                </p>
+                <h1 className="text-xl font-bold tracking-tight">Báo cáo rò rỉ nội dung sách</h1>
+                <p className="mt-0.5 text-sm text-muted-foreground">Thấy sách của thư viện xuất hiện ở nơi không nên có? Chọn lý do, gửi ảnh chụp và theo dõi kết quả ngay tại đây.</p>
             </header>
 
-            {sentCode ? (
-                <section className="rounded-2xl border border-primary/30 bg-accent p-5 sm:p-6" role="status">
-                    <p className="flex items-center gap-2 font-semibold text-accent-foreground"><CheckCircle2 className="size-5" aria-hidden="true" /> Đã gửi báo cáo</p>
-                    <p className="mt-2 text-sm">Mã của bạn: <span className="font-mono text-base font-bold">{sentCode}</span>. Kết quả sẽ được gửi về email và hiện ở trang <Link to="/complaint/results" className="font-semibold text-primary hover:underline">Kết quả báo cáo</Link> (có chấm báo ở menu tài khoản). Nếu không đăng nhập, hãy giữ mã này để tra cứu.</p>
+            {sentCode && (
+                <section className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-primary/30 bg-accent px-4 py-3 text-sm" role="status">
+                    <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
+                    <span className="font-semibold">Đã gửi báo cáo</span>
+                    <span>mã <span className="font-mono font-bold">{sentCode}</span>. Kết quả sẽ được gửi về email{user ? " và hiện trong danh sách" : "; hãy giữ mã để tra cứu"}.</span>
                 </section>
-            ) : (
-                <section aria-labelledby="submit-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <h2 id="submit-title" className="text-lg font-semibold">Gửi báo cáo</h2>
-                    <form onSubmit={submit} className="mt-4 grid gap-5">
-                        <fieldset className="grid gap-2">
-                            <legend className="mb-1 text-sm font-medium">Bạn thấy điều gì?</legend>
-                            {REASONS.map((item) => (
-                                <label key={item.value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors ${reason === item.value ? "border-primary bg-accent" : "border-border hover:bg-muted/50"}`}>
-                                    <input type="radio" name="reason" value={item.value} checked={reason === item.value} onChange={() => setReason(item.value)} className="mt-0.5 size-4 accent-primary" />
-                                    <span><span className="block font-medium">{item.title}</span><span className="text-muted-foreground">{item.hint}</span></span>
-                                </label>
-                            ))}
-                        </fieldset>
+            )}
 
-                        <div className="grid gap-1 text-sm font-medium">Cuốn sách liên quan
+            <div className="grid items-start gap-4 lg:grid-cols-[1.1fr_1fr]">
+                <div className="order-2 lg:order-1">
+                    {user ? <MyReports refreshKey={sentCode} /> : <LookupForm key={sentCode} initialCode={sentCode} initialEmail={email} />}
+                </div>
+                <section aria-labelledby="submit-title" className="order-1 rounded-2xl border border-border bg-card p-4 lg:order-2">
+                    <h2 id="submit-title" className="mb-3 text-lg font-semibold">Gửi báo cáo mới</h2>
+                    <form onSubmit={submit} className="grid gap-3">
+                        <div className="grid content-start gap-3">
+                            <label className="grid gap-1 text-sm font-medium">Bạn thấy điều gì?
+                                <select value={reason} onChange={(e) => setReason(e.target.value as ComplaintReason)} className={field}>
+                                    {REASONS.map((item) => <option key={item.value} value={item.value}>{item.title}</option>)}
+                                </select>
+                                <span className="hidden text-xs font-normal text-muted-foreground xl:block">{REASONS.find((item) => item.value === reason)?.hint}</span>
+                            </label>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="grid gap-1 text-sm font-medium">Họ và tên
+                                <input required maxLength={255} value={fullName} onChange={(e) => setFullName(e.target.value)} className={field} />
+                            </label>
+                            <label className="grid gap-1 text-sm font-medium">Email nhận phản hồi
+                                <input required type="email" maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+                            </label>
+                        </div>
+                        </div>
+                        <div className="grid content-start gap-3">
+                            <div className="grid gap-1 text-sm font-medium">Cuốn sách liên quan
                             <BookPicker value={book} onChange={setBook} />
                         </div>
 
-                        <div className="grid gap-1 text-sm font-medium">Ảnh bằng chứng <span className="font-normal text-muted-foreground">(PNG, JPG hoặc WebP, tối đa 5 MB)</span>
+                        <div className="grid gap-1 text-sm font-medium"><span>Ảnh bằng chứng <span className="font-normal text-muted-foreground">(PNG, JPG, WebP; tối đa 5 MB)</span></span>
                             {image ? (
                                 <div className="flex items-start gap-3 rounded-xl border border-border p-3">
                                     <img src={preview} alt="Ảnh bằng chứng đã chọn" className="max-h-40 rounded-lg border border-border object-contain" />
@@ -140,39 +150,30 @@ export default function Complaint() {
                                     <button type="button" onClick={() => setImage(null)} aria-label="Bỏ ảnh" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
                                 </div>
                             ) : (
-                                <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border p-6 text-center font-normal text-muted-foreground hover:border-primary hover:bg-accent/40">
-                                    <ImagePlus className="size-6 text-primary" aria-hidden="true" />
+                                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border p-3 text-center font-normal text-muted-foreground hover:border-primary hover:bg-accent/40">
+                                    <ImagePlus className="size-5 text-primary" aria-hidden="true" />
                                     Bấm để chọn ảnh chụp
                                     <input type="file" accept={IMAGE_TYPES.join(",")} className="sr-only" onChange={(e) => pickImage(e.target.files?.[0])} />
                                 </label>
                             )}
                         </div>
 
-                        <label className="grid gap-1 text-sm font-medium">Đường dẫn nơi bạn thấy <span className="font-normal text-muted-foreground">(không bắt buộc)</span>
+                        <label className="grid gap-1 text-sm font-medium"><span>Đường dẫn nơi bạn thấy <span className="font-normal text-muted-foreground">(tùy chọn)</span></span>
                             <input type="url" maxLength={500} value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" className={field} />
                         </label>
-                        <label className="grid gap-1 text-sm font-medium">Ghi chú thêm <span className="font-normal text-muted-foreground">(không bắt buộc)</span>
-                            <textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn thấy ở đâu, vào lúc nào, trang nào của sách…" className={`${field} h-auto py-2`} />
+                        <label className="grid gap-1 text-sm font-medium"><span>Ghi chú thêm <span className="font-normal text-muted-foreground">(tùy chọn)</span></span>
+                            <textarea rows={2} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn thấy ở đâu, vào lúc nào, trang nào của sách…" className={`${field} h-auto py-2`} />
                         </label>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <label className="grid gap-1 text-sm font-medium">Họ và tên
-                                <input required maxLength={255} value={fullName} onChange={(e) => setFullName(e.target.value)} className={field} />
-                            </label>
-                            <label className="grid gap-1 text-sm font-medium">Email nhận phản hồi
-                                <input required type="email" maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
-                            </label>
                         </div>
-
-                        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+                        <div className="grid gap-3">
+                            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                         <button type="submit" disabled={loading} className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                             {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />} Gửi báo cáo
                         </button>
+                        </div>
                     </form>
                 </section>
-            )}
-
-            <p className="text-sm text-muted-foreground"><Link to="/complaint/results" className="text-primary hover:underline">Xem kết quả báo cáo</Link> · <Link to="/" className="text-primary hover:underline">Về trang chủ</Link></p>
+            </div>
         </div>
     );
 }

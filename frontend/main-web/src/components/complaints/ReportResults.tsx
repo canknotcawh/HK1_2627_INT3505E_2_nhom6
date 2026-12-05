@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
 import { LoaderCircle, Search } from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
 import {
     complaintErrorMessage,
     listMyComplaints,
@@ -10,8 +8,8 @@ import {
     REASONS,
     type ComplaintLookup,
     type MyComplaint,
-} from "../lib/complaints";
-import { StatusCard } from "../components/complaints/StatusCard";
+} from "../../lib/complaints";
+import { StatusCard } from "./StatusCard";
 
 const field =
     "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -20,7 +18,7 @@ const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyl
 const REASON_TITLE = Object.fromEntries(REASONS.map((r) => [r.value, r.title])) as Record<string, string>;
 
 /** Báo cáo của chính độc giả: thấy trạng thái và phản hồi của admin ngay trong app; mở ra là đánh dấu đã xem. */
-function MyReports() {
+export function MyReports({ refreshKey = "", action }: { refreshKey?: string; action?: React.ReactNode }) {
     const [items, setItems] = useState<MyComplaint[] | null>(null);
 
     useEffect(() => {
@@ -33,17 +31,17 @@ function MyReports() {
             })
             .catch(() => { if (!cancelled) setItems([]); });
         return () => { cancelled = true; };
-    }, []);
+    }, [refreshKey]);
 
     if (items === null) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Đang tải…</p>;
     if (items.length === 0) {
         return (
-            <section className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground sm:p-6">
-                Bạn chưa gửi báo cáo nào. <Link to="/complaint" className="text-primary hover:underline">Gửi báo cáo rò rỉ</Link>
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground sm:p-6">
+                Bạn chưa gửi báo cáo nào.{action}
             </section>
         );
     }
-    return <ReportList items={items} />;
+    return <ReportList items={items} action={action} />;
 }
 
 const STATUS_LABEL = { PENDING: "Đang chờ", CONFIRMED: "Đã xác nhận", DISMISSED: "Chưa đủ cơ sở" } as const;
@@ -55,7 +53,7 @@ const STATUS_TONE = {
 const FILTERS = [["ALL", "Tất cả"], ["PENDING", "Đang chờ"], ["CONFIRMED", "Đã xác nhận"], ["DISMISSED", "Chưa đủ cơ sở"]] as const;
 
 /** Danh sách gọn: mỗi báo cáo một dòng, bấm để mở phản hồi chi tiết; lọc theo trạng thái. */
-function ReportList({ items }: { items: MyComplaint[] }) {
+function ReportList({ items, action }: { items: MyComplaint[]; action?: React.ReactNode }) {
     const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("ALL");
     const [open, setOpen] = useState<string | null>(items.find((c) => c.unread)?.code ?? null);
     const shown = filter === "ALL" ? items : items.filter((c) => c.status === filter);
@@ -64,6 +62,7 @@ function ReportList({ items }: { items: MyComplaint[] }) {
         <section aria-labelledby="mine-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="mine-title" className="text-lg font-semibold">Báo cáo của tôi <span className="text-sm font-normal text-muted-foreground">({items.length})</span></h2>
+                {action}
                 <div role="tablist" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1.5">
                     {FILTERS.map(([key, label]) => (
                         <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
@@ -76,7 +75,7 @@ function ReportList({ items }: { items: MyComplaint[] }) {
             {shown.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">Không có báo cáo nào ở trạng thái này.</p>
             ) : (
-                <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border">
+                <ul className="mt-4 max-h-[60vh] divide-y divide-border overflow-y-auto rounded-xl border border-border">
                     {shown.map((c) => {
                         const expanded = open === c.code;
                         return (
@@ -103,7 +102,7 @@ function ReportList({ items }: { items: MyComplaint[] }) {
     );
 }
 
-function LookupForm({ initialCode, initialEmail }: { initialCode: string; initialEmail: string }) {
+export function LookupForm({ initialCode, initialEmail }: { initialCode: string; initialEmail: string }) {
     const [code, setCode] = useState(initialCode);
     const [email, setEmail] = useState(initialEmail);
     const [loading, setLoading] = useState(false);
@@ -142,22 +141,5 @@ function LookupForm({ initialCode, initialEmail }: { initialCode: string; initia
             {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
             {result && <StatusCard result={result} />}
         </section>
-    );
-}
-
-
-export default function ComplaintResults() {
-    const { user } = useAuth();
-    const [params] = useSearchParams();
-    return (
-        <div className="container mx-auto grid max-w-3xl gap-6 px-4 py-8">
-            <header>
-                <h1 className="text-2xl font-bold tracking-tight">Kết quả báo cáo</h1>
-                <p className="mt-2 text-sm text-muted-foreground">Xem quản trị viên đã xử lý báo cáo rò rỉ của bạn như thế nào.</p>
-            </header>
-            {user && <MyReports />}
-            <LookupForm initialCode={params.get("code") ?? ""} initialEmail={user?.email ?? ""} />
-            <p className="text-sm text-muted-foreground"><Link to="/complaint" className="text-primary hover:underline">Gửi báo cáo mới</Link></p>
-        </div>
     );
 }

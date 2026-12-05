@@ -13,7 +13,6 @@ import Profile from "@/pages/Profile";
 import PasswordReset from "@/pages/PasswordReset";
 import EmailVerification from "@/pages/EmailVerification";
 import Complaint from "@/pages/Complaint";
-import ComplaintResults from "../pages/ComplaintResults";
 import { useAuth } from "@/contexts/AuthContext";
 
 function HomeRouter() {
@@ -38,7 +37,7 @@ const router = createBrowserRouter([
             { path: "/search", element: <Search /> },
             { path: "/categories", element: <Categories /> },
             { path: "/complaint", element: <Complaint /> },
-            { path: "/complaint/results", element: <ComplaintResults /> },
+            { path: "/complaint/results", element: <Navigate to="/complaint" replace /> },
             { path: "/books", element: <Navigate to="/search" replace /> },
             { path: "/books/:id", element: <BookDetail /> },
         ]
