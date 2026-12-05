@@ -7,6 +7,7 @@ import com.soa.gr6.lms.service.ComplaintService;
 import jakarta.validation.Valid;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +41,14 @@ public class AdminComplaintController {
     @GetMapping("/{id}")
     public ComplaintResponse get(@PathVariable("id") UUID id) {
         return complaints.get(id);
+    }
+
+    /** Ảnh bằng chứng của độc giả; admin-web tải về để xem và đưa vào trang truy vết. */
+    @GetMapping("/{id}/image")
+    public ResponseEntity<byte[]> image(@PathVariable("id") UUID id) {
+        ComplaintService.EvidenceImage image = complaints.image(id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(image.mimeType())).body(image.bytes());
     }
 
     @PostMapping("/{id}/resolve")

@@ -1,9 +1,9 @@
 package com.soa.gr6.lms.service;
 
-import com.soa.gr6.lms.dto.ComplaintRequest;
 import com.soa.gr6.lms.dto.ComplaintResolveRequest;
 import com.soa.gr6.lms.dto.ComplaintResponse;
 import com.soa.gr6.lms.dto.ComplaintStatusResponse;
+import com.soa.gr6.lms.dto.ComplaintSubmission;
 import com.soa.gr6.lms.exception.ApiException;
 import com.soa.gr6.lms.exception.ErrorCode;
 import org.slf4j.Logger;
@@ -28,56 +28,66 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Luồng khiếu nại: độc giả gửi công khai, admin duyệt hoặc từ chối kèm phản hồi, độc giả nhận kết quả qua email. */
+/**
+ * Luồng khiếu nại: độc giả báo "nội dung sách này có vẻ đã bị rò rỉ" kèm ảnh và lý do chọn sẵn; admin truy vết ảnh,
+ * xác nhận hoặc bỏ qua kèm phản hồi, độc giả nhận kết quả qua email.
+ */
 @Service
 public class ComplaintService {
 
     static final int PAGE_SIZE = 20;
+    static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    static final int MAX_PENDING_PER_EMAIL = 5;
     private static final Logger log = LoggerFactory.getLogger(ComplaintService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
     // Bỏ các ký tự dễ nhầm (0/O, 1/I) để độc giả đọc mã qua điện thoại hay chép tay không sai
     private static final String CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
     private static final String SELECT = """
-            SELECT c.id, c.code, c.user_id, c.email, c.full_name, c.kind, c.message, c.status, c.admin_response,
-                   r.email AS resolved_by_email, c.resolved_at, c.reactivated, c.created_at,
-                   COALESCE(u.status = 'SUSPENDED', FALSE) AS account_suspended
+            SELECT c.id, c.code, c.reporter_user_id, c.reporter_email, c.reporter_name, c.reason, c.book_id,
+                   b.title AS book_title, c.source_url, c.description, c.status, c.admin_response,
+                   r.email AS resolved_by_email, c.resolved_at, c.created_at
             FROM complaint c
+            LEFT JOIN book b ON b.id = c.book_id
             LEFT JOIN app_user r ON r.id = c.resolved_by
-            LEFT JOIN app_user u ON u.id = c.user_id
             """;
 
     private final JdbcTemplate jdbc;
-    private final AdminUserService adminUsers;
     private final JavaMailSender mailSender;
     private final String fromAddress;
     private final String mainWebUrl;
 
-    public ComplaintService(JdbcTemplate jdbc, AdminUserService adminUsers, JavaMailSender mailSender,
+    public ComplaintService(JdbcTemplate jdbc, JavaMailSender mailSender,
                             @Value("${app.mail.from:no-reply@lms.local}") String fromAddress,
                             @Value("${app.frontend.main-url:http://localhost:5173}") String mainWebUrl) {
         this.jdbc = jdbc;
-        this.adminUsers = adminUsers;
         this.mailSender = mailSender;
         this.fromAddress = fromAddress;
         this.mainWebUrl = mainWebUrl;
     }
 
-    /** Mỗi email chỉ có một khiếu nại đang chờ để tránh gửi dồn; trả về mã tra cứu. */
+    /** Lưu báo cáo; trả về mã tra cứu. Mỗi email chỉ được có tối đa vài báo cáo đang chờ để tránh gửi dồn. */
     @Transactional
-    public String submit(ComplaintRequest request) {
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
+    public String submit(ComplaintSubmission in) {
+        String imageType = sniffImageType(in.image());
+        if (imageType == null) {
+            throw new ApiException(ErrorCode.COMPLAINT_IMAGE_INVALID);
+        }
+        String email = in.email().trim().toLowerCase(Locale.ROOT);
         Integer pending = jdbc.queryForObject(
-                "SELECT count(*) FROM complaint WHERE lower(email) = ? AND status = 'PENDING'", Integer.class, email);
-        if (pending != null && pending > 0) {
-            throw new ApiException(ErrorCode.COMPLAINT_ALREADY_PENDING);
+                "SELECT count(*) FROM complaint WHERE lower(reporter_email) = ? AND status = 'PENDING'",
+                Integer.class, email);
+        if (pending != null && pending >= MAX_PENDING_PER_EMAIL) {
+            throw new ApiException(ErrorCode.COMPLAINT_TOO_MANY_PENDING);
         }
         String code = newCode();
         jdbc.update("""
-                INSERT INTO complaint (id, code, user_id, email, full_name, kind, message)
-                VALUES (?, ?, (SELECT id FROM app_user WHERE lower(email) = ?), ?, ?, ?, ?)
-                """, UUID.randomUUID(), code, email, email, request.fullName().trim(), request.kind().name(),
-                request.message().trim());
+                INSERT INTO complaint (id, code, reporter_user_id, reporter_email, reporter_name, reason, book_id,
+                                       source_url, description, image, image_type)
+                VALUES (?, ?, (SELECT id FROM app_user WHERE lower(email) = ?), ?, ?, ?,
+                        (SELECT id FROM book WHERE id = ?), ?, ?, ?, ?)
+                """, UUID.randomUUID(), code, email, email, in.fullName().trim(), in.reason().name(), in.bookId(),
+                blankToNull(in.sourceUrl()), blankToNull(in.description()), in.image(), imageType);
         return code;
     }
 
@@ -85,7 +95,7 @@ public class ComplaintService {
     public ComplaintStatusResponse status(String code, String email) {
         return jdbc.query("""
                 SELECT code, status, admin_response, created_at, resolved_at FROM complaint
-                WHERE code = ? AND lower(email) = ?
+                WHERE code = ? AND lower(reporter_email) = ?
                 """, (rs, n) -> new ComplaintStatusResponse(rs.getString("code"), rs.getString("status"),
                 rs.getString("admin_response"), instant(rs.getTimestamp("created_at")),
                 instant(rs.getTimestamp("resolved_at"))),
@@ -113,10 +123,16 @@ public class ComplaintService {
                 .orElseThrow(() -> new ApiException(ErrorCode.COMPLAINT_NOT_FOUND));
     }
 
-    /**
-     * Admin quyết định. Chấp thuận kèm mở khóa chỉ làm khi tài khoản đang bị tạm khóa; token đã thu hồi không khôi phục
-     * lại được, độc giả sẽ mượn và đọc lại để nhận token mới.
-     */
+    /** Ảnh bằng chứng và loại ảnh, để admin xem hoặc đưa thẳng vào trang truy vết. */
+    public EvidenceImage image(UUID id) {
+        return jdbc.query("SELECT image, image_type FROM complaint WHERE id = ?",
+                (rs, n) -> new EvidenceImage(rs.getBytes("image"), rs.getString("image_type")), id)
+                .stream().findFirst().orElseThrow(() -> new ApiException(ErrorCode.COMPLAINT_NOT_FOUND));
+    }
+
+    public record EvidenceImage(byte[] bytes, String mimeType) {
+    }
+
     @Transactional
     public ComplaintResponse resolve(UUID id, UUID adminId, ComplaintResolveRequest request) {
         ComplaintResponse complaint = jdbc.query(SELECT + "WHERE c.id = ? FOR UPDATE OF c", ROW, id).stream()
@@ -124,30 +140,21 @@ public class ComplaintService {
         if (!"PENDING".equals(complaint.status())) {
             throw new ApiException(ErrorCode.COMPLAINT_ALREADY_RESOLVED);
         }
-        boolean approved = request.decision() == ComplaintResolveRequest.Decision.APPROVED;
-        boolean reactivate = approved && request.reactivate() && complaint.userId() != null && complaint.accountSuspended();
-        if (reactivate) {
-            adminUsers.reactivateUser(complaint.userId());
-        }
-        jdbc.update("""
-                UPDATE complaint SET status = ?, admin_response = ?, resolved_by = ?, resolved_at = ?, reactivated = ?
-                WHERE id = ?
-                """, request.decision().name(), request.response().trim(), adminId, Timestamp.from(Instant.now()),
-                reactivate, id);
+        jdbc.update("UPDATE complaint SET status = ?, admin_response = ?, resolved_by = ?, resolved_at = ? WHERE id = ?",
+                request.decision().name(), request.response().trim(), adminId, Timestamp.from(Instant.now()), id);
         ComplaintResponse resolved = get(id);
         sendResult(resolved);
         return resolved;
     }
 
     private void sendResult(ComplaintResponse c) {
-        boolean approved = "APPROVED".equals(c.status());
+        boolean confirmed = "CONFIRMED".equals(c.status());
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
-        message.setTo(c.email());
-        message.setSubject((approved ? "Khiếu nại được chấp thuận " : "Khiếu nại bị từ chối ") + c.code());
-        message.setText("Chào " + c.fullName() + ",\n\nKhiếu nại " + c.code() + " của bạn đã được xem xét: "
-                + (approved ? "được chấp thuận" : "bị từ chối") + ".\n"
-                + (c.reactivated() ? "Tài khoản của bạn đã được mở khóa, bạn có thể đăng nhập lại.\n" : "")
+        message.setTo(c.reporterEmail());
+        message.setSubject("Báo cáo rò rỉ " + c.code() + (confirmed ? ": đã được xác nhận" : ": đã được xem xét"));
+        message.setText("Chào " + c.reporterName() + ",\n\nCảm ơn bạn đã báo cáo. Báo cáo " + c.code() + " đã được xử lý: "
+                + (confirmed ? "chúng tôi xác nhận có vấn đề và đang xử lý" : "chưa đủ cơ sở để xác nhận rò rỉ") + ".\n"
                 + "\nPhản hồi của quản trị viên:\n" + c.adminResponse()
                 + "\n\nTra cứu lại tại: " + mainWebUrl + "/complaint?code=" + c.code());
         try {
@@ -156,6 +163,28 @@ public class ComplaintService {
             // Kết quả đã lưu; chỉ ghi log, không lộ địa chỉ email
             log.error("Complaint result email delivery failed for {}", c.code());
         }
+    }
+
+    /** Nhận dạng ảnh theo byte đầu tệp (không tin Content-Type); null nếu không phải PNG/JPEG/WebP hoặc quá lớn. */
+    static String sniffImageType(byte[] data) {
+        if (data == null || data.length < 12 || data.length > MAX_IMAGE_BYTES) {
+            return null;
+        }
+        if ((data[0] & 0xFF) == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G') {
+            return "image/png";
+        }
+        if ((data[0] & 0xFF) == 0xFF && (data[1] & 0xFF) == 0xD8 && (data[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+                && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P') {
+            return "image/webp";
+        }
+        return null;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private String newCode() {
@@ -178,9 +207,10 @@ public class ComplaintService {
     }
 
     private static final RowMapper<ComplaintResponse> ROW = (rs, n) -> new ComplaintResponse(
-            rs.getObject("id", UUID.class), rs.getString("code"), rs.getObject("user_id", UUID.class),
-            rs.getString("email"), rs.getString("full_name"), rs.getString("kind"), rs.getString("message"),
-            rs.getString("status"), rs.getString("admin_response"), rs.getString("resolved_by_email"),
-            instant(rs.getTimestamp("resolved_at")), rs.getBoolean("reactivated"), rs.getBoolean("account_suspended"),
+            rs.getObject("id", UUID.class), rs.getString("code"), rs.getObject("reporter_user_id", UUID.class),
+            rs.getString("reporter_email"), rs.getString("reporter_name"), rs.getString("reason"),
+            rs.getObject("book_id", UUID.class), rs.getString("book_title"), rs.getString("source_url"),
+            rs.getString("description"), rs.getString("status"), rs.getString("admin_response"),
+            rs.getString("resolved_by_email"), instant(rs.getTimestamp("resolved_at")),
             instant(rs.getTimestamp("created_at")));
 }

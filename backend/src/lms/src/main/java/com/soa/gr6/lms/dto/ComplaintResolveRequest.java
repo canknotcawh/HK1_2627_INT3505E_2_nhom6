@@ -4,11 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Quyết định của admin; reactivate chỉ có tác dụng khi chấp thuận và tài khoản đang bị tạm khóa. */
-public record ComplaintResolveRequest(
-        @NotNull Decision decision,
-        @NotBlank @Size(max = 2000) String response,
-        boolean reactivate) {
+/** CONFIRMED: đã xác nhận có rò rỉ (hoặc đã chuyển sang điều tra); DISMISSED: không đủ cơ sở. Độc giả nhận phản hồi. */
+public record ComplaintResolveRequest(@NotNull Decision decision, @NotBlank @Size(max = 2000) String response) {
 
-    public enum Decision { APPROVED, REJECTED }
+    public enum Decision { CONFIRMED, DISMISSED }
 }

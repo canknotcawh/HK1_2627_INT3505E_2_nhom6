@@ -1,24 +1,31 @@
 package com.soa.gr6.lms.controller.publicapi;
 
-import com.soa.gr6.lms.dto.ComplaintRequest;
 import com.soa.gr6.lms.dto.ComplaintStatusResponse;
+import com.soa.gr6.lms.dto.ComplaintSubmission;
+import com.soa.gr6.lms.exception.ApiException;
+import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.service.ComplaintService;
-import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
-/** Gửi và tra cứu khiếu nại không cần đăng nhập (người bị tạm khóa không đăng nhập được). */
+/** Gửi và tra cứu báo cáo rò rỉ (khiếu nại) của độc giả; ảnh bằng chứng gửi kèm dạng multipart. */
 @RestController
 @RequestMapping("/api/v1/public/complaints")
 public class PublicComplaintController {
+
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]{1,190}\\.[^@\\s]{2,}$");
 
     private final ComplaintService complaints;
 
@@ -26,9 +33,32 @@ public class PublicComplaintController {
         this.complaints = complaints;
     }
 
-    @PostMapping
-    public ResponseEntity<Map<String, String>> submit(@Valid @RequestBody ComplaintRequest request) {
-        return ResponseEntity.status(201).body(Map.of("code", complaints.submit(request)));
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> submit(
+            @RequestParam("email") String email,
+            @RequestParam("fullName") String fullName,
+            @RequestParam("reason") String reason,
+            @RequestParam(name = "bookId", required = false) String bookId,
+            @RequestParam(name = "sourceUrl", required = false) String sourceUrl,
+            @RequestParam(name = "description", required = false) String description,
+            @RequestParam("image") MultipartFile image) throws IOException {
+        ComplaintSubmission.Reason parsedReason;
+        UUID parsedBook = null;
+        try {
+            parsedReason = ComplaintSubmission.Reason.valueOf(reason);
+            if (bookId != null && !bookId.isBlank()) {
+                parsedBook = UUID.fromString(bookId.trim());
+            }
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+        if (!EMAIL.matcher(email.trim()).matches() || email.length() > 255 || fullName.isBlank() || fullName.length() > 255
+                || (sourceUrl != null && sourceUrl.length() > 500) || (description != null && description.length() > 2000)) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+        String code = complaints.submit(new ComplaintSubmission(email, fullName, parsedReason, parsedBook, sourceUrl,
+                description, image.getBytes()));
+        return ResponseEntity.status(201).body(Map.of("code", code));
     }
 
     @GetMapping("/status")
