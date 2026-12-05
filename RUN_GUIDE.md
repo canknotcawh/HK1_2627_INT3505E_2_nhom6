@@ -108,6 +108,7 @@ Crash Course*.
 > và tải nội dung qua `/api/v1/admin/books/{bookId}/files`.
 >
 > **Canary token:** `CANARY_READ_TTL` (mặc định `30m`), `CANARY_PREVIEW_TTL` (`15m`),
+> `CANARY_EXTERNAL_PREVIEW_ALLOWANCE` (thời gian đọc thử miễn phí mỗi người mỗi sách trong 24 giờ, mặc định `3m`),
 > `CANARY_MAX_TTL` (`12h`), `CANARY_RETENTION` (`180d`), `CANARY_IP_PEPPER` (bắt buộc ≥ 32 byte khi
 > chạy ngoài profile `dev`), `CANARY_ISSUE_PER_MINUTE` (`10`, mỗi user/book) và
 > `CANARY_STREAM_PER_MINUTE` (`120`, mỗi token) — vượt hạn mức trả `429 RATE_LIMITED`. Người đọc xin link qua `POST /api/v1/users/me/books/{bookId}/access`,
@@ -391,3 +392,14 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
 - Swagger UI: `http://localhost:6767/docs`
 - Health check: `GET http://localhost:6767/health`
 - Chạy test: `python -m pytest -v`
+
+## Dữ liệu giả để thử (chỉ dùng local/dev)
+
+Chạy lại được nhiều lần; mỗi lệnh xóa dữ liệu cũ của nick giả rồi tạo lại, mốc thời gian tính từ lúc chạy.
+
+```powershell
+# 10 độc giả trên 1 sách: kịch bản nhất quán / mâu thuẫn của xếp hạng nghi vấn
+docker compose -f backend/src/lms/docker-compose.yml exec -T postgres psql -U lms -d lms -v ON_ERROR_STOP=1 < dev/seed-leak-demo.sql
+# 24 độc giả trên 6 sách: thêm mượn/trả, đánh giá và khiếu nại ở nhiều trạng thái
+docker compose -f backend/src/lms/docker-compose.yml exec -T postgres psql -U lms -d lms -v ON_ERROR_STOP=1 < dev/seed-more-demo.sql
+```
