@@ -180,3 +180,27 @@ export function formatAiError(error: unknown): string {
   }
   return error instanceof Error ? error.message : "Không thể chạy phân tích AI.";
 }
+
+/** Chữ watermark AI đọc được trên ảnh rò và các canary token khớp (gợi ý cần người điều tra kiểm chứng). */
+export type WatermarkTrace = {
+  read: { emails: string[]; cnrCodes: string[]; datetimes: string[] };
+  candidates: Array<{
+    tokenId: string;
+    code: string;
+    email: string;
+    fullName: string;
+    bookId: string;
+    bookTitle: string;
+    issuedAt: string | null;
+    emailMatch: boolean;
+    codeMatch: "FULL" | "PARTIAL" | "NONE";
+  }>;
+};
+
+export async function readWatermark(image: Blob): Promise<WatermarkTrace> {
+  const response = await apiClient.post<WatermarkTrace>("/admin/leak-predictions/read-watermark", image, {
+    headers: { "Content-Type": image.type },
+    timeout: 120_000,
+  });
+  return response.data;
+}

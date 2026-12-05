@@ -1,4 +1,5 @@
-import { useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { LeakFlowSteps } from "../components/canary/LeakFlowSteps";
 import { CanaryCodeLookup } from "./leak/CanaryCodeLookup";
 import { ImageDropzone } from "./leak/ImageDropzone";
@@ -7,14 +8,27 @@ import { LinkedFingerprint, TokenSessions } from "./leak/LinkedLookups";
 import { RecentSessions } from "./leak/RecentSessions";
 import { AnalysisResult, LeakTraceResult, LegacyTraceResult } from "./leak/TraceResults";
 import { useImageLookup } from "./leak/useImageLookup";
+import { WatermarkReader } from "./leak/WatermarkReader";
+import { fetchComplaintImage } from "../lib/complaints";
 
 /** Truy vết rò rỉ: từ ảnh bị lộ (QR, V6 hoặc mã CNR) đến người đọc và hồ sơ hành vi của họ. */
 export default function PreviewLogsPage() {
   const [query] = useSearchParams();
   const linkedFingerprint = query.get("fingerprint") ?? "";
   const linkedTokenId = query.get("tokenId") ?? "";
+  const complaintId = query.get("complaintId");
   const lookup = useImageLookup();
-  const { evidence, leak, match, error, lookingUp } = lookup;
+  const { evidence, leak, match, error, lookingUp, stageImage, setError } = lookup;
+
+  // Mở từ một khiếu nại: nạp sẵn ảnh bằng chứng của độc giả để admin chỉ việc bấm tra cứu.
+  useEffect(() => {
+    if (!complaintId) return;
+    const request = new AbortController();
+    fetchComplaintImage(complaintId, request.signal)
+      .then((blob) => stageImage(new File([blob], `complaint-${complaintId}.${blob.type.split("/")[1] ?? "png"}`, { type: blob.type })))
+      .catch(() => { if (!request.signal.aborted) setError("Không tải được ảnh của khiếu nại này."); });
+    return () => request.abort();
+  }, [complaintId, stageImage, setError]);
 
   const hasResult = !!(leak || match || evidence);
 
@@ -38,6 +52,13 @@ export default function PreviewLogsPage() {
           {lookup.checkingV6 ? "Đang kiểm tra phiên V6. Chấm fingerprint có thể mất vài phút." : "Đang tra cứu…"}
         </p>}
         {error && <p className="px-5 pb-4 text-sm text-destructive" role="alert">{error}</p>}
+        {complaintId && (
+          <p className="mx-4 mb-4 rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground sm:mx-5">
+            Đang truy vết ảnh trong một khiếu nại của độc giả. Bấm tra cứu để bắt đầu, xong có thể{" "}
+            <Link to="/admin/complaints" className="font-semibold underline">quay lại khiếu nại</Link> để phản hồi.
+          </p>
+        )}
+        {lookup.staged && <WatermarkReader image={lookup.staged} />}
         <CanaryCodeLookup />
         {leak && <LeakTraceResult result={leak.result} uploadedImage={leak.uploadedImage} />}
         {match && <LegacyTraceResult log={match} />}
