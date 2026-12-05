@@ -322,7 +322,7 @@ export default function NavBar() {
                                         <UserCircle className="h-4 w-4" aria-hidden="true" /> Hồ sơ cá nhân
                                     </button>
                                     <button type="button" role="menuitem" onClick={() => goTo("/complaint")} className={menuItem}>
-                                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Khiếu nại
+                                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Báo cáo rò rỉ / Khiếu nại
                                     </button>
                                     <div className="my-1 border-t border-border" />
                                     <button

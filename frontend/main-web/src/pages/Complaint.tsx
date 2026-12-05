@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Clock, LoaderCircle, Search, Send, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, ImagePlus, LoaderCircle, Search, Send, ShieldCheck, X, XCircle } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { searchBooks, type BookDto } from "../lib/books";
 import {
     complaintErrorMessage,
-    KIND_LABEL,
+    IMAGE_TYPES,
     lookupComplaint,
+    MAX_IMAGE_BYTES,
+    REASONS,
     submitComplaint,
-    type ComplaintKind,
     type ComplaintLookup,
+    type ComplaintReason,
 } from "../lib/complaints";
 
 const field =
@@ -18,8 +21,8 @@ const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyl
 function StatusCard({ result }: { result: ComplaintLookup }) {
     const meta = {
         PENDING: { icon: Clock, tone: "text-amber-700 bg-amber-50", title: "Đang chờ quản trị viên xem xét" },
-        APPROVED: { icon: CheckCircle2, tone: "text-primary bg-accent", title: "Khiếu nại được chấp thuận" },
-        REJECTED: { icon: XCircle, tone: "text-red-700 bg-red-50", title: "Khiếu nại bị từ chối" },
+        CONFIRMED: { icon: ShieldCheck, tone: "text-primary bg-accent", title: "Đã xác nhận và đang xử lý" },
+        DISMISSED: { icon: XCircle, tone: "text-muted-foreground bg-muted", title: "Chưa đủ cơ sở để xác nhận rò rỉ" },
     }[result.status];
     const Icon = meta.icon;
     return (
@@ -66,9 +69,9 @@ function LookupForm({ initialCode, initialEmail }: { initialCode: string; initia
     return (
         <section aria-labelledby="lookup-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
             <h2 id="lookup-title" className="text-lg font-semibold">Tra cứu kết quả</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Nhập mã khiếu nại và email đã dùng khi gửi.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Nhập mã báo cáo và email đã dùng khi gửi.</p>
             <form onSubmit={search} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
-                <label className="grid gap-1 text-sm font-medium">Mã khiếu nại
+                <label className="grid gap-1 text-sm font-medium">Mã báo cáo
                     <input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="KN-XXXXXXXX" className={`${field} font-mono uppercase`} />
                 </label>
                 <label className="grid gap-1 text-sm font-medium">Email
@@ -84,24 +87,81 @@ function LookupForm({ initialCode, initialEmail }: { initialCode: string; initia
     );
 }
 
-/** Khiếu nại việc bị xử lý rò rỉ. Công khai vì người bị tạm khóa không đăng nhập được. */
+/** Ô chọn sách (không bắt buộc): gõ tên để tìm, bấm kết quả để chọn. */
+function BookPicker({ value, onChange }: { value: BookDto | null; onChange: (book: BookDto | null) => void }) {
+    const [query, setQuery] = useState("");
+    const [results, setResults] = useState<BookDto[]>([]);
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        const text = query.trim();
+        if (text.length < 2) return;
+        let cancelled = false;
+        const timer = setTimeout(() => {
+            searchBooks({ q: text, size: 6 }).then((page) => { if (!cancelled) setResults(page.content); }).catch(() => { if (!cancelled) setResults([]); });
+        }, 250);
+        return () => { cancelled = true; clearTimeout(timer); };
+    }, [query]);
+
+    if (value) {
+        return (
+            <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-input bg-muted/40 px-3 text-sm">
+                <span className="truncate font-medium">{value.title}</span>
+                <button type="button" onClick={() => onChange(null)} aria-label="Bỏ chọn sách" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+            </div>
+        );
+    }
+    return (
+        <div className="relative">
+            <input value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+                placeholder="Gõ tên sách để tìm (không bắt buộc)" className={field} />
+            {open && query.trim().length >= 2 && results.length > 0 && (
+                <ul className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-lg">
+                    {results.map((book) => (
+                        <li key={book.id}>
+                            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(book); setQuery(""); setOpen(false); }}
+                                className="w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground">{book.title}</button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+/** Báo cáo nội dung sách nghi bị rò rỉ ra ngoài: chọn lý do, đính kèm ảnh, admin truy vết rồi phản hồi. */
 export default function Complaint() {
     const { user } = useAuth();
     const [params] = useSearchParams();
     const [email, setEmail] = useState(user?.email ?? "");
     const [fullName, setFullName] = useState(user?.fullName ?? "");
-    const [kind, setKind] = useState<ComplaintKind>("SUSPENDED");
-    const [message, setMessage] = useState("");
+    const [reason, setReason] = useState<ComplaintReason>("FOUND_ONLINE");
+    const [book, setBook] = useState<BookDto | null>(null);
+    const [sourceUrl, setSourceUrl] = useState("");
+    const [description, setDescription] = useState("");
+    const [image, setImage] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [sentCode, setSentCode] = useState("");
 
+    const preview = useMemo(() => (image ? URL.createObjectURL(image) : ""), [image]);
+    useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+    const pickImage = (file: File | undefined) => {
+        if (!file) return;
+        if (!IMAGE_TYPES.includes(file.type)) { setError("Chỉ nhận ảnh PNG, JPG hoặc WebP."); return; }
+        if (file.size > MAX_IMAGE_BYTES) { setError("Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn 5 MB."); return; }
+        setError("");
+        setImage(file);
+    };
+
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
+        if (!image) { setError("Hãy đính kèm ảnh bằng chứng."); return; }
         setLoading(true);
         setError("");
         try {
-            setSentCode(await submitComplaint({ email: email.trim(), fullName: fullName.trim(), kind, message: message.trim() }));
+            setSentCode(await submitComplaint({ email: email.trim(), fullName: fullName.trim(), reason, bookId: book?.id ?? null, sourceUrl, description, image }));
         } catch (e) {
             setError(complaintErrorMessage(e));
         } finally {
@@ -112,51 +172,81 @@ export default function Complaint() {
     return (
         <div className="container mx-auto grid max-w-3xl gap-6 px-4 py-8">
             <header>
-                <h1 className="text-2xl font-bold tracking-tight">Khiếu nại xử lý rò rỉ</h1>
+                <h1 className="text-2xl font-bold tracking-tight">Báo cáo nội dung sách bị rò rỉ</h1>
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Nếu bạn cho rằng tài khoản bị tạm khóa hoặc liên kết đọc sách bị thu hồi là nhầm lẫn, hãy gửi khiếu nại.
-                    Quản trị viên sẽ xem lại bằng chứng và trả lời qua email.
+                    Thấy nội dung sách của thư viện xuất hiện ở nơi không nên có? Hãy chọn lý do và gửi ảnh chụp. Quản trị viên sẽ truy vết ảnh
+                    và phản hồi qua email.
                 </p>
             </header>
 
             {sentCode ? (
                 <section className="rounded-2xl border border-primary/30 bg-accent p-5 sm:p-6" role="status">
-                    <p className="flex items-center gap-2 font-semibold text-accent-foreground"><CheckCircle2 className="size-5" aria-hidden="true" /> Đã gửi khiếu nại</p>
+                    <p className="flex items-center gap-2 font-semibold text-accent-foreground"><CheckCircle2 className="size-5" aria-hidden="true" /> Đã gửi báo cáo</p>
                     <p className="mt-2 text-sm">Mã của bạn: <span className="font-mono text-base font-bold">{sentCode}</span>. Hãy giữ mã này để tra cứu kết quả; chúng tôi cũng gửi kết quả về email khi xử lý xong.</p>
                 </section>
             ) : (
                 <section aria-labelledby="submit-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                    <h2 id="submit-title" className="text-lg font-semibold">Gửi khiếu nại</h2>
-                    <form onSubmit={submit} className="mt-4 grid gap-4">
+                    <h2 id="submit-title" className="text-lg font-semibold">Gửi báo cáo</h2>
+                    <form onSubmit={submit} className="mt-4 grid gap-5">
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-1 text-sm font-medium">Bạn thấy điều gì?</legend>
+                            {REASONS.map((item) => (
+                                <label key={item.value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors ${reason === item.value ? "border-primary bg-accent" : "border-border hover:bg-muted/50"}`}>
+                                    <input type="radio" name="reason" value={item.value} checked={reason === item.value} onChange={() => setReason(item.value)} className="mt-0.5 size-4 accent-primary" />
+                                    <span><span className="block font-medium">{item.title}</span><span className="text-muted-foreground">{item.hint}</span></span>
+                                </label>
+                            ))}
+                        </fieldset>
+
+                        <div className="grid gap-1 text-sm font-medium">Cuốn sách liên quan
+                            <BookPicker value={book} onChange={setBook} />
+                        </div>
+
+                        <div className="grid gap-1 text-sm font-medium">Ảnh bằng chứng <span className="font-normal text-muted-foreground">(PNG, JPG hoặc WebP, tối đa 5 MB)</span>
+                            {image ? (
+                                <div className="flex items-start gap-3 rounded-xl border border-border p-3">
+                                    <img src={preview} alt="Ảnh bằng chứng đã chọn" className="max-h-40 rounded-lg border border-border object-contain" />
+                                    <div className="min-w-0 flex-1 text-sm font-normal">
+                                        <p className="truncate font-medium">{image.name}</p>
+                                        <p className="text-muted-foreground">{(image.size / 1024).toFixed(0)} KB</p>
+                                    </div>
+                                    <button type="button" onClick={() => setImage(null)} aria-label="Bỏ ảnh" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+                                </div>
+                            ) : (
+                                <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border p-6 text-center font-normal text-muted-foreground hover:border-primary hover:bg-accent/40">
+                                    <ImagePlus className="size-6 text-primary" aria-hidden="true" />
+                                    Bấm để chọn ảnh chụp
+                                    <input type="file" accept={IMAGE_TYPES.join(",")} className="sr-only" onChange={(e) => pickImage(e.target.files?.[0])} />
+                                </label>
+                            )}
+                        </div>
+
+                        <label className="grid gap-1 text-sm font-medium">Đường dẫn nơi bạn thấy <span className="font-normal text-muted-foreground">(không bắt buộc)</span>
+                            <input type="url" maxLength={500} value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" className={field} />
+                        </label>
+                        <label className="grid gap-1 text-sm font-medium">Ghi chú thêm <span className="font-normal text-muted-foreground">(không bắt buộc)</span>
+                            <textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn thấy ở đâu, vào lúc nào, trang nào của sách…" className={`${field} h-auto py-2`} />
+                        </label>
+
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className="grid gap-1 text-sm font-medium">Họ và tên
                                 <input required maxLength={255} value={fullName} onChange={(e) => setFullName(e.target.value)} className={field} />
                             </label>
-                            <label className="grid gap-1 text-sm font-medium">Email của tài khoản
+                            <label className="grid gap-1 text-sm font-medium">Email nhận phản hồi
                                 <input required type="email" maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
                             </label>
                         </div>
-                        <label className="grid gap-1 text-sm font-medium">Bạn khiếu nại về việc gì?
-                            <select value={kind} onChange={(e) => setKind(e.target.value as ComplaintKind)} className={field}>
-                                {(Object.keys(KIND_LABEL) as ComplaintKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-                            </select>
-                        </label>
-                        <label className="grid gap-1 text-sm font-medium">Giải trình
-                            <textarea required minLength={20} maxLength={2000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)}
-                                placeholder="Mô tả vì sao bạn cho rằng đây là nhầm lẫn (ít nhất 20 ký tự): bạn đã đọc sách lúc nào, dùng thiết bị nào, có ai khác dùng chung tài khoản không…"
-                                className={`${field} h-auto py-2`} />
-                            <span className="text-xs font-normal text-muted-foreground">{message.trim().length}/2000 ký tự</span>
-                        </label>
+
                         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                         <button type="submit" disabled={loading} className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-                            {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />} Gửi khiếu nại
+                            {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />} Gửi báo cáo
                         </button>
                     </form>
                 </section>
             )}
 
             <LookupForm key={sentCode} initialCode={sentCode || params.get("code") || ""} initialEmail={email} />
-            <p className="text-sm text-muted-foreground"><Link to="/login" className="text-primary hover:underline">Quay lại đăng nhập</Link></p>
+            <p className="text-sm text-muted-foreground"><Link to="/" className="text-primary hover:underline">Về trang chủ</Link></p>
         </div>
     );
 }

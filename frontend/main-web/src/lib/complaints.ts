@@ -1,10 +1,30 @@
 import { isAxiosError } from "axios";
 import apiClient from "./api-client";
 
-export type ComplaintKind = "SUSPENDED" | "TOKEN_REVOKED" | "OTHER";
-export type ComplaintStatus = "PENDING" | "APPROVED" | "REJECTED";
+/** Lý do là mã cố định (khớp backend) để sau này xử lý tự động theo từng loại. */
+export type ComplaintReason = "FOUND_ONLINE" | "SOCIAL_SHARE" | "SOLD_COPY" | "WATERMARK_SEEN" | "OTHER";
+export type ComplaintStatus = "PENDING" | "CONFIRMED" | "DISMISSED";
 
-export type ComplaintInput = { email: string; fullName: string; kind: ComplaintKind; message: string };
+export const REASONS: Array<{ value: ComplaintReason; title: string; hint: string }> = [
+  { value: "FOUND_ONLINE", title: "Thấy nội dung sách trên website khác", hint: "Trang đọc online, kho tài liệu, blog hoặc diễn đàn." },
+  { value: "SOCIAL_SHARE", title: "Thấy được chia sẻ trên mạng xã hội hoặc nhóm chat", hint: "Facebook, Zalo, Telegram, Discord…" },
+  { value: "SOLD_COPY", title: "Thấy bản sao đang được bán hoặc phát tán", hint: "Sàn thương mại, file PDF được rao bán." },
+  { value: "WATERMARK_SEEN", title: "Ảnh có chữ watermark của thư viện", hint: "Thấy email hoặc mã CNR in chìm trên ảnh trang sách." },
+  { value: "OTHER", title: "Lý do khác", hint: "Mô tả ngắn bên dưới." },
+];
+
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+export type ComplaintInput = {
+  email: string;
+  fullName: string;
+  reason: ComplaintReason;
+  bookId: string | null;
+  sourceUrl: string;
+  description: string;
+  image: File;
+};
 export type ComplaintLookup = {
   code: string;
   status: ComplaintStatus;
@@ -13,14 +33,16 @@ export type ComplaintLookup = {
   resolvedAt: string | null;
 };
 
-export const KIND_LABEL: Record<ComplaintKind, string> = {
-  SUSPENDED: "Tài khoản của tôi bị tạm khóa",
-  TOKEN_REVOKED: "Liên kết đọc sách của tôi bị thu hồi",
-  OTHER: "Lý do khác liên quan đến xử lý rò rỉ",
-};
-
 export async function submitComplaint(input: ComplaintInput): Promise<string> {
-  const response = await apiClient.post<{ code: string }>("/api/v1/public/complaints", input);
+  const form = new FormData();
+  form.set("email", input.email);
+  form.set("fullName", input.fullName);
+  form.set("reason", input.reason);
+  if (input.bookId) form.set("bookId", input.bookId);
+  if (input.sourceUrl.trim()) form.set("sourceUrl", input.sourceUrl.trim());
+  if (input.description.trim()) form.set("description", input.description.trim());
+  form.set("image", input.image);
+  const response = await apiClient.post<{ code: string }>("/api/v1/public/complaints", form);
   return response.data.code;
 }
 
@@ -32,8 +54,10 @@ export async function lookupComplaint(code: string, email: string): Promise<Comp
 export function complaintErrorMessage(error: unknown): string {
   if (!isAxiosError<{ code?: string }>(error) || !error.response) return "Không kết nối được máy chủ. Vui lòng thử lại.";
   const code = error.response.data?.code;
-  if (code === "COMPLAINT_ALREADY_PENDING") return "Email này đã có một khiếu nại đang chờ xem xét. Hãy tra cứu bằng mã đã nhận.";
-  if (code === "COMPLAINT_NOT_FOUND") return "Không tìm thấy khiếu nại. Kiểm tra lại mã và email đã dùng khi gửi.";
-  if (error.response.status === 400) return "Thông tin chưa hợp lệ: nội dung cần từ 20 ký tự và email phải đúng định dạng.";
+  if (code === "COMPLAINT_TOO_MANY_PENDING") return "Bạn đã có nhiều báo cáo đang chờ xử lý. Hãy đợi kết quả rồi gửi tiếp.";
+  if (code === "COMPLAINT_NOT_FOUND") return "Không tìm thấy báo cáo. Kiểm tra lại mã và email đã dùng khi gửi.";
+  if (code === "COMPLAINT_IMAGE_INVALID") return "Ảnh phải là PNG, JPG hoặc WebP và không quá 5 MB.";
+  if (error.response.status === 413) return "Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn 5 MB.";
+  if (error.response.status === 400) return "Thông tin chưa hợp lệ. Kiểm tra email, lý do và ảnh rồi thử lại.";
   return "Có lỗi xảy ra. Vui lòng thử lại.";
 }
