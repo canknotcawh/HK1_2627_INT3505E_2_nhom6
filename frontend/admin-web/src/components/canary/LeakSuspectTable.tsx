@@ -61,6 +61,10 @@ const barStyles: Record<RiskLevel, string> = {
   CRITICAL: "bg-red-600",
 };
 
+/** Cột chung của dòng tiêu đề và mọi dòng người đọc: hạng, người, điểm, mức theo điểm, AI, ghi chú, mũi tên. */
+const ROW_GRID =
+  "grid-cols-[2.5rem_minmax(0,1fr)_auto] lg:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(9rem,1fr)_5.5rem_6.5rem_minmax(0,1.4fr)_1.25rem]";
+
 const CONFIDENCE_NOTE = "Độ tin cậy do AI tự đánh giá, chưa được hiệu chuẩn: không phải xác suất người này làm rò rỉ.";
 
 function formatPoints(value: number) {
@@ -206,49 +210,51 @@ function SuspectRow({
         aria-expanded={open}
         aria-controls={detailId}
         onClick={onToggle}
-        className="grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-left hover:bg-neutral-50/70 sm:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(10rem,1fr)_auto_auto]"
+        className={`grid w-full items-center gap-x-4 gap-y-2 px-4 py-3 text-left hover:bg-neutral-50/70 ${ROW_GRID}`}
       >
-        <span className="text-base font-semibold text-gray-800">#{suspect.rank}</span>
+        <span className="text-base font-semibold text-gray-800 lg:text-center">#{suspect.rank}</span>
 
         <span className="min-w-0">
           <span className="block truncate font-medium text-gray-800">{suspect.full_name}</span>
           <span className="block truncate text-xs text-neutral-500">{suspect.email}</span>
-          {(suspect.direct_match || suspect.conflict_flag) && (
-            <span className="mt-1 flex flex-wrap gap-1">
-              {suspect.direct_match && (
-                <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">Khớp canary</span>
-              )}
-              {suspect.conflict_flag && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                  <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
-                  {conflictFlagText[suspect.conflict_flag]}
-                </span>
-              )}
-            </span>
-          )}
         </span>
 
-        <span className="col-span-3 flex items-center gap-2 sm:col-span-1" title="Điểm Re(w) trên thang 0-100">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+        <span className="col-span-2 flex items-center gap-2 lg:col-span-1" title="Điểm Re(w) trên thang 0-100">
+          <span className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
             <span className={`block h-full rounded-full ${barStyles[suspect.score_risk_level]}`} style={{ width: `${score}%` }} />
           </span>
-          <span className="w-9 shrink-0 text-right text-sm font-semibold text-gray-900">{formatPoints(suspect.deterministic_score)}</span>
+          <span className="w-10 shrink-0 text-right text-sm font-semibold text-gray-900 tabular-nums">{formatPoints(suspect.deterministic_score)}</span>
         </span>
 
-        <span className="hidden items-center gap-1.5 sm:flex">
-          <RiskBadge level={suspect.score_risk_level} />
-          {suspect.ai_above_score && suspect.risk_level && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900" title="AI đánh giá rủi ro cao hơn mức theo điểm">
-              <AlertTriangle className="size-3" aria-hidden="true" /> AI: {riskLabels[suspect.risk_level]}
+        <span className="lg:block"><RiskBadge level={suspect.score_risk_level} /></span>
+
+        <span className="flex flex-wrap items-center gap-1.5">
+          {suspect.risk_level ? <RiskBadge level={suspect.risk_level} /> : <span className="text-xs text-neutral-400">Không có</span>}
+          {suspect.ai_above_score && (
+            <span className="inline-flex items-center text-amber-700" title="AI đánh giá rủi ro cao hơn mức theo điểm">
+              <AlertTriangle className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">AI đánh giá cao hơn mức theo điểm</span>
             </span>
           )}
         </span>
 
-        <ChevronDown className={`size-4 shrink-0 text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <span className="col-span-full flex flex-wrap gap-1 lg:col-span-1">
+          {suspect.direct_match && (
+            <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700">Khớp canary</span>
+          )}
+          {suspect.conflict_flag && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
+              <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+              {conflictFlagText[suspect.conflict_flag]}
+            </span>
+          )}
+        </span>
+
+        <ChevronDown className={`ml-auto size-4 shrink-0 text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
       {open && (
-        <div id={detailId} className="grid gap-5 border-t border-gray-100 bg-white px-4 py-4 pl-[3.75rem] lg:grid-cols-2">
+        <div id={detailId} className="grid gap-5 border-t border-gray-100 bg-white px-4 py-4 lg:pl-[4.25rem] lg:grid-cols-2">
           <section aria-label="Bằng chứng của hệ thống">
             <h4 className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">Bằng chứng hệ thống</h4>
             {suspect.evidence ? <EvidenceList suspect={suspect} /> : <ScoreBreakdown suspect={suspect} />}
@@ -338,6 +344,18 @@ export function LeakSuspectTable({
 
   return (
     <div role="region" aria-labelledby={labelledBy}>
+      <div
+        aria-hidden="true"
+        className={`hidden items-center gap-x-4 border-b border-gray-100 bg-neutral-50 px-4 py-2 text-xs font-medium tracking-wide text-neutral-500 uppercase lg:grid ${ROW_GRID}`}
+      >
+        <span className="text-center">Hạng</span>
+        <span>Người đọc</span>
+        <span>Điểm Re(w)</span>
+        <span>Theo điểm</span>
+        <span>Đánh giá AI</span>
+        <span>Ghi chú</span>
+        <span />
+      </div>
       <ul className="divide-y divide-gray-100">
         {suspects.map((suspect) => (
           <SuspectRow
