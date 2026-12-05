@@ -23,7 +23,7 @@ function BehaviourLinks({ log }: { log: PreviewLog }) {
   );
 }
 
-function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, confidenceColor, hideCode, codeLabel, tentative }: {
+function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, confidenceColor, hideCode, codeLabel }: {
   log: PreviewLog | null;
   recoveredCode?: string;
   pageNumber?: number;
@@ -32,8 +32,6 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, c
   confidenceColor?: string;
   hideCode?: boolean;
   codeLabel?: string;
-  /** Trang và sách chỉ là ứng viên gần nhất, chưa đủ tin cậy để coi là khớp. */
-  tentative?: boolean;
 }) {
   const pages = pageNumber == null ? log?.pageNumbers ?? [] : [pageNumber];
   return (
@@ -48,7 +46,7 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, c
           <dd className={`font-medium ${confidenceColor ?? (log ? positiveColor : "")}`}>{confidence ?? (log ? "Đã xác minh" : "Chưa xác minh")}</dd>
         </div>
         <div className="grid gap-1">
-          <dt className="text-muted-foreground">{tentative ? "Trang gần nhất (chưa khớp)" : "Trang khớp"}</dt>
+          <dt className="text-muted-foreground">Trang khớp</dt>
           <dd className="font-medium">{pages.length ? pages.join(", ") : "—"}</dd>
         </div>
       </dl>
@@ -56,7 +54,7 @@ function TraceDetails({ log, recoveredCode, pageNumber, bookTitle, confidence, c
         <div className="grid gap-2">
           <h3 className="text-sm font-semibold">Thông tin phiên đọc</h3>
           <dl className="grid gap-x-4 gap-y-1 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
-            <dt className="text-muted-foreground">{tentative ? "Sách gần nhất (chưa khớp)" : "Sách"}</dt><dd>{bookTitle ?? log?.bookTitle}</dd>
+            <dt className="text-muted-foreground">Sách</dt><dd>{bookTitle ?? log?.bookTitle}</dd>
             {log && <>
               <dt className="text-muted-foreground">Người đọc</dt><dd><ReaderName log={log} /></dd>
               <dt className="text-muted-foreground">Thời gian mở</dt><dd>{dateTime.format(new Date(log.createdAt))}</dd>
@@ -89,13 +87,28 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
     return () => request.abort();
   }, [confirmed, top]);
 
+  // Điểm âm = ảnh không giống trang nào. Không hiện sách, trang, điểm hay ảnh đối chứng của ứng viên gần nhất:
+  // chúng không phải kết quả và dễ bị đọc nhầm là khớp.
+  if (negative) {
+    return (
+      <section aria-labelledby="trace-result-heading" className={resultSection}>
+        <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
+        <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>Không xác định được ảnh này.</strong> Ảnh không khớp trang nào trong dữ liệu nhận dạng, nên chưa biết đây là sách nào hay của ai.
+          Nếu đọc được mã <span className="font-mono">CNR-xxxxxx</span> trên ảnh, nhập ở ô <strong>Tra mã CNR trên ảnh</strong>.
+          Nếu sách chưa có trong chỉ mục, nạp PDF của sách vào chỉ mục nhận dạng trang rồi thử lại.
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="trace-result-heading" className={resultSection}>
       <h2 id="trace-result-heading" className="text-base font-semibold">Kết quả truy vết</h2>
       <TraceDetails log={verifiedLog} recoveredCode={negative ? undefined : top}
         hideCode={negative} codeLabel={top && !confirmed ? "Top-1 tham khảo" : undefined}
         confidence={status} confidenceColor={result.status === "qr_match" && confirmed ? positiveColor : cosineColor}
-        pageNumber={result.pageNumber} bookTitle={result.bookTitle} tentative={negative} />
+        pageNumber={result.pageNumber} bookTitle={result.bookTitle} />
       <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
         {result.scores && <div><dt className="text-muted-foreground">Cosine</dt><dd className={cosineColor}>{cosine?.toFixed(6) ?? "—"}</dd></div>}
         {result.z && <div><dt className="text-muted-foreground">Z-score</dt><dd>{(top ? result.z[top] : undefined)?.toFixed(2) ?? "—"}</dd></div>}
@@ -103,13 +116,7 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
         <div><dt className="text-muted-foreground">Thời gian</dt><dd>{(result.elapsedMs / 1000).toFixed(2)} giây</dd></div>
       </dl>
       <LeakPageComparison result={result} uploadedImage={uploadedImage} />
-      {negative && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          Ảnh không khớp trang nào trong dữ liệu nhận dạng (điểm âm). Sách và trang ở trên chỉ là ứng viên gần nhất nên không dùng để xếp hạng nghi vấn.
-          Thử ô <strong>Tra mã CNR trên ảnh</strong> nếu đọc được mã, hoặc nạp PDF của sách này vào chỉ mục nhận dạng trang.
-        </p>
-      )}
-      {result.bookId && !negative && <SuspectRanking bookId={result.bookId} bookTitle={result.bookTitle ?? verifiedLog?.bookTitle}
+      {result.bookId && <SuspectRanking bookId={result.bookId} bookTitle={result.bookTitle ?? verifiedLog?.bookTitle}
         directMatchTokenId={verifiedLog?.canaryTokenId} sessionFound={verifiedLog !== null}
         pageNumber={confirmed ? result.pageNumber : undefined} />}
     </section>
