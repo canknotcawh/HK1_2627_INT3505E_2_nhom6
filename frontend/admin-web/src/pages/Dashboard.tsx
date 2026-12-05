@@ -125,7 +125,7 @@ export default function Dashboard() {
                             </div>
                         </Card>
                         <Card title="Thể loại nhiều sách nhất" subtitle="Top 8 theo số đầu sách">
-                            <BarList items={stats.topCategories} color="#1d4ed8" emptyText="Chưa có thể loại." />
+                            <BarList items={stats.topCategories} color="#0f766e" emptyText="Chưa có thể loại." />
                         </Card>
                         <Card title="Sách được mượn nhiều nhất" subtitle="Top 8 theo số phiếu mượn">
                             <BarList items={stats.topBooks} color="#3b82f6" emptyText="Chưa có lượt mượn nào." />

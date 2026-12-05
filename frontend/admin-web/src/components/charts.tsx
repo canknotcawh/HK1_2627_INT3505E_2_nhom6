@@ -54,13 +54,13 @@ export function LoansLineChart({ data }: { data: DailyPoint[] }) {
         {data.map((point, index) => index % labelEvery === 0 && (
           <text key={point.date} x={x(index)} y={height - 8} textAnchor="middle" fontSize="10" fill="#9ca3af">{dayLabel(point.date)}</text>
         ))}
-        <path d={area} fill="#1d4ed8" opacity="0.08" />
+        <path d={area} fill="#0f766e" opacity="0.08" />
         <path d={path("returned")} fill="none" stroke="#0ea5e9" strokeWidth="2" strokeLinejoin="round" />
-        <path d={path("borrowed")} fill="none" stroke="#1d4ed8" strokeWidth="2" strokeLinejoin="round" />
+        <path d={path("borrowed")} fill="none" stroke="#0f766e" strokeWidth="2" strokeLinejoin="round" />
         {hover !== null && active && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={y(0)} stroke="#9ca3af" strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(active.borrowed)} r="4" fill="#1d4ed8" stroke="white" strokeWidth="1.5" />
+            <circle cx={x(hover)} cy={y(active.borrowed)} r="4" fill="#0f766e" stroke="white" strokeWidth="1.5" />
             <circle cx={x(hover)} cy={y(active.returned)} r="4" fill="#0ea5e9" stroke="white" strokeWidth="1.5" />
           </g>
         )}
