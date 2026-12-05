@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, RotateCw } from "lucide-react";
 import AiLeakPredictorPanel from "../components/canary/AiLeakPredictorPanel";
+import { LeakFlowSteps } from "../components/canary/LeakFlowSteps";
 import { LeakRankingResult } from "../components/canary/LeakRankingResult";
 import { buttonVariants } from "../components/ui/button";
 import { listErrorMessage } from "../lib/http-errors";
@@ -77,6 +78,7 @@ export default function LeakRankingPage() {
         <BackLink />
         <h1 className="text-xl font-semibold tracking-tight">Xếp hạng nghi vấn</h1>
       </div>
+      <LeakFlowSteps current={investigationId ? 4 : 3} />
 
       {investigationId ? <SavedInvestigation id={investigationId} /> : bookId ? (
         <>

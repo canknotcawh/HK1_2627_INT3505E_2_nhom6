@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { LeakFlowSteps } from "../components/canary/LeakFlowSteps";
 import { CanaryCodeLookup } from "./leak/CanaryCodeLookup";
 import { ImageDropzone } from "./leak/ImageDropzone";
 import { InvestigationHistory } from "./leak/InvestigationHistory";
@@ -15,8 +16,11 @@ export default function PreviewLogsPage() {
   const lookup = useImageLookup();
   const { evidence, leak, match, error, lookingUp } = lookup;
 
+  const hasResult = !!(leak || match || evidence);
+
   return (
     <div className="mx-auto grid max-w-7xl gap-5">
+      <LeakFlowSteps current={hasResult ? 2 : 1} />
       <section className="overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="preview-lookup-heading">
         <div className="border-b border-border p-4 sm:p-5">
           <h1 id="preview-lookup-heading" className="text-xl font-semibold tracking-tight">Truy vết rò rỉ</h1>

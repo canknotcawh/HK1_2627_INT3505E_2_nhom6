@@ -51,7 +51,7 @@ export function CanaryCodeLookup() {
       <form className="mt-3 flex flex-wrap gap-2" onSubmit={event => void search(event)}>
         <input value={code} onChange={event => setCode(event.target.value)} placeholder="CNR-xxxxxx"
           aria-label="Mã CNR trên ảnh" className="h-9 w-56 rounded-md border border-input bg-background px-3 font-mono text-sm" />
-        <Button type="submit" variant="outline" size="sm" disabled={busy}><Search aria-hidden="true" /> Tra mã</Button>
+        <Button type="submit" size="sm" disabled={busy}><Search aria-hidden="true" /> Tra mã</Button>
       </form>
       {error && <p className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
       {tokens && tokens.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Không có token nào khớp mã này.</p>}
