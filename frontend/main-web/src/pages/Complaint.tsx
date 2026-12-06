@@ -187,6 +187,12 @@ export default function Complaint() {
                                 </label>
                             ))}
                         </div>
+                        {reason === "OTHER" && (
+                            <label className="grid gap-1 text-sm font-medium">Mô tả lý do của bạn
+                                <textarea required autoFocus rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
+                                    placeholder="Bạn thấy điều gì bất thường? Ở đâu, vào lúc nào…" className={`${field} h-auto py-2`} />
+                            </label>
+                        )}
                     </Step>
 
                     <Step n={2} title="Ảnh bằng chứng" hint="PNG, JPG hoặc WebP, tối đa 5 MB. Ảnh càng nguyên vẹn, càng dễ truy vết.">
@@ -219,9 +225,11 @@ export default function Complaint() {
                         <label className="grid gap-1 text-sm font-medium">Đường dẫn nơi bạn thấy
                             <input type="url" maxLength={500} value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" className={field} />
                         </label>
-                        <label className="grid gap-1 text-sm font-medium">Ghi chú
-                            <textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn thấy ở đâu, vào lúc nào, trang nào của sách…" className={`${field} h-auto py-2`} />
-                        </label>
+                        {reason !== "OTHER" && (
+                            <label className="grid gap-1 text-sm font-medium">Ghi chú
+                                <textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn thấy ở đâu, vào lúc nào, trang nào của sách…" className={`${field} h-auto py-2`} />
+                            </label>
+                        )}
                     </Step>
 
                     <Step n={4} title="Người gửi" hint="Kết quả xử lý được gửi về email này.">

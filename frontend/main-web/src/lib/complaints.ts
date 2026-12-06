@@ -9,8 +9,7 @@ export const REASONS: Array<{ value: ComplaintReason; title: string; hint: strin
   { value: "FOUND_ONLINE", title: "Thấy nội dung sách trên website khác", hint: "Trang đọc online, kho tài liệu, blog hoặc diễn đàn." },
   { value: "SOCIAL_SHARE", title: "Thấy được chia sẻ trên mạng xã hội hoặc nhóm chat", hint: "Facebook, Zalo, Telegram, Discord…" },
   { value: "SOLD_COPY", title: "Thấy bản sao đang được bán hoặc phát tán", hint: "Sàn thương mại, file PDF được rao bán." },
-  { value: "WATERMARK_SEEN", title: "Ảnh có chữ watermark của thư viện", hint: "Thấy email hoặc mã CNR in chìm trên ảnh trang sách." },
-  { value: "OTHER", title: "Lý do khác", hint: "Mô tả ngắn bên dưới." },
+  { value: "OTHER", title: "Lý do khác", hint: "Nhập mô tả ngay bên dưới khi chọn mục này." },
 ];
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

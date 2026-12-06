@@ -152,7 +152,7 @@ export default function NavBar({ onMenu }: { onMenu?: () => void }) {
     };
 
     return (
-        <header className="sticky top-0 z-20 w-full border-b border-border bg-background/80 backdrop-blur-md">
+        <header className="sticky top-0 z-20 w-full bg-background/80 backdrop-blur-md">
             <div className="flex h-16 items-center gap-3 px-4 md:px-8">
                 {onMenu && (
                     <button type="button" onClick={onMenu} aria-label="Mở menu" className="rounded-lg p-2 hover:bg-muted lg:hidden">

@@ -12,15 +12,25 @@ test.describe("Màn báo cáo rò rỉ", () => {
     for (const step of ["Bạn thấy điều gì?", "Ảnh bằng chứng", "Thông tin thêm", "Người gửi"]) {
       await expect(page.getByText(step, { exact: true })).toBeVisible();
     }
-    await expect(page.getByRole("radio")).toHaveCount(5);
+    await expect(page.getByRole("radio")).toHaveCount(4);
     await expect(page.getByRole("radio", { name: /Thấy nội dung sách trên website khác/ })).toBeChecked();
   });
 
   test("chọn lý do khác thì radio đổi theo", async ({ page }) => {
     await page.goto("/complaint");
-    await page.getByRole("radio", { name: /Ảnh có chữ watermark/ }).check();
-    await expect(page.getByRole("radio", { name: /Ảnh có chữ watermark/ })).toBeChecked();
+    await page.getByRole("radio", { name: /Thấy bản sao đang được bán/ }).check();
+    await expect(page.getByRole("radio", { name: /Thấy bản sao đang được bán/ })).toBeChecked();
     await expect(page.getByRole("radio", { name: /Thấy nội dung sách trên website khác/ })).not.toBeChecked();
+  });
+
+  test("chọn Lý do khác thì hiện ô mô tả bắt buộc ngay bên dưới", async ({ page }) => {
+    await page.goto("/complaint");
+    await expect(page.getByLabel("Mô tả lý do của bạn")).toHaveCount(0);
+    await page.getByRole("radio", { name: /Lý do khác/ }).check();
+    const box = page.getByLabel("Mô tả lý do của bạn");
+    await expect(box).toBeVisible();
+    await expect(box).toHaveAttribute("required", "");
+    await expect(page.getByLabel("Ghi chú")).toHaveCount(0);
   });
 
   test("gửi thiếu ảnh bị chặn và báo lỗi", async ({ page }) => {
