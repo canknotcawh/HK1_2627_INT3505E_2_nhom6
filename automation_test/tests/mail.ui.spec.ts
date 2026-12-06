@@ -18,6 +18,7 @@ async function received(request: APIRequestContext, email: string, pattern: RegE
 
 test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua giao diện và Mailpit', async ({ page, request }) => {
   test.skip(!mailpit, 'Cần E2E_MAILPIT_URL và cấu hình gửi SMTP thử nghiệm');
+  test.setTimeout(120_000);
   const email = randomUUID() + '@example.test';
   const password = 'Lms!Aa9-' + randomUUID();
   const codePattern = /Mã xác minh của bạn là (\d{6})/;
@@ -35,7 +36,6 @@ test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua g
   };
 
   await test.step('TC-01 | Đăng ký và nhận OTP cho tài khoản mới', async () => {
-    await page.clock.install();
     await page.goto(readerUrl());
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký' }).click();
@@ -50,8 +50,9 @@ test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua g
     const wrongCode = firstCode === '000000' ? '111111' : '000000';
     await verify(wrongCode);
     await expect(page.getByRole('alert')).toBeVisible();
-    await page.clock.runFor(61_000);
-    await page.getByRole('button', { name: 'Gửi lại email', exact: true }).click();
+    const resend = page.getByRole('button', { name: 'Gửi lại email', exact: true });
+    await expect(resend).toBeEnabled({ timeout: 70_000 });
+    await resend.click();
     const nextCode = await received(request, email, codePattern, firstCode);
     await verify(nextCode);
     await expect(page.getByRole('heading', { name: 'Email đã được xác minh' })).toBeVisible();

@@ -29,7 +29,7 @@ test('TC-17 | Tìm theo từ khóa và mở đúng sách', async ({ page, reques
     await search.press('Enter');
     await page.getByRole('heading', { name: book.title, exact: true }).click();
     await expect(page).toHaveURL(new RegExp('/books/' + book.id + '$'));
-    await expect(page.getByRole('heading', { name: book.title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: book.title, exact: true })).toBeVisible();
     await expect(page.getByText('Đăng nhập để mượn', { exact: true })).toBeVisible();
   } finally {
     await retireBook(request, admin, book);
@@ -110,7 +110,8 @@ test('TC-16 | Cổng admin chặn tài khoản độc giả', async ({ page }) =
   await loginForm(page, 'READER');
   await expect(page).toHaveURL(new URL('/', readerUrl()).href);
   await page.goto(adminUrl() + '/admin/books');
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.getByRole('heading', { name: 'Tài khoản chưa có quyền quản trị' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quản lý sách' })).toHaveCount(0);
 });
 
 test('Admin đăng nhập, mở các màn hình quản lý và đăng xuất', async ({ page, request }) => {

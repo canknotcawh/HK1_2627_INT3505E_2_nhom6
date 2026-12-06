@@ -175,9 +175,9 @@ for (const withSignals of [true, false]) {
     );
 
     await openTrace(page);
-    await page.getByLabel('Mã CNR trên ảnh').fill(code);
-    await page.getByRole('button', { name: 'Tra mã', exact: true }).click();
     const lookup = page.getByRole('region', { name: 'Tra mã CNR trên ảnh' });
+    await lookup.getByRole('textbox', { name: 'Mã CNR trên ảnh', exact: true }).fill(code);
+    await lookup.getByRole('button', { name: 'Tra mã', exact: true }).click();
     await expect(lookup.getByText(bookTitle, { exact: false })).toBeVisible();
     await lookup.getByRole('button', { name: 'Xếp hạng nghi vấn', exact: true }).click();
     await lookup.getByRole('link', { name: 'Mở trang xếp hạng' }).click();

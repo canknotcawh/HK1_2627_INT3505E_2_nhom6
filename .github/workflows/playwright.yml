@@ -36,6 +36,11 @@ jobs:
             frontend/main-web/package-lock.json
             frontend/admin-web/package-lock.json
             automation_test/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install V6 PDF dependencies
+        run: python -m pip install -r backend/src/lms/page-matching/v6/requirements.txt
       - name: Install dependencies and Chromium
         run: |
           npm ci --prefix frontend/main-web

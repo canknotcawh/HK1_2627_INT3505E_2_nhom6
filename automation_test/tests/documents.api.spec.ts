@@ -7,11 +7,13 @@ const png = Buffer.from(
 );
 
 function samplePdf() {
+  const content = 'BT /F1 18 Tf 72 720 Td (Playwright library preview) Tj ET\n';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>',
-    '<< /Length 4 >>\nstream\nq\nQ\nendstream',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
   let pdf = '%PDF-1.4\n';
   const offsets = objects.map((object, index) => {
@@ -20,8 +22,9 @@ function samplePdf() {
     return String(offset).padStart(10, '0') + ' 00000 n \n';
   });
   const xref = pdf.length;
-  pdf += 'xref\n0 5\n0000000000 65535 f \n' + offsets.join('');
-  pdf += 'trailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n' + xref + '\n%%EOF\n';
+  const size = objects.length + 1;
+  pdf += 'xref\n0 ' + size + '\n0000000000 65535 f \n' + offsets.join('');
+  pdf += 'trailer\n<< /Root 1 0 R /Size ' + size + ' >>\nstartxref\n' + xref + '\n%%EOF\n';
   return Buffer.from(pdf, 'ascii');
 }
 
@@ -57,7 +60,10 @@ test('TC-24, TC-37, TC-39, TC-42, TC-43, TC-55 | API PDF, đọc thử và canar
     const original = await request.get(content, auth);
     await expect(original).toBeOK();
     expect(await original.body()).toEqual(sample);
-    expect(await json(await request.get(api(preview + '/source')))).toEqual({ hasPdf: true });
+    const readingAccess = api('/users/me/books/' + book.id + '/reading-access');
+    expect(await json(await request.get(readingAccess, bearer(reader)))).toMatchObject({
+      hasPreviewFile: true, canPreview: true,
+    });
     expect((await request.post(api(preview + '/sessions'))).status()).toBe(401);
 
     const reading = await json<{ token: string; pageCount: number; fingerprint: string }>(
