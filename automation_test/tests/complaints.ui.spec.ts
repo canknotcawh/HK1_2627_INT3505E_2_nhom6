@@ -197,6 +197,8 @@ test.describe('Khiếu nại admin-web', () => {
       for (const [otherStatus, code] of codes) {
         if (otherStatus !== status) await expect(cards.filter({ hasText: code })).toHaveCount(0);
       }
+      await tab.click();
+      await expect(cards.filter({ hasText: codes.get(status)! })).toBeVisible();
     });
   }
 });

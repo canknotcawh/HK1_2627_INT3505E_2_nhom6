@@ -88,4 +88,6 @@ test('admin-web 42 | Admin dùng main-web như bạn đọc', { tag: '@admin-web
   await expect(page.getByRole('heading', { name: 'Lịch sử mượn sách' })).toBeVisible();
   await page.goto(readerUrl() + '/profile');
   await expect(page.getByText(admin.user.email, { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Mở cổng quản trị', exact: true }).click();
+  await expect(page).toHaveURL(adminUrl() + '/admin/dashboard');
 });

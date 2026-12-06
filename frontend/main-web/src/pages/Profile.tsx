@@ -21,8 +21,21 @@ import { Button } from "@/components/ui/button";
 import { PASSWORD_RULES, isPasswordTooLong, isStrongPassword } from "@/lib/password-policy";
 import { listMyLoans } from "@/lib/loans";
 import type { LoanDto } from "@/lib/loans";
+import { getAccessToken, getRefreshToken } from "@/lib/auth-tokens";
 
 type Tab = "info" | "security";
+
+function openAdminWeb() {
+    const adminUrl = new URL(import.meta.env.VITE_ADMIN_WEB_URL || window.location.origin);
+    if (!import.meta.env.VITE_ADMIN_WEB_URL) adminUrl.port = "5175";
+    adminUrl.pathname = "/admin";
+    const accessToken = getAccessToken();
+    const refreshToken = getRefreshToken();
+    if (accessToken && refreshToken) {
+        adminUrl.hash = new URLSearchParams({ access_token: accessToken, refresh_token: refreshToken }).toString();
+    }
+    window.location.assign(adminUrl.toString());
+}
 
 function profileErrorMessage(error: unknown): string {
     if (!isAxiosError<{ code?: string }>(error)) {
@@ -231,6 +244,13 @@ export default function Profile() {
                             </div>
                         ))}
                     </div>
+
+                    {isAdmin && (
+                        <Button type="button" variant="outline" onClick={openAdminWeb} className="mt-5 w-full">
+                            <ShieldCheck aria-hidden="true" />
+                            Mở cổng quản trị
+                        </Button>
+                    )}
 
                     <button
                         type="button"

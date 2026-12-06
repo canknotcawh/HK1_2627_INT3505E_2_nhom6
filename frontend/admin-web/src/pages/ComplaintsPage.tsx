@@ -110,6 +110,7 @@ export default function ComplaintsPage() {
   }, [status, page]);
 
   const select = (value: ComplaintStatus | "") => {
+    if (value === status && page === 0) return;
     setLoading(true);
     setOpenId(null);
     setPage(0);
