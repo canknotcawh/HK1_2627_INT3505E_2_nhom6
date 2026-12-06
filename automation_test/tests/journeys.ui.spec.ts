@@ -8,14 +8,14 @@ function getResponse(page: Page, path: string) {
 }
 
 for (const path of ['/dashboard', '/explore', '/history', '/profile']) {
-  test('Khách được yêu cầu đăng nhập khi mở ' + path, async ({ page }) => {
+  test('Khách được yêu cầu đăng nhập khi mở ' + path, { tag: '@main-web' }, async ({ page }) => {
     await page.goto(readerUrl() + path);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
   });
 }
 
-test('TC-17 | Tìm theo từ khóa và mở đúng sách', async ({ page, request }) => {
+test('TC-17 | Tìm theo từ khóa và mở đúng sách', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
   try {
@@ -36,7 +36,7 @@ test('TC-17 | Tìm theo từ khóa và mở đúng sách', async ({ page, reques
   }
 });
 
-test('TC-15 | Đăng xuất và chặn truy cập trang tổng quan', async ({ page }) => {
+test('TC-15 | Đăng xuất và chặn truy cập trang tổng quan', { tag: '@main-web' }, async ({ page }) => {
   await page.goto(readerUrl() + '/login');
   await loginForm(page, 'READER');
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -59,7 +59,7 @@ test('TC-15 | Đăng xuất và chặn truy cập trang tổng quan', async ({ p
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test('Các trang xác minh email, quên mật khẩu và báo cáo mở được', async ({ page }) => {
+test('Các trang xác minh email, quên mật khẩu và báo cáo mở được', { tag: '@main-web' }, async ({ page }) => {
   await page.goto(readerUrl() + '/login');
   await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký' }).click();
   await expect(page.getByPlaceholder('Họ và tên')).toBeVisible();
@@ -72,7 +72,7 @@ test('Các trang xác minh email, quên mật khẩu và báo cáo mở được
   await expect(page.getByRole('heading', { name: 'Báo cáo rò rỉ nội dung sách' })).toBeVisible();
 });
 
-test('TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho', async ({ page, request }) => {
+test('TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
   let loanId: string | undefined;
@@ -104,7 +104,7 @@ test('TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho', a
   }
 });
 
-test('TC-16 | Cổng admin chặn tài khoản độc giả', async ({ page }) => {
+test('TC-16 | Cổng admin chặn tài khoản độc giả', { tag: '@admin-web' }, async ({ page }) => {
   await page.goto(adminUrl() + '/admin/books');
   await expect(page).toHaveURL(/\/admin\/login$/);
   await loginForm(page, 'READER');
@@ -114,7 +114,7 @@ test('TC-16 | Cổng admin chặn tài khoản độc giả', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Quản lý sách' })).toHaveCount(0);
 });
 
-test('Admin đăng nhập, mở các màn hình quản lý và đăng xuất', async ({ page, request }) => {
+test('Admin đăng nhập, mở các màn hình quản lý và đăng xuất', { tag: '@admin-web' }, async ({ page, request }) => {
   const reader = await session(request, 'READER');
   await page.goto(adminUrl() + '/admin/login');
   await loginForm(page, 'ADMIN');

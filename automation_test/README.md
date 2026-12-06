@@ -38,6 +38,8 @@ npm test
 ```
 
 - `npm run test:ui` chỉ chạy nhóm Chromium.
+- `npm run test:main-web` chạy các test giao diện bạn đọc.
+- `npm run test:admin-web` chạy các test giao diện quản trị, gồm các luồng liên cổng có thao tác chính ở cổng quản trị.
 - `npm run test:api` chỉ chạy nhóm API.
 - `npm run report` mở báo cáo HTML. Trace lỗi có thể chứa dữ liệu tài khoản.
 

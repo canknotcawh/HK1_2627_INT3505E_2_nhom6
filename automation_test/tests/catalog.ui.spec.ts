@@ -16,7 +16,7 @@ async function bookAction(page: Page, title: string, action: string) {
   await page.getByRole('menuitem', { name: action, exact: true }).click();
 }
 
-test('TC-21 | Admin thêm, sửa tựa sách và bạn đọc tìm thấy tựa mới', async ({ page, context, request }) => {
+test('TC-21 | Admin thêm, sửa tựa sách và bạn đọc tìm thấy tựa mới', { tag: '@admin-web' }, async ({ page, context, request }) => {
   const admin = await session(request, 'ADMIN');
   const title = newTitle();
   const revised = newTitle();
@@ -52,7 +52,7 @@ test('TC-21 | Admin thêm, sửa tựa sách và bạn đọc tìm thấy tựa 
   }
 });
 
-test('TC-22 | Số bản chỉnh trong cổng quản trị được lưu sau khi tải lại', async ({ page, request }) => {
+test('TC-22 | Số bản chỉnh trong cổng quản trị được lưu sau khi tải lại', { tag: '@admin-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
   try {
@@ -72,7 +72,7 @@ test('TC-22 | Số bản chỉnh trong cổng quản trị được lưu sau khi
   }
 });
 
-test('TC-23 | Ngừng lưu hành rồi khôi phục sách còn bản', async ({ page, context, request }) => {
+test('TC-23 | Ngừng lưu hành rồi khôi phục sách còn bản', { tag: '@admin-web' }, async ({ page, context, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
   try {
@@ -104,7 +104,7 @@ test('TC-23 | Ngừng lưu hành rồi khôi phục sách còn bản', async ({ 
   }
 });
 
-test('TC-25 và TC-27 | Thêm, đổi tên rồi xóa thể loại rỗng', async ({ page, request }) => {
+test('TC-25 và TC-27 | Thêm, đổi tên rồi xóa thể loại rỗng', { tag: '@admin-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const original = newTitle();
   const revised = newTitle();
@@ -148,7 +148,7 @@ test('TC-25 và TC-27 | Thêm, đổi tên rồi xóa thể loại rỗng', asyn
   }
 });
 
-test('TC-19 | Lọc danh mục theo thể loại trên web bạn đọc', async ({ page, request }) => {
+test('TC-19 | Lọc danh mục theo thể loại trên web bạn đọc', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const auth = bearer(admin);
   const topic = newTitle();
@@ -171,7 +171,7 @@ test('TC-19 | Lọc danh mục theo thể loại trên web bạn đọc', async 
   }
 });
 
-test('TC-63 | Đối chiếu chỉ số tổng quan với sách và lượt mượn mẫu', async ({ page, request }) => {
+test('TC-63 | Đối chiếu chỉ số tổng quan với sách và lượt mượn mẫu', { tag: '@admin-web' }, async ({ page, request }) => {
   type Overview = { totalUsers: number; activeBooks: number; loansByStatus: Record<string, number> };
   const admin = await session(request, 'ADMIN');
   const reader = await session(request, 'READER');
@@ -197,7 +197,7 @@ test('TC-63 | Đối chiếu chỉ số tổng quan với sách và lượt mư�
   }
 });
 
-test('TC-60 | Giao diện hiển thị lỗi 503 khi xếp hạng nghi vấn', async ({ page }) => {
+test('TC-60 | Giao diện hiển thị lỗi 503 khi xếp hạng nghi vấn', { tag: '@admin-web' }, async ({ page }) => {
   const message = 'Dịch vụ phân tích không khả dụng';
   await page.route('**/api/v1/admin/leak-predictions/analyze', async route => {
     if (route.request().method() !== 'POST') return route.continue();

@@ -16,7 +16,7 @@ async function received(request: APIRequestContext, email: string, pattern: RegE
   return value!;
 }
 
-test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua giao diện và Mailpit', async ({ page, request }) => {
+test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua giao diện và Mailpit', { tag: '@main-web' }, async ({ page, request }) => {
   test.skip(!mailpit, 'Cần E2E_MAILPIT_URL và cấu hình gửi SMTP thử nghiệm');
   test.setTimeout(120_000);
   const email = randomUUID() + '@example.test';

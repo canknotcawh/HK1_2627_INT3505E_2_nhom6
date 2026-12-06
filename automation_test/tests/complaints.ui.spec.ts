@@ -18,7 +18,7 @@ async function fillReport(page: Page) {
   return { email, form };
 }
 
-test('TC-49 | Gửi báo cáo có ảnh và tra cứu theo mã', async ({ page }) => {
+test('TC-49 | Gửi báo cáo có ảnh và tra cứu theo mã', { tag: '@main-web' }, async ({ page }) => {
   const { email, form } = await fillReport(page);
   await form.locator('input[type=file]').setInputFiles(evidenceFile);
   await expect(form.getByRole('img', { name: 'Ảnh bằng chứng đã chọn' })).toBeVisible();
@@ -31,7 +31,7 @@ test('TC-49 | Gửi báo cáo có ảnh và tra cứu theo mã', async ({ page }
   await expect(lookup.getByRole('status')).toContainText('Đang chờ quản trị viên xem xét');
 });
 
-test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và phản hồi', async ({ page, context }) => {
+test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và phản hồi', { tag: '@admin-web' }, async ({ page, context }) => {
   const bookId = randomUUID();
   const tokenId = randomUUID();
   const userId = randomUUID();
@@ -134,7 +134,7 @@ test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và
   });
 });
 
-test('TC-50 | Tệp văn bản bị từ chối khi gửi báo cáo', async ({ page }) => {
+test('TC-50 | Tệp văn bản bị từ chối khi gửi báo cáo', { tag: '@main-web' }, async ({ page }) => {
   const { form } = await fillReport(page);
   await form.locator('input[type=file]').setInputFiles({
     name: 'evidence.txt', mimeType: 'text/plain', buffer: Buffer.from('Không phải ảnh'),

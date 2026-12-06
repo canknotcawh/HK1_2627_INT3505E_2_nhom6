@@ -8,7 +8,7 @@ async function openLogin(page: Page) {
 }
 
 for (const duplicate of [true, false]) {
-  test(duplicate ? 'TC-02 | Đăng ký trùng email' : 'TC-03 | Mật khẩu đăng ký không đạt chính sách', async ({ page, request }) => {
+  test(duplicate ? 'TC-02 | Đăng ký trùng email' : 'TC-03 | Mật khẩu đăng ký không đạt chính sách', { tag: '@main-web' }, async ({ page, request }) => {
     await openLogin(page);
     await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký' }).click();
     await page.getByPlaceholder('Họ và tên', { exact: true }).fill(newTitle());
@@ -28,7 +28,7 @@ for (const duplicate of [true, false]) {
   });
 }
 
-test('TC-07 | Đăng nhập bạn đọc và kiểm tra đúng tài khoản', async ({ page, request }) => {
+test('TC-07 | Đăng nhập bạn đọc và kiểm tra đúng tài khoản', { tag: '@main-web' }, async ({ page, request }) => {
   const { user } = await session(request, 'READER');
   await openLogin(page);
   await loginForm(page, 'READER');
@@ -39,7 +39,7 @@ test('TC-07 | Đăng nhập bạn đọc và kiểm tra đúng tài khoản', as
   await expect(page.getByText(user.email, { exact: true }).last()).toBeVisible();
 });
 
-test('TC-08 | Sai mật khẩu', async ({ page }) => {
+test('TC-08 | Sai mật khẩu', { tag: '@main-web' }, async ({ page }) => {
   await openLogin(page);
   await page.getByPlaceholder('Email', { exact: true }).fill(credentials('READER').email);
   await page.getByPlaceholder('Mật khẩu', { exact: true }).fill(randomUUID());
@@ -48,7 +48,7 @@ test('TC-08 | Sai mật khẩu', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test('TC-12 | Cập nhật họ tên và tải lại hồ sơ', async ({ page, request }) => {
+test('TC-12 | Cập nhật họ tên và tải lại hồ sơ', { tag: '@main-web' }, async ({ page, request }) => {
   const reader = await session(request, 'READER');
   const fullName = newTitle();
   try {
@@ -72,7 +72,7 @@ test('TC-12 | Cập nhật họ tên và tải lại hồ sơ', async ({ page, r
   }
 });
 
-test('TC-18 | Tìm không có kết quả', async ({ page }) => {
+test('TC-18 | Tìm không có kết quả', { tag: '@main-web' }, async ({ page }) => {
   await page.goto(readerUrl());
   const search = page.getByLabel('Tìm kiếm sách', { exact: true });
   await search.fill(newTitle());
@@ -80,12 +80,12 @@ test('TC-18 | Tìm không có kết quả', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Không tìm thấy sách phù hợp' })).toBeVisible();
 });
 
-test('TC-20 | Chi tiết sách không tồn tại', async ({ page }) => {
+test('TC-20 | Chi tiết sách không tồn tại', { tag: '@main-web' }, async ({ page }) => {
   await page.goto(readerUrl() + '/books/' + randomUUID());
   await expect(page.getByRole('heading', { name: 'Không tìm thấy sách', exact: true })).toBeVisible();
 });
 
-test('TC-29 | Bạn đọc không thể mượn khi sách hết bản', async ({ page, request }) => {
+test('TC-29 | Bạn đọc không thể mượn khi sách hết bản', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin, 0);
   try {
@@ -106,7 +106,7 @@ test('TC-29 | Bạn đọc không thể mượn khi sách hết bản', async ({
   }
 });
 
-test('TC-39 | Sách không có PDF hoặc nguồn Google Books', async ({ page, request }) => {
+test('TC-39 | Sách không có PDF hoặc nguồn Google Books', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
   try {

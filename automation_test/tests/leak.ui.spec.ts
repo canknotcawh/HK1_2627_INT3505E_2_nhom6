@@ -41,7 +41,7 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
     v6: 'TC-54 | QR không khớp, dùng kết quả V6 vượt ngưỡng',
     unmatched: 'TC-56 | Ảnh không khớp không xác nhận phiên',
   };
-  test(titles[scenario], async ({ page }) => {
+  test(titles[scenario], { tag: '@admin-web' }, async ({ page }) => {
     let v6Calls = 0;
     await page.route(logs + '/original-page?**', route =>
       route.fulfill({ contentType: 'image/png', body: image.buffer }),
@@ -86,7 +86,7 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
   });
 }
 
-test('TC-65 | AI đọc watermark, hiển thị email và mã CNR, mở đúng sách', async ({ page }) => {
+test('TC-65 | AI đọc watermark, hiển thị email và mã CNR, mở đúng sách', { tag: '@admin-web' }, async ({ page }) => {
   await page.route(ai + '/read-watermark', async route => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().postDataBuffer()).toEqual(image.buffer);
@@ -114,7 +114,7 @@ test('TC-65 | AI đọc watermark, hiển thị email và mã CNR, mở đúng s
 
 for (const withSignals of [true, false]) {
   test(withSignals ? 'TC-55, TC-57 và TC-59 | Tra CNR, xếp hạng có bằng chứng và xem lại lịch sử'
-    : 'TC-58 | Xếp hạng khi không nhập trang và thời điểm', async ({ page }) => {
+    : 'TC-58 | Xếp hạng khi không nhập trang và thời điểm', { tag: '@admin-web' }, async ({ page }) => {
     const investigationId = 'saved-analysis';
     const summary = 'Nhận định AI từ dữ liệu phiên mẫu';
     let saved = false;

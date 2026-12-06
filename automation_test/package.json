@@ -4,6 +4,8 @@
   "scripts": {
     "test": "playwright test",
     "test:ui": "playwright test --project=chromium",
+    "test:main-web": "playwright test --project=chromium --grep @main-web",
+    "test:admin-web": "playwright test --project=chromium --grep @admin-web",
     "test:api": "playwright test --project=api",
     "report": "playwright show-report"
   },
