@@ -1,0 +1,110 @@
+name: Playwright
+
+on:
+  push:
+    branches: [automation-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E2E_READER_URL: http://127.0.0.1:5173
+      E2E_ADMIN_URL: http://127.0.0.1:5175
+      E2E_API_URL: http://127.0.0.1:8080
+      E2E_MAILPIT_URL: http://127.0.0.1:8025
+      E2E_READER_EMAIL: reader@example.test
+      E2E_ADMIN_EMAIL: admin@example.test
+      E2E_TARGET_EMAIL: target@example.test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/src/lms/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/main-web/package-lock.json
+            frontend/admin-web/package-lock.json
+            automation_test/package-lock.json
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci --prefix frontend/main-web
+          npm ci --prefix frontend/admin-web
+          cd automation_test
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start backend and create test accounts
+        working-directory: backend/src/lms
+        run: |
+          docker compose up -d --wait postgres mailpit
+          export JWT_SECRET="$(openssl rand -base64 32)"
+          export CANARY_IP_PEPPER="$(openssl rand -hex 32)"
+          export MAIN_WEB_URL="$E2E_READER_URL"
+          export EMAIL_VERIFICATION_RESEND_COOLDOWN=0s
+          export CANARY_GEOIP_ENABLED=false
+          bash ./mvnw -B -DskipTests package
+          java -jar target/*.jar > "$RUNNER_TEMP/lms-backend.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-all-errors --retry-delay 2 \
+            --max-time 5 "$E2E_API_URL/api/v1/public/books" > /dev/null
+
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          for role in READER ADMIN TARGET; do
+            echo "E2E_${role}_PASSWORD=$password" >> "$GITHUB_ENV"
+          done
+          docker compose exec -T postgres psql -U lms -d lms -v ON_ERROR_STOP=1 \
+            -v password="$password" -v reader_email="$E2E_READER_EMAIL" \
+            -v admin_email="$E2E_ADMIN_EMAIL" -v target_email="$E2E_TARGET_EMAIL" <<'SQL'
+          CREATE EXTENSION pgcrypto;
+          INSERT INTO app_user (id, email, full_name, role, password_hash, email_verified)
+          SELECT gen_random_uuid(), email, full_name, role, crypt(:'password', gen_salt('bf', 10)), TRUE
+          FROM (VALUES
+            (:'reader_email', 'Playwright Reader', 'USER'),
+            (:'admin_email', 'Playwright Admin', 'ADMIN'),
+            (:'target_email', 'Playwright Target', 'USER')
+          ) AS accounts(email, full_name, role);
+          SQL
+
+      - name: Start frontends
+        run: |
+          VITE_API_BASE_URL="$E2E_API_URL" VITE_ADMIN_WEB_URL="$E2E_ADMIN_URL" \
+            npm run dev --prefix frontend/main-web -- --host 127.0.0.1 --port 5173 --strictPort \
+            > "$RUNNER_TEMP/lms-reader.log" 2>&1 &
+          VITE_API_BASE_URL="$E2E_API_URL/api/v1" VITE_MAIN_WEB_URL="$E2E_READER_URL" \
+            npm run dev --prefix frontend/admin-web -- --host 127.0.0.1 --port 5175 --strictPort \
+            > "$RUNNER_TEMP/lms-admin.log" 2>&1 &
+          for url in "$E2E_READER_URL" "$E2E_ADMIN_URL"; do
+            curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 \
+              --max-time 5 "$url" > /dev/null
+          done
+
+      - name: Run Playwright
+        working-directory: automation_test
+        run: npm test
+
+      - name: Upload test report and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: automation_test/playwright-report/
+          retention-days: 7
+
+      - name: Upload service logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-service-logs
+          path: ${{ runner.temp }}/lms-*.log
+          retention-days: 7
