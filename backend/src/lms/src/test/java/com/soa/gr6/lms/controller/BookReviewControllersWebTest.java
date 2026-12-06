@@ -122,7 +122,7 @@ class BookReviewControllersWebTest {
         when(reviewService.checkEligibility(userId, bookId))
                 .thenReturn(ReviewEligibilityResponse.ofEligible());
 
-        mvc.perform(get("/api/v1/books/" + bookId + "/reviews/eligibility"))
+        mvc.perform(get("/api/v1/users/me/books/" + bookId + "/review-eligibility"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eligible").value(true))
                 .andExpect(jsonPath("$.alreadyReviewed").value(false));
@@ -133,9 +133,9 @@ class BookReviewControllersWebTest {
         when(reviewService.createReview(eq(userId), eq(bookId), any(ReviewRequest.class)))
                 .thenReturn(sampleReview());
 
-        String json = "{\"rating\":5,\"comment\":\"This book is an absolute masterpiece!\"}";
+        String json = "{\"bookId\":\"" + bookId + "\",\"rating\":5,\"comment\":\"This book is an absolute masterpiece!\"}";
 
-        mvc.perform(post("/api/v1/books/" + bookId + "/reviews")
+        mvc.perform(post("/api/v1/users/me/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
@@ -145,9 +145,9 @@ class BookReviewControllersWebTest {
 
     @Test
     void createReviewInvalidRatingReturns400() throws Exception {
-        String json = "{\"rating\":0,\"comment\":\"Too low rating\"}";
+        String json = "{\"bookId\":\"" + bookId + "\",\"rating\":0,\"comment\":\"Too low rating\"}";
 
-        mvc.perform(post("/api/v1/books/" + bookId + "/reviews")
+        mvc.perform(post("/api/v1/users/me/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isBadRequest());
@@ -158,18 +158,19 @@ class BookReviewControllersWebTest {
         when(reviewService.getUserReviewForBook(userId, bookId))
                 .thenReturn(Optional.of(sampleReview()));
 
-        mvc.perform(get("/api/v1/books/" + bookId + "/reviews/me"))
+        mvc.perform(get("/api/v1/users/me/reviews").param("bookId", bookId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(reviewId.toString()));
+                .andExpect(jsonPath("$.content[0].id").value(reviewId.toString()));
     }
 
     @Test
-    void getMyReviewReturns404WhenNotFound() throws Exception {
+    void getMyReviewReturnsEmptyPageWhenNotFound() throws Exception {
         when(reviewService.getUserReviewForBook(userId, bookId))
                 .thenReturn(Optional.empty());
 
-        mvc.perform(get("/api/v1/books/" + bookId + "/reviews/me"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/users/me/reviews").param("bookId", bookId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
     }
 
     @Test
@@ -179,7 +180,7 @@ class BookReviewControllersWebTest {
 
         String json = "{\"rating\":4,\"comment\":\"Still quite good after reread.\"}";
 
-        mvc.perform(put("/api/v1/reviews/" + reviewId)
+        mvc.perform(put("/api/v1/users/me/reviews/" + reviewId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isOk())
@@ -188,26 +189,26 @@ class BookReviewControllersWebTest {
 
     @Test
     void deleteReviewReturns204NoContent() throws Exception {
-        mvc.perform(delete("/api/v1/reviews/" + reviewId))
+        mvc.perform(delete("/api/v1/users/me/reviews/" + reviewId))
                 .andExpect(status().isNoContent());
 
         verify(reviewService).deleteReviewByUser(userId, reviewId);
     }
 
     @Test
-    void adminHideReviewReturns200() throws Exception {
-        mvc.perform(patch("/api/v1/admin/reviews/" + reviewId + "/hide"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Review has been hidden successfully"));
+    void adminHideReviewReturns204() throws Exception {
+        mvc.perform(patch("/api/v1/admin/reviews/" + reviewId).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"HIDDEN_BY_ADMIN\"}"))
+                .andExpect(status().isNoContent());
 
         verify(reviewService).hideReviewByAdmin(reviewId);
     }
 
     @Test
-    void adminRestoreReviewReturns200() throws Exception {
-        mvc.perform(patch("/api/v1/admin/reviews/" + reviewId + "/restore"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Review has been restored successfully"));
+    void adminRestoreReviewReturns204() throws Exception {
+        mvc.perform(patch("/api/v1/admin/reviews/" + reviewId).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"VISIBLE\"}"))
+                .andExpect(status().isNoContent());
 
         verify(reviewService).restoreReviewByAdmin(reviewId);
     }

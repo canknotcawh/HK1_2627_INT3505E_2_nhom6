@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,13 +32,13 @@ public class AdminPageMatchingController {
         this.qr = qr;
     }
 
-    @PostMapping(value = "/identify", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    @PostMapping(value = "/identifications", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<PageMatchingService.Result> identify(
             @RequestHeader("Content-Type") MediaType type, InputStream stream) throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(matching.identify(type, readImage(stream)));
     }
 
-    @PostMapping(value = "/align", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    @PostMapping(value = "/alignments", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<PageMatchingService.Result> align(
             @RequestHeader("Content-Type") MediaType type, InputStream stream) throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(matching.align(type, readImage(stream)));
@@ -55,21 +56,22 @@ public class AdminPageMatchingController {
         return image;
     }
 
-    @PostMapping(value = "/preprocess/{method}/{documentId}/{pageNumber}",
+    /** Tiền xử lý ảnh đã căn chỉnh theo trang gốc ({@code method} chọn thuật toán); trả ảnh PNG kết quả. */
+    @PostMapping(value = "/documents/{documentId}/pages/{pageNumber}/preprocessings",
             consumes = MediaType.IMAGE_PNG_VALUE, produces = MediaType.IMAGE_PNG_VALUE)
-    public ResponseEntity<byte[]> preprocess(@PathVariable String method, @PathVariable String documentId,
+    public ResponseEntity<byte[]> preprocess(@RequestParam String method, @PathVariable String documentId,
             @PathVariable int pageNumber, InputStream stream) throws IOException {
         requirePage(documentId, pageNumber);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
                 .body(matching.preprocess(method, documentId, pageNumber, readImage(stream, MAX_ALIGNED_BYTES)));
     }
 
-    @PostMapping(value = "/decode-qr", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    @PostMapping(value = "/qr-decodings", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<PreviewQrDecoder.Result> decodeQr(InputStream stream) throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(qr.decodeQr(readImage(stream)));
     }
 
-    @GetMapping(value = "/pages/{documentId}/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
+    @GetMapping(value = "/documents/{documentId}/pages/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> page(@PathVariable String documentId, @PathVariable int pageNumber) {
         requirePage(documentId, pageNumber);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)

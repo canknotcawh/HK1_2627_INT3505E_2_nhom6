@@ -16,7 +16,7 @@ import {
 const menuItem =
     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground";
 
-export default function NavBar({ onMenu }: { onMenu: () => void }) {
+export default function NavBar({ onMenu }: { onMenu?: () => void }) {
     const navigate = useNavigate();
     const { role, user, logout } = useAuth();
     const userId = user?.id;
@@ -154,9 +154,11 @@ export default function NavBar({ onMenu }: { onMenu: () => void }) {
     return (
         <header className="sticky top-0 z-20 w-full border-b border-border bg-background/80 backdrop-blur-md">
             <div className="flex h-16 items-center gap-3 px-4 md:px-8">
-                <button type="button" onClick={onMenu} aria-label="Mở menu" className="rounded-lg p-2 hover:bg-muted lg:hidden">
-                    <Menu className="size-5" aria-hidden="true" />
-                </button>
+                {onMenu && (
+                    <button type="button" onClick={onMenu} aria-label="Mở menu" className="rounded-lg p-2 hover:bg-muted lg:hidden">
+                        <Menu className="size-5" aria-hidden="true" />
+                    </button>
+                )}
 
                 {/* Search Bar with Suggestions */}
                 <div ref={searchRef} className="relative mx-auto min-w-0 max-w-2xl flex-1">

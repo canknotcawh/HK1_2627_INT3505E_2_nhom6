@@ -13,7 +13,7 @@ export function TokenSessions({ tokenId }: { tokenId: string }) {
 
   useEffect(() => {
     const request = new AbortController();
-    apiClient.get<PreviewLog[]>(logPath + "/by-canary", { params: { tokenId }, signal: request.signal })
+    apiClient.get<PreviewLog[]>(`/admin/canary-tokens/${tokenId}/preview-sessions`, { signal: request.signal })
       .then(({ data }) => { if (!request.signal.aborted) setSessions(data); })
       .catch(() => { if (!request.signal.aborted) setSessions([]); });
     return () => request.abort();
@@ -43,7 +43,7 @@ export function LinkedFingerprint({ fingerprint }: { fingerprint: string }) {
   useEffect(() => {
     if (!valid) return;
     const request = new AbortController();
-    apiClient.get<PreviewLog>(logPath + "/lookup", { params: { fingerprint }, signal: request.signal })
+    apiClient.get<PreviewLog>(`${logPath}/${encodeURIComponent(fingerprint)}`, { signal: request.signal })
       .then(({ data }) => {
         if (request.signal.aborted) return;
         setLog(data);

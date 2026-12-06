@@ -62,22 +62,22 @@ export type MyComplaint = {
 export const COMPLAINTS_SEEN_EVENT = "complaints:seen";
 
 export async function listMyComplaints(): Promise<MyComplaint[]> {
-  const response = await apiClient.get<MyComplaint[]>("/api/v1/complaints/mine");
+  const response = await apiClient.get<MyComplaint[]>("/api/v1/users/me/complaints");
   return response.data;
 }
 
 export async function fetchUnreadComplaintCount(): Promise<number> {
-  const response = await apiClient.get<{ count: number }>("/api/v1/complaints/mine/unread-count");
+  const response = await apiClient.get<{ count: number }>("/api/v1/users/me/complaints/unread-count");
   return response.data.count;
 }
 
 export async function markComplaintsSeen(): Promise<void> {
-  await apiClient.post("/api/v1/complaints/mine/seen");
+  await apiClient.patch("/api/v1/users/me/complaints", { unread: false });
   window.dispatchEvent(new Event(COMPLAINTS_SEEN_EVENT));
 }
 
 export async function lookupComplaint(code: string, email: string): Promise<ComplaintLookup> {
-  const response = await apiClient.get<ComplaintLookup>("/api/v1/public/complaints/status", { params: { code, email } });
+  const response = await apiClient.get<ComplaintLookup>(`/api/v1/public/complaints/${encodeURIComponent(code)}`, { params: { email } });
   return response.data;
 }
 

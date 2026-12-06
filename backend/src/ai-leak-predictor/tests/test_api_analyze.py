@@ -113,7 +113,7 @@ def test_analyze_endpoint_end_to_end_pipeline():
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     response = client.post(
-        "/api/v1/leak-predictions/analyze",
+        "/api/v1/leak-analyses",
         json={
             "from": T0.isoformat(),
             "to": (T0 + timedelta(hours=1)).isoformat(),
@@ -154,7 +154,7 @@ def test_analyze_empty_body_returns_empty_list_when_no_candidates():
     analyzer = GeminiLeakAnalyzer(settings)
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
-    response = client.post("/api/v1/leak-predictions/analyze")
+    response = client.post("/api/v1/leak-analyses")
 
     assert response.status_code == 200
     body = response.json()
@@ -169,13 +169,13 @@ def test_analyze_rejects_invalid_book_id_and_reversed_window():
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
     bad_book = client.post(
-        "/api/v1/leak-predictions/analyze",
+        "/api/v1/leak-analyses",
         json={"book_id": "invalid-uuid"},
     )
     assert bad_book.status_code == 422
 
     bad_window = client.post(
-        "/api/v1/leak-predictions/analyze",
+        "/api/v1/leak-analyses",
         json={
             "from": (T0 + timedelta(hours=2)).isoformat(),
             "to": T0.isoformat(),
@@ -202,7 +202,7 @@ def test_analyze_returns_503_when_gemini_key_missing_with_candidates():
     analyzer = GeminiLeakAnalyzer(settings)
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
-    response = client.post("/api/v1/leak-predictions/analyze")
+    response = client.post("/api/v1/leak-analyses")
 
     assert response.status_code == 503
 
@@ -216,7 +216,7 @@ def test_analyze_returns_503_when_database_unavailable():
     analyzer = GeminiLeakAnalyzer(settings)
     client = TestClient(create_app(settings=settings, repository=repo, analyzer=analyzer), headers=AUTH_HEADERS)
 
-    response = client.post("/api/v1/leak-predictions/analyze")
+    response = client.post("/api/v1/leak-analyses")
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Database unavailable."
@@ -233,11 +233,11 @@ def _empty_client(settings: Settings, headers: dict[str, str] | None = None) -> 
 def test_analyze_requires_internal_api_key():
     settings = Settings(_env_file=None, internal_api_key=INTERNAL_KEY)
 
-    missing = _empty_client(settings).post("/api/v1/leak-predictions/analyze", json={})
+    missing = _empty_client(settings).post("/api/v1/leak-analyses", json={})
     wrong = _empty_client(settings, {"X-Internal-Api-Key": "guess"}).post(
-        "/api/v1/leak-predictions/analyze", json={}
+        "/api/v1/leak-analyses", json={}
     )
-    ok = _empty_client(settings, AUTH_HEADERS).post("/api/v1/leak-predictions/analyze", json={})
+    ok = _empty_client(settings, AUTH_HEADERS).post("/api/v1/leak-analyses", json={})
 
     assert missing.status_code == 401
     assert wrong.status_code == 401
@@ -248,7 +248,7 @@ def test_analyze_fails_closed_when_internal_api_key_not_configured():
     settings = Settings(_env_file=None, internal_api_key="")
 
     response = _empty_client(settings, {"X-Internal-Api-Key": ""}).post(
-        "/api/v1/leak-predictions/analyze", json={}
+        "/api/v1/leak-analyses", json={}
     )
 
     assert response.status_code == 503
@@ -286,7 +286,7 @@ def test_analyze_lists_canary_match_first_without_calling_gemini_for_zero_scores
     )
 
     response = client.post(
-        "/api/v1/leak-predictions/analyze",
+        "/api/v1/leak-analyses",
         json={"book_id": str(book_id), "direct_match_user_ids": [str(u9)]},
     )
 
@@ -305,7 +305,7 @@ def test_analyze_rejects_invalid_direct_match_user_id():
         create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
     )
 
-    response = client.post("/api/v1/leak-predictions/analyze", json={"direct_match_user_ids": ["nope"]})
+    response = client.post("/api/v1/leak-analyses", json={"direct_match_user_ids": ["nope"]})
 
     assert response.status_code == 422
 
@@ -319,7 +319,7 @@ def test_analyze_accepts_page_number_and_capture_time_and_echoes_them():
     )
 
     response = client.post(
-        "/api/v1/leak-predictions/analyze",
+        "/api/v1/leak-analyses",
         json={"book_id": str(book_id), "page_number": 12, "captured_at": "2026-11-29T10:30:00Z"},
     )
 
@@ -336,4 +336,4 @@ def test_analyze_rejects_invalid_page_number():
         create_app(settings=settings, repository=repo, analyzer=GeminiLeakAnalyzer(settings)), headers=AUTH_HEADERS
     )
 
-    assert client.post("/api/v1/leak-predictions/analyze", json={"page_number": 0}).status_code == 422
+    assert client.post("/api/v1/leak-analyses", json={"page_number": 0}).status_code == 422

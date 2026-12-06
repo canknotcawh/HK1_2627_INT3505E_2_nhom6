@@ -267,8 +267,8 @@ def make_pdf():
 # --------------------------------------------------------------------------- kịch bản
 AU, PB, ME, AD = "/api/v1/public/auth", "/api/v1/public/books", "/api/v1/users/me", "/api/v1/admin"
 RF = "/api/v1/reader/files/{token}"
-RV = "/api/v1/books/{bookId}/reviews"
-R1 = "/api/v1/reviews/{reviewId}"
+RV = f"{ME}/reviews"
+R1 = f"{ME}/reviews/{{reviewId}}"
 T = f"{AD}/canary-tokens"
 F = f"{AD}/books/{{bookId}}/files"
 L = f"{AD}/loans/{{loanId}}"
@@ -335,15 +335,15 @@ call("post", f"{AU}/password-reset/confirm", 200, "Token lấy từ email",
 sql(f"update app_user set password_hash=null, google_subject='gg-{run}' where email='{address('googler')}'")
 call("post", f"{AU}/login", 409, "Tài khoản chỉ đăng nhập bằng Google",
      body={"email": address("googler"), "password": PASSWORD})
-call("post", f"{ME}/password", 409, "Tài khoản chỉ đăng nhập bằng Google", G,
+call("put", f"{ME}/password", 409, "Tài khoản chỉ đăng nhập bằng Google", G,
      body={"currentPassword": PASSWORD, "newPassword": PASSWORD + "4"})
 
 # 2. Hồ sơ --------------------------------------------------------------------
 call("get", ME, 200, "Xem hồ sơ", R)
 call("patch", ME, 200, "Đổi họ tên", R, body={"fullName": "Nguyễn Văn Đọc"})
-call("post", f"{ME}/password", 400, "Mật khẩu hiện tại sai", R,
+call("put", f"{ME}/password", 400, "Mật khẩu hiện tại sai", R,
      body={"currentPassword": "sai-mat-khau", "newPassword": PASSWORD})
-call("post", f"{ME}/password", 200, "Đổi mật khẩu đúng", O,
+call("put", f"{ME}/password", 200, "Đổi mật khẩu đúng", O,
      body={"currentPassword": PASSWORD, "newPassword": PASSWORD + "2"})
 O = sign_in("other", "token bạn đọc khác", PASSWORD + "2")["accessToken"]
 
@@ -354,9 +354,10 @@ cat2 = call("post", CAT, 201, "Tên thể loại mới", A, body={"name": f"Tạ
 call("put", CAT + "/{id}", 200, "Đổi tên", A, body={"name": f"Tạm 2 {run}"}, id=cat2["id"])
 call("put", CAT + "/{id}", 409, "Đổi sang tên đã tồn tại", A, body={"name": cat["name"]}, id=cat2["id"])
 call("put", CAT + "/{id}", 404, "Thể loại không tồn tại", A, body={"name": f"X {run}"}, id=NIL)
-call("post", CAT + "/{id}/merge", 422, "Gộp vào chính nó", A, body={"targetId": cat2["id"]}, id=cat2["id"])
-call("post", CAT + "/{id}/merge", 404, "Thể loại nguồn không tồn tại", A, body={"targetId": cat["id"]}, id=NIL)
-call("post", CAT + "/{id}/merge", 200, "Gộp hai thể loại", A, body={"targetId": cat["id"]}, id=cat2["id"])
+MERGE = f"{AD}/category-merges"
+call("post", MERGE, 422, "Gộp vào chính nó", A, body={"sourceId": cat2["id"], "targetId": cat2["id"]})
+call("post", MERGE, 404, "Thể loại nguồn không tồn tại", A, body={"sourceId": NIL, "targetId": cat["id"]})
+call("post", MERGE, 200, "Gộp hai thể loại", A, body={"sourceId": cat2["id"], "targetId": cat["id"]})
 cat3 = call("post", CAT, 201, "Tên thể loại mới", A, body={"name": f"Xóa {run}"})
 call("delete", CAT + "/{id}", 204, "Xóa thể loại rỗng", A, id=cat3["id"])
 call("delete", CAT + "/{id}", 404, "Thể loại không tồn tại", A, id=NIL)
@@ -387,17 +388,17 @@ C = B1 + "/copies"
 call("patch", C, 200, "Số bản hợp lệ", A, body={"totalCopies": 3, "availableCopies": 3}, bookId=bid)
 call("patch", C, 422, "Số bản còn lớn hơn tổng số", A, body={"totalCopies": 1, "availableCopies": 2}, bookId=bid)
 call("patch", C, 404, "Sách không tồn tại", A, body={"totalCopies": 1, "availableCopies": 1}, bookId=NIL)
-call("post", B1 + "/retire", 200, "Ngừng lưu hành", A, bookId=bid)
+RETIRED, ACTIVE = {"status": "RETIRED"}, {"status": "ACTIVE"}
+call("patch", B1, 200, "Ngừng lưu hành", A, body=RETIRED, bookId=bid)
 call("post", f"{ME}/loans", 422, "Sách đã ngừng lưu hành", R, body={"bookId": bid})
-call("post", B1 + "/activate", 200, "Kích hoạt lại", A, bookId=bid)
-for action in ("retire", "activate"):
-    call("post", f"{B1}/{action}", 404, "Sách không tồn tại", A, bookId=NIL)
+call("patch", B1, 200, "Kích hoạt lại", A, body=ACTIVE, bookId=bid)
+call("patch", B1, 404, "Sách không tồn tại", A, body=RETIRED, bookId=NIL)
 call("patch", C, 200, "Số bản hợp lệ", A, body={"totalCopies": 3, "availableCopies": 0}, bookId=bid2)
 call("post", f"{ME}/loans", 422, "Sách đã hết bản", R, body={"bookId": bid2})
 call("patch", C, 200, "Số bản hợp lệ", A, body={"totalCopies": 3, "availableCopies": 3}, bookId=bid2)
 call("get", f"{AD}/books", 200, "Tìm theo tên", A, query={"q": run})
 call("get", PB, 200, "Tìm theo từ khóa, còn sách", query={"q": run, "availability": "available", "sort": "title,asc"})
-call("get", f"{PB}/categories", 200, "Danh sách thể loại")
+call("get", "/api/v1/public/categories", 200, "Danh sách thể loại")
 call("get", CAT, 200, "Danh sách thể loại kèm số sách", A)
 call("get", f"{PB}/{{bookId}}", 200, "Sách tồn tại", bookId=bid)
 call("get", f"{PB}/{{bookId}}", 404, "Sách không tồn tại", bookId=NIL)
@@ -411,7 +412,7 @@ def upload(book_id, kind, expect, note, content=pdf, filename="giao-trinh.pdf", 
                 files={"kind": (None, kind.encode(), None), "file": (filename, content, ctype)})
 
 
-ACCESS = f"{ME}/books/{{bookId}}/access"
+ACCESS = f"{ME}/books/{{bookId}}/reading-links"
 call("post", ACCESS, 409, "Sách chưa có tệp PREVIEW", R, body={"purpose": "PREVIEW"}, bookId=bid)
 full = upload(bid, "FULL", 201, "PDF hợp lệ")
 preview = upload(bid, "PREVIEW", 201, "PDF hợp lệ")
@@ -433,15 +434,16 @@ lid = loan["id"]
 call("post", f"{ME}/loans", 409, "Đang mượn cuốn này", R, body={"bookId": bid})
 call("post", f"{ME}/loans", 404, "Sách không tồn tại", R, body={"bookId": NIL})
 call("get", f"{ME}/loans", 200, "Lọc lượt đang mượn", R, query={"status": "ACTIVE"})
-call("post", f"{ME}/loans/{{loanId}}/renew", 200, "Gia hạn lần đầu", R, loanId=lid)
-call("post", f"{ME}/loans/{{loanId}}/renew", 409, "Đã hết lượt gia hạn", R, loanId=lid)
+RENEW = f"{ME}/loans/{{loanId}}/renewals"
+call("post", RENEW, 201, "Gia hạn lần đầu", R, loanId=lid)
+call("post", RENEW, 409, "Đã hết lượt gia hạn", R, loanId=lid)
 call("get", RA, 200, "Đang mượn sách", R, bookId=bid)
 call("get", RA, 404, "Sách không tồn tại", R, bookId=NIL)
 call("post", ACCESS, 404, "Sách không tồn tại", R, body={"purpose": "PREVIEW"}, bookId=NIL)
 
 
 def issue(book_id, purpose="READ", token=None, note="Đủ quyền đọc"):
-    link = call("post", ACCESS, 200, note, token or R, body={"purpose": purpose}, bookId=book_id)
+    link = call("post", ACCESS, 201, note, token or R, body={"purpose": purpose}, bookId=book_id)
     value = link["url"].rsplit("/", 1)[-1]
     canary_tokens.add(value)
     return value
@@ -476,13 +478,14 @@ call("get", T + "/groups", 200, "Gom theo người đọc và sách", A)
 call("get", T + "/{tokenId}", 200, "Token tồn tại", A, tokenId=tid)
 call("get", T + "/{tokenId}/accesses", 200, "Token đã được đọc", A, tokenId=tid)
 call("get", T + "/{tokenId}/events", 200, "Token có sự kiện", A, tokenId=tid)
-call("get", T + "/lookup", 200, "Tra theo token đầy đủ", A, query={"value": canary})
-call("get", T + "/lookup", 400, "Tiền tố ngắn hơn 6 ký tự", A, query={"value": "ab"})
-call("get", T + "/lookup", 400, "Thiếu tham số value", A)
+call("get", T + "/matches", 200, "Tra theo token đầy đủ", A, query={"value": canary})
+call("get", T + "/matches", 400, "Tiền tố ngắn hơn 6 ký tự", A, query={"value": "ab"})
+call("get", T + "/matches", 400, "Thiếu tham số value", A)
 for suffix in ("", "/accesses", "/events"):
     call("get", T + "/{tokenId}" + suffix, 404, "Token không tồn tại", A, tokenId=NIL)
-call("post", T + "/{tokenId}/revoke", 404, "Token không tồn tại", A, tokenId=NIL)
-call("post", T + "/{tokenId}/revoke", 200, "Thu hồi token", A, body={"reason": "ADMIN"}, tokenId=tid)
+call("patch", T + "/{tokenId}", 404, "Token không tồn tại", A, body={"status": "REVOKED"}, tokenId=NIL)
+call("patch", T + "/{tokenId}", 400, "Trạng thái khác REVOKED", A, body={"status": "ACTIVE"}, tokenId=tid)
+call("patch", T + "/{tokenId}", 200, "Thu hồi token", A, body={"status": "REVOKED", "reason": "ADMIN"}, tokenId=tid)
 read(canary, 410, "Token đã bị thu hồi")
 
 expired = issue(bid)
@@ -491,9 +494,9 @@ sql("update canary_token set issued_at=now()-interval '2 hours', expires_at=now(
 read(expired, 410, "Token đã hết hạn")
 
 blocked = issue(bid)
-call("post", B1 + "/retire", 200, "Ngừng lưu hành", A, bookId=bid)
+call("patch", B1, 200, "Ngừng lưu hành", A, body=RETIRED, bookId=bid)
 read(blocked, 403, "Sách đã ngừng lưu hành")
-call("post", B1 + "/activate", 200, "Kích hoạt lại", A, bookId=bid)
+call("patch", B1, 200, "Kích hoạt lại", A, body=ACTIVE, bookId=bid)
 
 upload(bid2, "PREVIEW", 201, "PDF hợp lệ")
 lost_file = issue(bid2, "PREVIEW")
@@ -505,35 +508,36 @@ limited = issue(bid)
 for _ in range(121):
     status_expected = 200 if _ < 120 else 429
     read(limited, status_expected, "Quá 120 request/phút" if _ >= 120 else "Token còn hạn")
-call("post", T + "/revoke-for-user", 200, "Thu hồi mọi token của bạn đọc", A, body={"userId": ids["reader"]})
+call("post", f"{AD}/canary-token-revocations", 200, "Thu hồi mọi token của bạn đọc", A, body={"userId": ids["reader"]})
 for attempt in range(11):
-    call("post", ACCESS, 200 if attempt < 10 else 429,
+    call("post", ACCESS, 201 if attempt < 10 else 429,
          "Đủ quyền đọc" if attempt < 10 else "Quá 10 lần/phút", O, body={"purpose": "PREVIEW"}, bookId=bid)
 call("delete", F + "/{fileId}", 204, "Lưu trữ tệp", A, bookId=bid, fileId=preview["id"])
 
 # 6. Trả sách, quá hạn, mất sách ----------------------------------------------
-RET = f"{ME}/loans/{{loanId}}/return"
-call("post", RET, 404, "Lượt mượn của người khác", O, loanId=lid)
-call("post", RET, 200, "Gửi yêu cầu trả", R, loanId=lid)
-call("post", L + "/reject-return", 200, "Từ chối yêu cầu trả", A, loanId=lid)
-call("post", L + "/reject-return", 409, "Lượt mượn không chờ trả", A, loanId=lid)
+RET = f"{ME}/loans/{{loanId}}/return-request"
+REJECT = L + "/return-request"
+RETURNED, LOST = {"status": "RETURNED"}, {"status": "LOST"}
+call("put", RET, 404, "Lượt mượn của người khác", O, loanId=lid)
+call("put", RET, 200, "Gửi yêu cầu trả", R, loanId=lid)
+call("delete", REJECT, 200, "Từ chối yêu cầu trả", A, loanId=lid)
+call("delete", REJECT, 409, "Lượt mượn không chờ trả", A, loanId=lid)
 call("patch", C, 200, "Số bản hợp lệ", A, body={"totalCopies": 3, "availableCopies": 3}, bookId=bid)
-call("post", L + "/return", 422, "Số bản còn đã bằng tổng số", A, loanId=lid)
-call("post", L + "/lost", 422, "Không còn bản đang mượn để trừ", A, loanId=lid)
+call("patch", L, 422, "Số bản còn đã bằng tổng số", A, body=RETURNED, loanId=lid)
+call("patch", L, 422, "Không còn bản đang mượn để trừ", A, body=LOST, loanId=lid)
 call("patch", C, 200, "Số bản hợp lệ", A, body={"totalCopies": 3, "availableCopies": 2}, bookId=bid)
-call("post", L + "/return", 200, "Xác nhận đã trả", A, loanId=lid)
-call("post", L + "/return", 409, "Lượt mượn đã đóng", A, loanId=lid)
-call("post", L + "/lost", 409, "Lượt mượn đã đóng", A, loanId=lid)
-call("post", RET, 409, "Lượt mượn đã đóng", R, loanId=lid)
-call("post", f"{ME}/loans/{{loanId}}/renew", 409, "Lượt mượn đã đóng", R, loanId=lid)
-call("post", RET, 404, "Lượt mượn không tồn tại", R, loanId=NIL)
-call("post", f"{ME}/loans/{{loanId}}/renew", 404, "Lượt mượn không tồn tại", R, loanId=NIL)
+call("patch", L, 400, "Trạng thái do hệ thống tự chuyển", A, body={"status": "OVERDUE"}, loanId=lid)
+call("patch", L, 200, "Xác nhận đã trả", A, body=RETURNED, loanId=lid)
+call("patch", L, 409, "Lượt mượn đã đóng", A, body=RETURNED, loanId=lid)
+call("put", RET, 409, "Lượt mượn đã đóng", R, loanId=lid)
+call("post", RENEW, 409, "Lượt mượn đã đóng", R, loanId=lid)
+call("put", RET, 404, "Lượt mượn không tồn tại", R, loanId=NIL)
+call("post", RENEW, 404, "Lượt mượn không tồn tại", R, loanId=NIL)
 second_loan = call("post", f"{ME}/loans", 201, "Sách còn bản", O, body={"bookId": bid})
-call("post", L + "/lost", 200, "Báo mất sách", A, loanId=second_loan["id"])
-call("post", L + "/recover", 200, "Tìm lại được sách", A, loanId=second_loan["id"])
-call("post", L + "/recover", 409, "Lượt mượn không ở trạng thái mất", A, loanId=second_loan["id"])
-for suffix in ("return", "reject-return", "lost", "recover"):
-    call("post", f"{L}/{suffix}", 404, "Lượt mượn không tồn tại", A, loanId=NIL)
+call("patch", L, 200, "Báo mất sách", A, body=LOST, loanId=second_loan["id"])
+call("patch", L, 200, "Tìm lại được sách đã báo mất", A, body=RETURNED, loanId=second_loan["id"])
+call("patch", L, 404, "Lượt mượn không tồn tại", A, body=RETURNED, loanId=NIL)
+call("delete", REJECT, 404, "Lượt mượn không tồn tại", A, loanId=NIL)
 call("get", L, 404, "Lượt mượn không tồn tại", A, loanId=NIL)
 call("get", f"{AD}/loans", 200, "Danh sách lượt mượn", A)
 call("get", L, 200, "Lượt mượn tồn tại", A, loanId=lid)
@@ -541,22 +545,21 @@ call("get", f"{AD}/users/{{userId}}/loans", 200, "Lịch sử mượn", A, userI
 overdue = call("post", f"{ME}/loans", 201, "Sách còn bản", O, body={"bookId": bid2})
 sql("update loan set borrowed_at=now()-interval '30 days', due_at=now()-interval '10 days' "
     f"where id='{overdue['id']}'")
-call("post", f"{AD}/loans/mark-overdue", 200, "Có một lượt quá hạn", A)
+call("post", f"{AD}/loans/overdue-scans", 200, "Có một lượt quá hạn", A)
 
 # 7. Đánh giá -----------------------------------------------------------------
-ELIG, MINE = RV + "/eligibility", RV + "/me"
+ELIG = f"{ME}/books/{{bookId}}/review-eligibility"
 call("get", ELIG, 200, "Đã mượn và đã trả", R, bookId=bid)
 call("get", ELIG, 404, "Sách không tồn tại", R, bookId=NIL)
-call("get", MINE, 404, "Chưa viết đánh giá", R, bookId=bid)
-call("post", RV, 422, "Bình luận ngắn hơn 10 ký tự", R, body={"rating": 5, "comment": "ngắn"}, bookId=bid)
-call("post", RV, 403, "Chưa từng trả cuốn sách", R, body={"rating": 5}, bookId=bid2)
-call("post", RV, 404, "Sách không tồn tại", R, body={"rating": 5}, bookId=NIL)
+call("post", RV, 422, "Bình luận ngắn hơn 10 ký tự", R, body={"bookId": bid, "rating": 5, "comment": "ngắn"})
+call("post", RV, 403, "Chưa từng trả cuốn sách", R, body={"bookId": bid2, "rating": 5})
+call("post", RV, 404, "Sách không tồn tại", R, body={"bookId": NIL, "rating": 5})
 review = call("post", RV, 201, "Đủ điều kiện", R,
-              body={"rating": 5, "comment": "Sách trình bày rõ ràng, dễ theo dõi."}, bookId=bid)
+              body={"bookId": bid, "rating": 5, "comment": "Sách trình bày rõ ràng, dễ theo dõi."})
 rid = review["id"]
-call("post", RV, 409, "Đã đánh giá cuốn này", R, body={"rating": 5}, bookId=bid)
-call("get", MINE, 200, "Đã có đánh giá", R, bookId=bid)
-call("get", f"{ME}/reviews", 200, "Có đánh giá", R)
+call("post", RV, 409, "Đã đánh giá cuốn này", R, body={"bookId": bid, "rating": 5})
+call("get", RV, 200, "Đánh giá của tôi cho một cuốn sách", R, query={"bookId": bid})
+call("get", RV, 200, "Có đánh giá", R)
 call("put", R1, 200, "Chủ đánh giá sửa", R, body={"rating": 4, "comment": "Nội dung đủ mười ký tự"}, reviewId=rid)
 call("put", R1, 422, "Bình luận ngắn hơn 10 ký tự", R, body={"rating": 4, "comment": "ngắn"}, reviewId=rid)
 call("put", R1, 403, "Sửa đánh giá của người khác", O, body={"rating": 1}, reviewId=rid)
@@ -569,14 +572,16 @@ for suffix in ("", "/stats"):
     call("get", f"{PB}/{{bookId}}/reviews{suffix}", 404, "Sách không tồn tại", bookId=NIL)
 AR = f"{AD}/reviews/{{reviewId}}"
 call("get", f"{AD}/reviews", 200, "Danh sách đánh giá", A)
-call("patch", AR + "/hide", 200, "Ẩn đánh giá", A, reviewId=rid)
+HIDDEN, VISIBLE = {"status": "HIDDEN_BY_ADMIN"}, {"status": "VISIBLE"}
+call("patch", AR, 204, "Ẩn đánh giá", A, body=HIDDEN, reviewId=rid)
 call("put", R1, 422, "Đánh giá đang bị ẩn", R, body={"rating": 4}, reviewId=rid)
-call("patch", AR + "/restore", 200, "Khôi phục", A, reviewId=rid)
+call("patch", AR, 204, "Khôi phục", A, body=VISIBLE, reviewId=rid)
+call("patch", AR, 400, "Trạng thái không đổi được bằng tay", A, body={"status": "DELETED"}, reviewId=rid)
 call("delete", R1, 204, "Chủ đánh giá xóa", R, reviewId=rid)
-rid2 = call("post", RV, 201, "Đủ điều kiện", R, body={"rating": 3}, bookId=bid)["id"]
+rid2 = call("post", RV, 201, "Đủ điều kiện", R, body={"bookId": bid, "rating": 3})["id"]
 call("delete", AR, 204, "Admin xóa", A, reviewId=rid2)
-for method, suffix in (("patch", "/hide"), ("patch", "/restore"), ("delete", "")):
-    call(method, AR + suffix, 404, "Đánh giá không tồn tại", A, reviewId=NIL)
+call("patch", AR, 404, "Đánh giá không tồn tại", A, body=HIDDEN, reviewId=NIL)
+call("delete", AR, 404, "Đánh giá không tồn tại", A, reviewId=NIL)
 
 # 8. Sự kiện bảo mật, thống kê, người dùng ------------------------------------
 SE = "/api/v1/security-events"
@@ -588,15 +593,16 @@ call("get", f"{AD}/stats/overview", 200, "Số liệu tổng quan", A)
 call("get", f"{AD}/users", 200, "Tìm bạn đọc", A, query={"q": run, "role": "USER"})
 call("get", U, 200, "Người dùng tồn tại", A, userId=ids["reader"])
 call("get", U, 404, "Người dùng không tồn tại", A, userId=NIL)
-call("post", U + "/suspend", 422, "Tự khóa chính mình", A, userId=ids["admin"])
-call("post", U + "/demote", 422, "Tự hạ quyền chính mình", A, userId=ids["admin"])
-call("post", U + "/suspend", 200, "Khóa tài khoản", A, userId=ids["banned"])
+SUSPENDED = {"status": "SUSPENDED"}
+call("patch", U, 422, "Tự khóa chính mình", A, body=SUSPENDED, userId=ids["admin"])
+call("patch", U, 422, "Tự hạ quyền chính mình", A, body={"role": "USER"}, userId=ids["admin"])
+call("patch", U, 400, "Không gửi trường nào", A, body={}, userId=ids["second"])
+call("patch", U, 200, "Khóa tài khoản", A, body=SUSPENDED, userId=ids["banned"])
 call("post", f"{AU}/login", 403, "Tài khoản bị khóa", body={"email": address("banned"), "password": PASSWORD})
-call("post", U + "/reactivate", 200, "Mở khóa", A, userId=ids["second"])
-call("post", U + "/promote", 200, "Cấp quyền admin", A, userId=ids["second"])
-call("post", U + "/demote", 200, "Hạ quyền admin", A, userId=ids["second"])
-for action in ("suspend", "reactivate", "promote", "demote"):
-    call("post", f"{U}/{action}", 404, "Người dùng không tồn tại", A, userId=NIL)
+call("patch", U, 200, "Mở khóa", A, body={"status": "ACTIVE"}, userId=ids["second"])
+call("patch", U, 200, "Cấp quyền admin", A, body={"role": "ADMIN"}, userId=ids["second"])
+call("patch", U, 200, "Hạ quyền admin", A, body={"role": "USER"}, userId=ids["second"])
+call("patch", U, 404, "Người dùng không tồn tại", A, body={"status": "ACTIVE"}, userId=NIL)
 
 # 9. Quét lỗi chung: 400, 401, 403 --------------------------------------------
 BAD_BEARER = "token-khong-hop-le"
@@ -623,10 +629,12 @@ for method, template in ALL:
         if template.startswith(AD + "/"):
             call(method, template, 403, "Token không có quyền ADMIN", R, **good)
     bad_request = operation["responses"].get("400")
-    if not bad_request or template.startswith("/api/v1/reader/") or template.endswith("/lookup"):
+    if not bad_request or template.startswith("/api/v1/reader/") or template.endswith("/matches"):
         continue
     schema = json.dumps(bad_request["content"]["application/json"]["schema"])
-    if "SpringError" in schema:
+    raw_types = [t for t in operation.get("requestBody", {}).get("content", {})
+                 if t.startswith("image/") or t == "text/plain"]
+    if ("SpringError" in schema or "VALIDATION_FAILED" in bad_request["description"]) and not raw_types:
         parameters = operation.get("parameters", [])
         uuid_path = next((p["name"] for p in parameters if p["in"] == "path" and p["schema"].get("format") == "uuid"), None)
         bad_query = next((p["name"] for p in parameters if p["in"] == "query"

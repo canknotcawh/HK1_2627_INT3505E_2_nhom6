@@ -43,7 +43,7 @@ export default function CanaryManager() {
     setError(null);
     setNotice(null);
     try {
-      await apiClient.post(`/admin/canary-tokens/${token.id}/revoke`, { reason: reason.trim().toUpperCase() });
+      await apiClient.patch(`/admin/canary-tokens/${token.id}`, { status: "REVOKED", reason: reason.trim().toUpperCase() });
       setNotice(`Đã thu hồi token ${token.tokenPrefix}.`);
       forget(token.id);
       return true;

@@ -2,14 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, LoaderCircle, RotateCcw, AlertTriangle, PackageCheck } from "lucide-react";
 import apiClient from "../lib/api-client";
 import type { Page } from "../lib/page";
-import type { LoanDto, LoanStatus } from "../lib/loans";
+import { runLoanAction, scanOverdueLoans, type LoanAction, type LoanDto, type LoanStatus } from "../lib/loans";
 import { actionErrorMessage, listErrorMessage } from "../lib/http-errors";
 import { TruncatedText } from "../components/ui/truncated-text";
 import { RowActionMenuItem, RowActionsMenu } from "../components/ui/row-actions-menu";
 
 const PAGE_SIZE = 10;
-
-type LoanAction = "return" | "lost" | "recover";
 
 export default function Borrow() {
     const [loans, setLoans] = useState<LoanDto[]>([]);
@@ -45,8 +43,8 @@ export default function Borrow() {
         void loadLoans();
     }, [loadLoans]);
 
-    const performAction = async (loan: LoanDto, action: LoanAction) => {
-        const labels: Record<LoanAction, string> = {
+    const performAction = async (loan: LoanDto, action: Exclude<LoanAction, "reject-return">) => {
+        const labels: Record<Exclude<LoanAction, "reject-return">, string> = {
             return: "xác nhận trả",
             lost: "báo mất",
             recover: "thu hồi (đã tìm lại)",
@@ -57,7 +55,7 @@ export default function Borrow() {
         setError(null);
         setNotice(null);
         try {
-            await apiClient.post(`/admin/loans/${loan.id}/${action}`);
+            await runLoanAction(loan.id, action);
             setNotice(`Đã cập nhật khoản mượn "${loan.bookTitle}".`);
             await loadLoans();
         } catch (requestError) {
@@ -77,8 +75,8 @@ export default function Borrow() {
         setError(null);
         setNotice(null);
         try {
-            const response = await apiClient.post<{ updated: number }>("/admin/loans/mark-overdue");
-            setNotice(`Đã đánh dấu ${response.data.updated} khoản mượn quá hạn.`);
+            const updated = await scanOverdueLoans();
+            setNotice(`Đã đánh dấu ${updated} khoản mượn quá hạn.`);
             await loadLoans();
         } catch (requestError) {
             console.error("Không thể đánh dấu quá hạn:", requestError);

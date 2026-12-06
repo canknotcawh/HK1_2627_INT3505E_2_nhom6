@@ -36,7 +36,7 @@ $MainPort = 5173
 $AdminPort = 5175
 $AiPort = 6767
 $PageMatchingPort = 8092
-$ApiProbe = "http://localhost:$ApiPort/api/v1/public/books/categories"
+$ApiProbe = "http://localhost:$ApiPort/api/v1/public/categories"
 
 function Write-Step($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
 function Write-Ok($text)   { Write-Host "    [OK] $text" -ForegroundColor Green }

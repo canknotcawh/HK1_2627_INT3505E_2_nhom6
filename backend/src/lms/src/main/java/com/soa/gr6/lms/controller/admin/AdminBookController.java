@@ -1,10 +1,12 @@
 package com.soa.gr6.lms.controller.admin;
 
+import com.soa.gr6.lms.domain.enums.BookStatus;
 import com.soa.gr6.lms.dto.BookRequest;
 import com.soa.gr6.lms.dto.BookResponse;
 import com.soa.gr6.lms.service.BookService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -54,16 +56,17 @@ public class AdminBookController {
         return bookService.updateCopyCounts(bookId, request.totalCopies(), request.availableCopies());
     }
 
-    @PostMapping("/{bookId}/retire")
-    public BookResponse retireBook(@PathVariable UUID bookId) {
-        return bookService.retireBook(bookId);
-    }
-
-    @PostMapping("/{bookId}/activate")
-    public BookResponse activateBook(@PathVariable UUID bookId) {
-        return bookService.activateBook(bookId);
+    /** Đổi trạng thái lưu hành: {@code {"status": "RETIRED"}} ngừng lưu hành, {@code "ACTIVE"} lưu hành lại. */
+    @PatchMapping("/{bookId}")
+    public BookResponse updateStatus(@PathVariable UUID bookId, @Valid @RequestBody BookStatusRequest request) {
+        return request.status() == BookStatus.RETIRED
+                ? bookService.retireBook(bookId)
+                : bookService.activateBook(bookId);
     }
 
     public record CopyCountsRequest(@Min(0) int totalCopies, @Min(0) int availableCopies) {
+    }
+
+    public record BookStatusRequest(@NotNull BookStatus status) {
     }
 }

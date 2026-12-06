@@ -101,7 +101,7 @@ export async function analyzeLeakPredictions(
   payload: AnalyzeLeakPayload,
 ): Promise<LeakAnalysisResponse> {
   const response = await apiClient.post<LeakAnalysisResponse>(
-    "/admin/leak-predictions/analyze",
+    "/admin/leak-investigations",
     payload,
     { timeout: ANALYZE_TIMEOUT_MS },
   );
@@ -139,7 +139,7 @@ export type LeakInvestigationPage = {
 export const investigationSaved = new EventTarget();
 
 export async function listLeakInvestigations(page: number, signal?: AbortSignal): Promise<LeakInvestigationPage> {
-  const response = await apiClient.get<LeakInvestigationPage>("/admin/leak-predictions/investigations", {
+  const response = await apiClient.get<LeakInvestigationPage>("/admin/leak-investigations", {
     params: { page },
     signal,
   });
@@ -147,7 +147,7 @@ export async function listLeakInvestigations(page: number, signal?: AbortSignal)
 }
 
 export async function getLeakInvestigation(id: string, signal?: AbortSignal): Promise<LeakInvestigation> {
-  const response = await apiClient.get<LeakInvestigation>(`/admin/leak-predictions/investigations/${id}`, { signal });
+  const response = await apiClient.get<LeakInvestigation>(`/admin/leak-investigations/${id}`, { signal });
   return response.data;
 }
 
@@ -198,7 +198,7 @@ export type WatermarkTrace = {
 };
 
 export async function readWatermark(image: Blob): Promise<WatermarkTrace> {
-  const response = await apiClient.post<WatermarkTrace>("/admin/leak-predictions/read-watermark", image, {
+  const response = await apiClient.post<WatermarkTrace>("/admin/watermark-readings", image, {
     headers: { "Content-Type": image.type },
     timeout: 120_000,
   });

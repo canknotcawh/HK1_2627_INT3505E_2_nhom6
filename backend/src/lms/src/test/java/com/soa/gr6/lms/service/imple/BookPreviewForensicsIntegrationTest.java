@@ -126,7 +126,7 @@ class BookPreviewForensicsIntegrationTest {
                 new AdminBookPreviewController(service, mock(DevV6PreviewService.class))).build();
         var qrBox = BookPreviewQrMarks.originalBox(original.getWidth(), original.getHeight(), new Cell(2, 2));
         var qrCrop = qrOnlyPage.getSubimage(qrBox.x(), qrBox.y(), qrBox.width(), qrBox.height());
-        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
+        api.perform(post("/api/v1/admin/image-analyses").contentType(MediaType.IMAGE_PNG)
                         .content(BookPreviewImages.toPng(qrCrop)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QR_ONLY"))
@@ -142,7 +142,7 @@ class BookPreviewForensicsIntegrationTest {
         int left = previousQr.x() + previousQr.width() - 24;
         int cropWidth = qrBox.x() + qrBox.width() - left;
         var partialQr = qrOnlyPage.getSubimage(left, qrBox.y(), cropWidth, qrBox.height());
-        api.perform(post("/api/v1/admin/book-preview-logs/analyze-image").contentType(MediaType.IMAGE_PNG)
+        api.perform(post("/api/v1/admin/image-analyses").contentType(MediaType.IMAGE_PNG)
                         .content(BookPreviewImages.toPng(partialQr)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("QR_ONLY"))

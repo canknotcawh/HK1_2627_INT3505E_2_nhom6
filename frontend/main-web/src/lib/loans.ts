@@ -30,11 +30,11 @@ export async function borrowBook(bookId: string): Promise<LoanDto> {
 }
 
 export async function requestReturn(loanId: string): Promise<LoanDto> {
-  const response = await apiClient.post<LoanDto>(`/api/v1/users/me/loans/${loanId}/return`);
+  const response = await apiClient.put<LoanDto>(`/api/v1/users/me/loans/${loanId}/return-request`);
   return response.data;
 }
 
 export async function renewLoan(loanId: string): Promise<LoanDto> {
-  const response = await apiClient.post<LoanDto>(`/api/v1/users/me/loans/${loanId}/renew`);
+  const response = await apiClient.post<LoanDto>(`/api/v1/users/me/loans/${loanId}/renewals`);
   return response.data;
 }

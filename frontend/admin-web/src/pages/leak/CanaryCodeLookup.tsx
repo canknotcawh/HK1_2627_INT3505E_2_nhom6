@@ -29,7 +29,7 @@ export function CanaryCodeLookup() {
     setError("");
     setRanked(null);
     try {
-      const { data } = await apiClient.get<{ tokens: CanaryCodeToken[] }>("/admin/canary-tokens/lookup", {
+      const { data } = await apiClient.get<{ tokens: CanaryCodeToken[] }>("/admin/canary-tokens/matches", {
         params: { value: code.trim() },
       });
       setTokens(data.tokens);

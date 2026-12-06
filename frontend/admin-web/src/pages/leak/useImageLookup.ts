@@ -3,7 +3,6 @@ import { isAxiosError } from "axios";
 import apiClient from "../../lib/api-client";
 import { actionErrorMessage } from "../../lib/http-errors";
 import { lookupLegacyImage, prepareEvidence } from "./api";
-import { logPath } from "./types";
 import type { Analysis, LeakResult, PreviewLog } from "./types";
 
 type Evidence = { result: Analysis; uploadedImage: Blob };
@@ -51,7 +50,7 @@ export function useImageLookup() {
         setError("Không đọc được ảnh này. Hãy kiểm tra tệp hoặc thử ảnh PNG, JPG hay WebP.");
         return;
       }
-      const { data } = await apiClient.post<Analysis>(logPath + "/analyze-image", upload, {
+      const { data } = await apiClient.post<Analysis>("/admin/image-analyses", upload, {
         headers: { "Content-Type": upload.type },
       }).catch(requestError => {
         // Backend cũ chưa có endpoint phân tích: rơi xuống đường tra cũ.
@@ -65,7 +64,7 @@ export function useImageLookup() {
         setEvidence({ result: data, uploadedImage: upload });
       } else if (data) {
         setCheckingV6(true);
-        const { data: checked } = await apiClient.post<LeakResult>(logPath + "/check-leak", upload, {
+        const { data: checked } = await apiClient.post<LeakResult>("/admin/v6-leak-checks", upload, {
           headers: { "Content-Type": upload.type },
           timeout: 1_050_000,
         });

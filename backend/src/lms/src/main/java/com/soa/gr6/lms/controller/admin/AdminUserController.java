@@ -8,7 +8,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.soa.gr6.lms.domain.enums.UserRole;
 import com.soa.gr6.lms.domain.enums.UserStatus;
 import com.soa.gr6.lms.dto.AdminUserResponse;
+import com.soa.gr6.lms.exception.ApiException;
+import com.soa.gr6.lms.exception.ErrorCode;
 import com.soa.gr6.lms.security.AuthenticatedUser;
 import com.soa.gr6.lms.service.AdminUserService;
 
@@ -42,23 +45,30 @@ public class AdminUserController {
         return adminUserService.getUser(userId);
     }
 
-    @PostMapping("/{userId}/suspend")
-    public AdminUserResponse suspend(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID userId) {
-        return adminUserService.suspendUser(admin.id(), userId);
+    /**
+     * Cập nhật một phần: {@code status} (ACTIVE | SUSPENDED) để khóa/mở khóa, {@code role} (USER | ADMIN) để
+     * hạ/nâng quyền. Gửi ít nhất một trường; có cả hai thì đổi trạng thái trước rồi đổi vai trò.
+     */
+    @PatchMapping("/{userId}")
+    public AdminUserResponse update(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID userId,
+                                    @RequestBody AdminUserPatchRequest request) {
+        if (request == null || (request.status() == null && request.role() == null)) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+        AdminUserResponse result = null;
+        if (request.status() != null) {
+            result = request.status() == UserStatus.SUSPENDED
+                    ? adminUserService.suspendUser(admin.id(), userId)
+                    : adminUserService.reactivateUser(userId);
+        }
+        if (request.role() != null) {
+            result = request.role() == UserRole.ADMIN
+                    ? adminUserService.promoteToAdmin(userId)
+                    : adminUserService.demoteToUser(admin.id(), userId);
+        }
+        return result;
     }
 
-    @PostMapping("/{userId}/reactivate")
-    public AdminUserResponse reactivate(@PathVariable UUID userId) {
-        return adminUserService.reactivateUser(userId);
-    }
-
-    @PostMapping("/{userId}/promote")
-    public AdminUserResponse promote(@PathVariable UUID userId) {
-        return adminUserService.promoteToAdmin(userId);
-    }
-
-    @PostMapping("/{userId}/demote")
-    public AdminUserResponse demote(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID userId) {
-        return adminUserService.demoteToUser(admin.id(), userId);
+    public record AdminUserPatchRequest(UserStatus status, UserRole role) {
     }
 }

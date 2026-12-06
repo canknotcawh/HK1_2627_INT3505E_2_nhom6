@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/public/books")
+@RequestMapping("/api/v1/public")
 public class PublicBookController {
     private final BookService bookService;
 
@@ -23,7 +23,7 @@ public class PublicBookController {
         this.bookService = bookService;
     }
 
-    @GetMapping
+    @GetMapping("/books")
     public Page<BookResponse> searchBooks(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String category,
@@ -40,7 +40,7 @@ public class PublicBookController {
         return bookService.getCategories();
     }
 
-    @GetMapping("/{bookId}")
+    @GetMapping("/books/{bookId}")
     public BookResponse getBook(@PathVariable UUID bookId) {
         return bookService.getBook(bookId);
     }

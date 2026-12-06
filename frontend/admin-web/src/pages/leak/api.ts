@@ -1,5 +1,4 @@
 import apiClient from "../../lib/api-client";
-import { logPath } from "./types";
 import type { Filters, PreviewLog } from "./types";
 
 export function filterParams(page: number, filters: Filters) {
@@ -33,7 +32,7 @@ export async function prepareEvidence(file: Blob, allowJpeg = true): Promise<Blo
 
 export async function lookupLegacyImage(image: Blob): Promise<PreviewLog> {
   const png = await prepareEvidence(image, false);
-  const { data } = await apiClient.post<PreviewLog>(logPath + "/lookup-image", png, {
+  const { data } = await apiClient.post<PreviewLog>("/admin/preview-session-matches", png, {
     headers: { "Content-Type": "image/png" },
   });
   return data;

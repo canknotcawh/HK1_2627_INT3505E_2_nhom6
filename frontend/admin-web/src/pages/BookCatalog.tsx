@@ -227,7 +227,7 @@ export default function BookCatalog() {
     setError(null);
     setNotice(null);
     try {
-      await apiClient.post(`/admin/books/${book.id}/${nextAction}`);
+      await apiClient.patch(`/admin/books/${book.id}`, { status: nextAction === "retire" ? "RETIRED" : "ACTIVE" });
       setNotice(book.status === "ACTIVE" ? `Đã ngừng lưu hành “${book.title}”.` : `Đã khôi phục “${book.title}”.`);
       await loadBooks();
     } catch (requestError) {

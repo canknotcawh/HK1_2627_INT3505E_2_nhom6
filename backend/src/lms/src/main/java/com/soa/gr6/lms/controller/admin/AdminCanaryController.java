@@ -19,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/admin/canary-tokens")
+@RequestMapping("/api/v1/admin")
 public class AdminCanaryController {
 
     private final CanaryTokenService canaryTokenService;
@@ -38,7 +39,7 @@ public class AdminCanaryController {
         this.canaryTokenService = canaryTokenService;
     }
 
-    @GetMapping
+    @GetMapping("/canary-tokens")
     public Page<CanaryTokenSummary> list(@RequestParam(required = false) UUID bookId,
                                          @RequestParam(required = false) UUID userId,
                                          @RequestParam(required = false) String status,
@@ -49,45 +50,47 @@ public class AdminCanaryController {
     }
 
     /** Danh sách gom theo người đọc + sách; bấm vào một nhóm mới tải các token bên trong. */
-    @GetMapping("/groups")
+    @GetMapping("/canary-tokens/groups")
     public Page<CanaryGroupSummary> groups(@RequestParam(required = false) String q,
                                            @RequestParam(required = false) UUID bookId,
                                            @PageableDefault(size = 10) Pageable pageable) {
         return canaryTokenService.groups(bookId, q, pageable);
     }
 
-    @GetMapping("/{tokenId}")
+    @GetMapping("/canary-tokens/{tokenId}")
     public CanaryTokenDetail detail(@PathVariable UUID tokenId) {
         return canaryTokenService.detail(tokenId);
     }
 
-    @GetMapping("/{tokenId}/accesses")
+    @GetMapping("/canary-tokens/{tokenId}/accesses")
     public Page<CanaryAccessResponse> accesses(@PathVariable UUID tokenId,
                                                @PageableDefault(size = 20) Pageable pageable) {
         return canaryTokenService.accesses(tokenId, pageable);
     }
 
     /** Dòng thời gian mở/đóng/tải lại/hành vi đáng ngờ trên bản PDF của token. */
-    @GetMapping("/{tokenId}/events")
+    @GetMapping("/canary-tokens/{tokenId}/events")
     public Page<CanaryReadingEventResponse> events(@PathVariable UUID tokenId,
                                                    @PageableDefault(size = 20) Pageable pageable) {
         return canaryTokenService.readingEvents(tokenId, pageable);
     }
 
-    @GetMapping("/lookup")
+    /** Tra một giá trị canary (mã/URL trích từ tài liệu bị rò) ra token khớp. */
+    @GetMapping("/canary-tokens/matches")
     public CanaryLookupResult lookup(@RequestParam String value) {
         return canaryTokenService.lookup(value);
     }
 
-    @PostMapping("/{tokenId}/revoke")
+    /** Thu hồi một token: body {@code {"status":"REVOKED","reason":...}}. */
+    @PatchMapping("/canary-tokens/{tokenId}")
     public CanaryTokenDetail revoke(@PathVariable UUID tokenId,
-                                    @RequestBody(required = false) CanaryRevokeRequest request,
+                                    @Valid @RequestBody CanaryRevokeRequest request,
                                     @AuthenticationPrincipal AuthenticatedUser admin) {
-        CanaryRevokeReason reason = request == null ? CanaryRevokeReason.ADMIN : request.reasonOrDefault();
-        return canaryTokenService.revoke(tokenId, reason, admin == null ? null : admin.id());
+        return canaryTokenService.revoke(tokenId, request.reasonOrDefault(), admin == null ? null : admin.id());
     }
 
-    @PostMapping("/revoke-for-user")
+    /** Thu hồi hàng loạt mọi token còn hiệu lực của một người đọc (tuỳ chọn giới hạn theo sách). */
+    @PostMapping("/canary-token-revocations")
     public CanaryRevokeCountResponse revokeForUser(@Valid @RequestBody CanaryRevokeForUserRequest request) {
         return new CanaryRevokeCountResponse(
                 canaryTokenService.revokeForUser(request.userId(), request.bookId(), CanaryRevokeReason.SUSPENDED));

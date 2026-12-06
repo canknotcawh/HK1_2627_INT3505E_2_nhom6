@@ -102,7 +102,7 @@ export async function getBook(id: string): Promise<BookDto> {
 export const fetchBook = getBook;
 
 export async function fetchCategories(): Promise<string[]> {
-  const response = await apiClient.get<string[]>("/api/v1/public/books/categories");
+  const response = await apiClient.get<string[]>("/api/v1/public/categories");
   return response.data;
 }
 

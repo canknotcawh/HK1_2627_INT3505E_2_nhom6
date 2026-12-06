@@ -74,7 +74,7 @@ export type CanaryCodeToken = {
 
 export const noFilters: Filters = { q: "", from: "", to: "", canary: "" };
 
-export const logPath = "/admin/book-preview-logs";
+export const logPath = "/admin/preview-sessions";
 export const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" });
 export const inputClass = "h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 export const positiveColor = "text-green-700 dark:text-green-400";

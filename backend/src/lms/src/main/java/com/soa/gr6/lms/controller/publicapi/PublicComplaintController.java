@@ -9,6 +9,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,8 +62,9 @@ public class PublicComplaintController {
         return ResponseEntity.status(201).body(Map.of("code", code));
     }
 
-    @GetMapping("/status")
-    public ResponseEntity<ComplaintStatusResponse> status(@RequestParam("code") String code,
+    /** Tra trạng thái theo mã; email phải khớp người gửi để người khác không đoán mã mà xem được. */
+    @GetMapping("/{code}")
+    public ResponseEntity<ComplaintStatusResponse> status(@PathVariable("code") String code,
                                                           @RequestParam("email") String email) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(complaints.status(code, email));
     }

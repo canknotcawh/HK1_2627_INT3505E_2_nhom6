@@ -68,7 +68,7 @@ class RateLimitControllersWebTest {
         when(service.issue(eq(userId), eq(bookId), any(), any()))
                 .thenThrow(new ApiException(ErrorCode.RATE_LIMITED));
 
-        readingAccessMvc.perform(post("/api/v1/users/me/books/{bookId}/access", bookId)
+        readingAccessMvc.perform(post("/api/v1/users/me/books/{bookId}/reading-links", bookId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"purpose\":\"READ\"}"))
                 .andExpect(status().isTooManyRequests())

@@ -55,6 +55,7 @@ export async function fetchComplaintImage(id: string, signal?: AbortSignal): Pro
 }
 
 export async function resolveComplaint(id: string, body: { decision: "CONFIRMED" | "DISMISSED"; response: string }) {
-  const response = await apiClient.post<Complaint>(`/admin/complaints/${id}/resolve`, body);
+  const response = await apiClient.patch<Complaint>(`/admin/complaints/${id}`,
+    { status: body.decision, adminResponse: body.response });
   return response.data;
 }
