@@ -188,12 +188,15 @@ for (const withSignals of [true, false]) {
     await page.getByRole('button', { name: 'Xếp hạng nghi vấn', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Nhận định tổng hợp' })).toContainText(summary);
     await expect(page.getByRole('button', { name: new RegExp(readerName) })).toHaveAttribute('aria-expanded', 'true');
+    const evidence = page.getByRole('region', { name: 'Bằng chứng của hệ thống' });
+    const pageItem = evidence.getByRole('listitem').filter({ hasText: pageEvidence });
+    const timeItem = evidence.getByRole('listitem').filter({ hasText: timeEvidence });
     if (withSignals) {
-      await expect(page.getByText(pageEvidence, { exact: true })).toBeVisible();
-      await expect(page.getByText(timeEvidence, { exact: true })).toBeVisible();
+      await expect(pageItem).toBeVisible();
+      await expect(timeItem).toBeVisible();
     } else {
-      await expect(page.getByText(pageEvidence, { exact: true })).toHaveCount(0);
-      await expect(page.getByText(timeEvidence, { exact: true })).toHaveCount(0);
+      await expect(pageItem).toHaveCount(0);
+      await expect(timeItem).toHaveCount(0);
     }
     if (withSignals) {
       await page.getByRole('link', { name: 'Quay lại truy vết' }).click();

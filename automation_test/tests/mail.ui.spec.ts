@@ -91,6 +91,7 @@ test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua g
     await login(updatedPassword);
     await expect(page.getByRole('alert')).toHaveText('Email hoặc mật khẩu không đúng.');
     await login(newPassword);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByLabel('Họ và tên', { exact: true })).toHaveValue('Playwright Mailpit');
   });
 });
