@@ -16,7 +16,7 @@ async function received(request: APIRequestContext, email: string, pattern: RegE
   return value!;
 }
 
-test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua giao diện và Mailpit', { tag: '@main-web' }, async ({ page, request }) => {
+test('main-web 1, 4, 5, 6, 10, 13, 53 | Vòng đời tài khoản qua giao diện và Mailpit', { tag: '@main-web' }, async ({ page, request }) => {
   test.skip(!mailpit, 'Cần E2E_MAILPIT_URL và cấu hình gửi SMTP thử nghiệm');
   test.setTimeout(120_000);
   const email = randomUUID() + '@example.test';
@@ -59,6 +59,8 @@ test('TC-01, TC-04, TC-05, TC-06, TC-10, TC-13 | Vòng đời tài khoản qua g
     await login(password);
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto(readerUrl() + '/profile');
+    await expect(page.getByLabel('Họ và tên', { exact: true })).toHaveValue('Playwright Mailpit');
+    await expect(page.getByText(email, { exact: true }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
     await expect(page).toHaveURL(new URL('/', readerUrl()).href);
   });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { adminUrl, loginForm, readerUrl } from './support';
+import { adminUrl, api, bearer, json, loginForm, readerUrl, session } from './support';
 
 const evidencePng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/1sAAAAASUVORK5CYII=',
@@ -120,7 +120,7 @@ test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và
     await expect(admin.getByRole('button', { name: new RegExp(readerName) })).toBeVisible();
   });
 
-  await test.step('Admin phản hồi đúng khiếu nại và người gửi tra cứu kết quả', async () => {
+  await test.step('admin-web 46 | Admin phản hồi, người gửi tra cứu kết quả', async () => {
     await admin.goto(adminUrl() + '/admin/complaints');
     await complaintButton.click();
     await complaint.getByLabel('Phản hồi gửi độc giả').fill(complaintSummary);
@@ -132,6 +132,73 @@ test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và
     await expect(outcome).toContainText('Đã xác nhận và đang xử lý');
     await expect(outcome).toContainText(complaintSummary);
   });
+});
+
+test.describe('Khiếu nại admin-web', () => {
+  const statuses = [
+    ['PENDING', 'Chờ xử lý'],
+    ['CONFIRMED', 'Đã xác nhận'],
+    ['DISMISSED', 'Không đủ cơ sở'],
+  ] as const;
+  const codes = new Map<string, string>();
+  const note = 'Bằng chứng thử nghiệm ' + randomUUID();
+
+  test.beforeAll(async ({ request }) => {
+    const auth = bearer(await session(request, 'ADMIN'));
+    for (const [status] of statuses) {
+      const { code } = await json<{ code: string }>(await request.post(api('/public/complaints'), {
+        multipart: {
+          fullName: 'Playwright Reporter', email: randomUUID() + '@example.test',
+          reason: 'OTHER', description: note, image: evidenceFile,
+        },
+      }), 201);
+      codes.set(status, code);
+      if (status !== 'PENDING') {
+        const reports = await json<{ content: { id: string; code: string }[] }>(
+          await request.get(api('/admin/complaints'), { ...auth, params: { status: 'PENDING' } }),
+        );
+        const report = reports.content.find(item => item.code === code);
+        expect(report).toBeDefined();
+        await expect(await request.post(api('/admin/complaints/' + report!.id + '/resolve'), {
+          ...auth, data: { decision: status, response: 'Đã xem báo cáo thử nghiệm.' },
+        })).toBeOK();
+      }
+    }
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(adminUrl() + '/admin/login');
+    await loginForm(page, 'ADMIN');
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+    await page.goto(adminUrl() + '/admin/complaints');
+  });
+
+  test('admin-web 45 | Xem chi tiết khiếu nại mới', { tag: '@admin-web' }, async ({ page }) => {
+    const button = page.getByRole('button', { name: new RegExp(codes.get('PENDING')!) });
+    await expect(button).toContainText('Chờ xử lý');
+    await button.click();
+    const report = page.getByRole('listitem').filter({ has: button });
+    await expect(report).toContainText('Playwright Reporter');
+    await expect(report).toContainText('Lý do khác');
+    await expect(report).toContainText(note);
+    await expect(report.getByRole('img')).toBeVisible();
+  });
+
+  for (const [index, [status, label]] of statuses.entries()) {
+    test(`admin-web ${47 + index} | Lọc ${label}`, { tag: '@admin-web' }, async ({ page }) => {
+      await page.getByRole('tab', { name: 'Tất cả', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'Tất cả', exact: true })).toHaveAttribute('aria-selected', 'true');
+      const tab = page.getByRole('tab', { name: label, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      const cards = page.getByRole('main').getByRole('listitem');
+      await expect(cards.filter({ hasText: codes.get(status)! })).toBeVisible();
+      await expect(cards.filter({ hasNotText: label })).toHaveCount(0);
+      for (const [otherStatus, code] of codes) {
+        if (otherStatus !== status) await expect(cards.filter({ hasText: code })).toHaveCount(0);
+      }
+    });
+  }
 });
 
 test('TC-50 | Tệp văn bản bị từ chối khi gửi báo cáo', { tag: '@main-web' }, async ({ page }) => {

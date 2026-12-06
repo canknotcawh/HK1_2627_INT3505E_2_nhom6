@@ -148,7 +148,7 @@ test('TC-25 và TC-27 | Thêm, đổi tên rồi xóa thể loại rỗng', { ta
   }
 });
 
-test('TC-19 | Lọc danh mục theo thể loại trên web bạn đọc', { tag: '@main-web' }, async ({ page, request }) => {
+test('main-web 19, 55 | Tìm thể loại theo tên và lọc sách', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const auth = bearer(admin);
   const topic = newTitle();
@@ -162,10 +162,16 @@ test('TC-19 | Lọc danh mục theo thể loại trên web bạn đọc', { tag:
     }
     await page.goto(readerUrl() + '/categories');
     const filter = page.getByPlaceholder('Lọc thể loại theo tên…', { exact: true });
-    await filter.fill(topic);
+    await filter.fill(topic.slice(11));
+    await expect(page.getByText(topic, { exact: true })).toBeVisible();
+    await expect(page.getByText(other, { exact: true })).toHaveCount(0);
     await page.getByText(topic, { exact: true }).click();
     await expect(page.getByRole('heading', { name: books[0].title, exact: true })).toBeVisible();
     await expect(page.getByText(books[1].title, { exact: true })).toHaveCount(0);
+    await page.goBack();
+    await filter.clear();
+    await expect(page.getByText(topic, { exact: true })).toBeVisible();
+    await expect(page.getByText(other, { exact: true })).toBeVisible();
   } finally {
     for (const book of books) await retireBook(request, admin, book);
   }

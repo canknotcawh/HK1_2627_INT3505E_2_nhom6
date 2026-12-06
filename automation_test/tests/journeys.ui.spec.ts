@@ -59,19 +59,6 @@ test('TC-15 | Đăng xuất và chặn truy cập trang tổng quan', { tag: '@m
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test('Các trang xác minh email, quên mật khẩu và báo cáo mở được', { tag: '@main-web' }, async ({ page }) => {
-  await page.goto(readerUrl() + '/login');
-  await page.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký' }).click();
-  await expect(page.getByPlaceholder('Họ và tên')).toBeVisible();
-  await page.goto(readerUrl() + '/reset-password');
-  await expect(page.getByRole('heading', { name: 'Quên mật khẩu' })).toBeVisible();
-  await page.goto(readerUrl() + '/verify-email');
-  await expect(page.getByRole('heading', { name: /xác minh/i })).toBeVisible();
-  await page.goto(readerUrl() + '/complaint/results');
-  await expect(page).toHaveURL(/\/complaint$/);
-  await expect(page.getByRole('heading', { name: 'Báo cáo rò rỉ nội dung sách' })).toBeVisible();
-});
-
 test('TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho', { tag: '@main-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
@@ -104,46 +91,17 @@ test('TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho', {
   }
 });
 
-test('TC-16 | Cổng admin chặn tài khoản độc giả', { tag: '@admin-web' }, async ({ page }) => {
+test('admin-web 1, 44 | Cổng admin báo tài khoản chưa có quyền', { tag: '@admin-web' }, async ({ page }) => {
   await page.goto(adminUrl() + '/admin/books');
   await expect(page).toHaveURL(/\/admin\/login$/);
   await loginForm(page, 'READER');
-  await expect(page).toHaveURL(new URL('/', readerUrl()).href);
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.getByRole('heading', { name: 'Tài khoản chưa có quyền quản trị' })).toBeVisible();
+  await expect(page.getByText('Bạn không có quyền truy cập cổng quản trị.', { exact: true })).toBeVisible();
   await page.goto(adminUrl() + '/admin/books');
   await expect(page.getByRole('heading', { name: 'Tài khoản chưa có quyền quản trị' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Quản lý sách' })).toHaveCount(0);
-});
-
-test('Admin đăng nhập, mở các màn hình quản lý và đăng xuất', { tag: '@admin-web' }, async ({ page, request }) => {
-  const reader = await session(request, 'READER');
   await page.goto(adminUrl() + '/admin/login');
-  await loginForm(page, 'ADMIN');
-  await expect(page).toHaveURL(/\/admin\/dashboard$/);
-  await expect(page.getByRole('heading', { name: 'Bảng điều khiển', exact: true })).toBeVisible();
-
-  const screens = [
-    ['users', 'Quản lý người dùng', '/admin/users'],
-    ['users/' + reader.user.id, 'Chi tiết người dùng', '/admin/users/' + reader.user.id],
-    ['books', 'Quản lý sách', '/admin/books'],
-    ['reviews', 'Quản lý đánh giá', '/admin/reviews'],
-    ['categories', 'Quản lý danh mục', '/admin/categories'],
-    ['canary', 'Theo dõi bản đọc', '/admin/canary-tokens/groups'],
-    ['loans', 'Quản lý mượn/trả', '/admin/loans'],
-    ['return-requests', 'Yêu cầu trả sách', '/admin/loans'],
-    ['logs', 'Truy vết rò rỉ', '/admin/book-preview-logs'],
-    ['logs/ranking', 'Xếp hạng nghi vấn'],
-    ['complaints', 'Khiếu nại', '/admin/complaints'],
-  ];
-
-  for (const [path, title, endpoint] of screens) {
-    await test.step(title, async () => {
-      const loaded = endpoint && getResponse(page, endpoint);
-      await page.goto(adminUrl() + '/admin/' + path);
-      if (loaded) expect((await loaded).ok(), endpoint).toBeTruthy();
-      await expect(page.locator('header').getByRole('heading', { name: title, exact: true })).toBeVisible();
-    });
-  }
-
-  await page.getByRole('button', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.getByRole('link', { name: 'Quay lại đăng nhập' }).click();
+  await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
 });

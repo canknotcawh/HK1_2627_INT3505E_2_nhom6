@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate } from "react-router-dom";
 import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { isAxiosError } from "axios";
 import { Button } from "../components/ui/button";
@@ -26,17 +26,6 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!authenticated || !user || user.role === "ADMIN") return;
-
-    const mainWebUrl = new URL(import.meta.env.VITE_MAIN_WEB_URL || window.location.origin);
-    if (!import.meta.env.VITE_MAIN_WEB_URL) mainWebUrl.port = "5173";
-    mainWebUrl.pathname = "/";
-    mainWebUrl.search = "";
-    mainWebUrl.hash = "";
-    window.location.replace(mainWebUrl.toString());
-  }, [authenticated, user]);
 
   const checkAdminAccess = async () => {
     setChecking(true);
@@ -77,8 +66,14 @@ export default function Login() {
 
   if (authenticated && user && user.role !== "ADMIN") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-100 p-5">
-        <p className="text-sm text-neutral-600">Tài khoản bạn đọc không có quyền quản trị. Đang chuyển về cổng bạn đọc…</p>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-neutral-100 p-5 text-center">
+        <h1 className="text-xl font-semibold">Tài khoản chưa có quyền quản trị</h1>
+        <p className="text-sm text-neutral-600">
+          Bạn không có quyền truy cập cổng quản trị.
+        </p>
+        <Link to="/admin/login" replace onClick={logout} className="text-sm text-primary hover:underline focus-visible:underline">
+          Quay lại đăng nhập
+        </Link>
       </main>
     );
   }
