@@ -58,7 +58,7 @@ jobs:
           export MAIN_WEB_URL="$E2E_READER_URL"
           export EMAIL_VERIFICATION_RESEND_COOLDOWN=0s
           export CANARY_GEOIP_ENABLED=false
-          bash ./mvnw -B -DskipTests package
+          mvn -B -DskipTests package
           java -jar target/*.jar > "$RUNNER_TEMP/lms-backend.log" 2>&1 &
           curl --fail --silent --show-error --retry 60 --retry-all-errors --retry-delay 2 \
             --max-time 5 "$E2E_API_URL/api/v1/public/books" > /dev/null
