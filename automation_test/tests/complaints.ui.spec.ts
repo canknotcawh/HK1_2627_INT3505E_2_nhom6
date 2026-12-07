@@ -31,7 +31,7 @@ test('TC-49 | Gửi báo cáo có ảnh và tra cứu theo mã', { tag: '@main-w
   await expect(lookup.getByRole('status')).toContainText('Đang chờ quản trị viên xem xét');
 });
 
-test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và phản hồi', { tag: '@admin-web' }, async ({ page, context }) => {
+test('admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và phản hồi', { tag: '@admin-web' }, async ({ page, context }) => {
   const bookId = randomUUID();
   const tokenId = randomUUID();
   const userId = randomUUID();
@@ -126,6 +126,13 @@ test('TC-66 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và
     await complaint.getByLabel('Phản hồi gửi độc giả').fill(complaintSummary);
     await complaint.getByRole('button', { name: 'Xác nhận có rò rỉ' }).click();
     await expect(complaintButton).toContainText('Đã xác nhận');
+    await admin.reload();
+    await admin.getByRole('tab', { name: 'Đã xác nhận', exact: true }).click();
+    await expect(complaintButton).toContainText('Đã xác nhận');
+    await complaintButton.click();
+    await expect(complaint.getByText(complaintSummary, { exact: true })).toBeVisible();
+    await page.goto(readerUrl() + '/complaint');
+    await codeField.fill(code);
     await lookup.getByLabel('Email', { exact: true }).fill(email);
     await lookup.getByRole('button', { name: 'Tra cứu', exact: true }).click();
     const outcome = lookup.getByRole('status');
@@ -174,13 +181,25 @@ test.describe('Khiếu nại admin-web', () => {
   });
 
   test('admin-web 45 | Xem chi tiết khiếu nại mới', { tag: '@admin-web' }, async ({ page }) => {
-    const button = page.getByRole('button', { name: new RegExp(codes.get('PENDING')!) });
+    const { email, form } = await fillReport(page);
+    const reportNote = 'Ghi chú từ main-web ' + randomUUID();
+    await form.getByLabel(/Ghi chú thêm/).fill(reportNote);
+    await form.locator('input[type=file]').setInputFiles(evidenceFile);
+    await form.getByRole('button', { name: 'Gửi báo cáo' }).click();
+    const codeField = page.getByRole('region', { name: 'Tra cứu kết quả' }).getByLabel('Mã báo cáo');
+    await expect(codeField).toHaveValue(/^KN-/);
+    const code = await codeField.inputValue();
+
+    await page.goto(adminUrl() + '/admin/complaints');
+    await page.getByRole('tab', { name: 'Chờ xử lý', exact: true }).click();
+    const button = page.getByRole('button', { name: new RegExp(code) });
     await expect(button).toContainText('Chờ xử lý');
     await button.click();
     const report = page.getByRole('listitem').filter({ has: button });
-    await expect(report).toContainText('Playwright Reporter');
+    await expect(report).toContainText('Playwright Reader');
+    await expect(report).toContainText(email);
     await expect(report).toContainText('Lý do khác');
-    await expect(report).toContainText(note);
+    await expect(report).toContainText(reportNote);
     await expect(report.getByRole('img')).toBeVisible();
   });
 

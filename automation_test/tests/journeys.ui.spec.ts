@@ -101,6 +101,8 @@ test('admin-web 1, 44 | Cổng admin báo tài khoản chưa có quyền', { tag
   await page.goto(adminUrl() + '/admin/books');
   await expect(page.getByRole('heading', { name: 'Tài khoản chưa có quyền quản trị' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Quản lý sách' })).toHaveCount(0);
+  await page.goto(adminUrl() + '/admin/dashboard');
+  await expect(page.getByText('Bạn không có quyền truy cập cổng quản trị.', { exact: true })).toBeVisible();
   await page.goto(adminUrl() + '/admin/login');
   await page.getByRole('link', { name: 'Quay lại đăng nhập' }).click();
   await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { adminUrl, api, bearer, loginForm, readerUrl, session } from './support';
+import { adminUrl, api, bearer, createBook, json, loginForm, readerUrl, retireBook, session } from './support';
 
 test.describe('Tài khoản trên admin-web', () => {
   test.beforeEach(async ({ page }) => {
@@ -25,11 +25,15 @@ test.describe('Tài khoản trên admin-web', () => {
       });
       await search.fill(query);
       await result;
-      await expect(page.getByRole('row').filter({ hasText: user.email })).toContainText(user.fullName);
+      const row = page.getByRole('row').filter({ hasText: user.email });
+      await expect(row.getByRole('link', { name: user.fullName, exact: true })).toBeVisible();
+      await expect(row.getByText('Người dùng', { exact: true })).toBeVisible();
     }
     await page.getByRole('row').filter({ hasText: user.email }).getByRole('link', { name: user.fullName }).click();
     await expect(page).toHaveURL(new RegExp('/admin/users/' + user.id + '$'));
     await expect(page.getByRole('heading', { name: user.fullName })).toBeVisible();
+    await expect(page.getByText(user.email, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Người dùng', { exact: true })).toBeVisible();
   });
 
   test('admin-web 39 | Tra cứu tài khoản không tồn tại', { tag: '@admin-web' }, async ({ page }) => {
@@ -59,6 +63,7 @@ test.describe('Tài khoản trên admin-web', () => {
         await page.reload();
         await expect(page.getByRole('button', { name: undoLabel, exact: true })).toBeVisible();
         if (action === 'suspend') {
+          await expect(page.getByText('Đã khóa', { exact: true })).toBeVisible();
           const reader = await browser.newPage();
           try {
             await reader.goto(readerUrl() + '/login');
@@ -68,6 +73,7 @@ test.describe('Tài khoản trên admin-web', () => {
             await reader.close();
           }
         } else {
+          await expect(page.getByText('Admin', { exact: true })).toBeVisible();
           await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
           await page.getByPlaceholder('Tìm theo tên hoặc email').fill(user.email);
           await expect(page.getByRole('row').filter({ hasText: user.email })).toContainText('Admin');
@@ -81,13 +87,29 @@ test.describe('Tài khoản trên admin-web', () => {
 
 test('admin-web 42 | Admin dùng main-web như bạn đọc', { tag: '@admin-web' }, async ({ page, request }) => {
   const admin = await session(request, 'ADMIN');
-  await page.goto(readerUrl() + '/login');
-  await loginForm(page, 'ADMIN');
-  await expect(page).toHaveURL(readerUrl() + '/dashboard');
-  await page.getByRole('link', { name: 'Lịch sử', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lịch sử mượn sách' })).toBeVisible();
-  await page.goto(readerUrl() + '/profile');
-  await expect(page.getByText(admin.user.email, { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Mở cổng quản trị', exact: true }).click();
-  await expect(page).toHaveURL(adminUrl() + '/admin/dashboard');
+  const book = await createBook(request, admin);
+  let loanId: string | undefined;
+  try {
+    const loan = await json<{ id: string }>(await request.post(api('/users/me/loans'), {
+      ...bearer(admin), data: { bookId: book.id },
+    }), 201);
+    loanId = loan.id;
+
+    await page.goto(readerUrl() + '/login');
+    await loginForm(page, 'ADMIN');
+    await expect(page).toHaveURL(readerUrl() + '/dashboard');
+    await page.getByRole('link', { name: 'Lịch sử', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Lịch sử mượn sách' })).toBeVisible();
+    await expect(page.getByText(book.title, { exact: true }).filter({ visible: true })).toBeVisible();
+    await page.goto(readerUrl() + '/books/' + book.id);
+    await expect(page.getByRole('heading', { name: book.title, exact: true })).toBeVisible();
+
+    await page.goto(readerUrl() + '/profile');
+    await expect(page.getByText(admin.user.email, { exact: true }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Mở cổng quản trị', exact: true }).click();
+    await expect(page).toHaveURL(adminUrl() + '/admin/dashboard');
+  } finally {
+    if (loanId) await expect(await request.post(api('/admin/loans/' + loanId + '/return'), bearer(admin))).toBeOK();
+    await retireBook(request, admin, book);
+  }
 });
