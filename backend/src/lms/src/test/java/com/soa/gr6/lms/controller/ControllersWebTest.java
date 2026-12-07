@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -126,6 +127,11 @@ class ControllersWebTest {
                 Instant.now().plusSeconds(60), null, "ACTIVE", 0);
     }
 
+    private LoanResponse lostLoan(UUID owner) {
+        return new LoanResponse(loanId, bookId, "Clean Code", owner, "a@b.com", "A", Instant.now(),
+                Instant.now().plusSeconds(60), null, "LOST", 0);
+    }
+
     private AdminUserResponse adminUser() {
         return new AdminUserResponse(userId, "a@b.com", "A", UserRole.USER, UserStatus.ACTIVE, Instant.now(), Instant.now());
     }
@@ -186,25 +192,25 @@ class ControllersWebTest {
                 imageMatch, List.of(), null, null));
         byte[] original = {1, 2, 3};
         when(previewService.originalPage(log.fingerprint(), 27)).thenReturn(original);
-        var base = "/api/v1/admin/book-preview-logs";
+        var base = "/api/v1/admin/preview-sessions";
 
         mvc.perform(get(base)).andExpect(status().isOk()).andExpect(jsonPath("$.page.size").value(20))
                 .andExpect(jsonPath("$.content[0].fingerprint").value(log.fingerprint()))
                 .andExpect(jsonPath("$.content[0].readerName").value(log.readerName()));
-        mvc.perform(get(base + "/lookup").param("fingerprint", log.fingerprint()))
+        mvc.perform(get(base + "/{fingerprint}", log.fingerprint()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bookId").value(bookId.toString()))
                 .andExpect(jsonPath("$.readerName").value(log.readerName()));
-        mvc.perform(post(base + "/lookup-image").contentType(MediaType.IMAGE_PNG).content(new byte[]{1, 2, 3}))
+        mvc.perform(post("/api/v1/admin/preview-session-matches").contentType(MediaType.IMAGE_PNG).content(new byte[]{1, 2, 3}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bookId").value(bookId.toString()))
                 .andExpect(jsonPath("$.readerName").value(log.readerName()))
                 .andExpect(jsonPath("$.pageNumbers[0]").value(27))
                 .andExpect(jsonPath("$.confidencePercent").value(80.0));
-        mvc.perform(post(base + "/analyze-image").contentType(MediaType.IMAGE_JPEG).content(new byte[]{1, 2, 3}))
+        mvc.perform(post("/api/v1/admin/image-analyses").contentType(MediaType.IMAGE_JPEG).content(new byte[]{1, 2, 3}))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.status").value("QR_ONLY"))
                 .andExpect(jsonPath("$.qrTokens[0]").value(log.fingerprint()))
                 .andExpect(jsonPath("$.dwtStatus").value("CHECKED"));
-        mvc.perform(get(base + "/original-page").param("fingerprint", log.fingerprint()).param("pageNumber", "27"))
+        mvc.perform(get(base + "/{fingerprint}/pages/{page}", log.fingerprint(), 27))
                 .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string("Cache-Control", "no-store")).andExpect(content().bytes(original));
     }
@@ -234,8 +240,14 @@ class ControllersWebTest {
         mvc.perform(patch("/api/v1/admin/books/{id}/copies", bookId).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"totalCopies\":5,\"availableCopies\":4}"))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/books/{id}/retire", bookId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/books/{id}/activate", bookId)).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/admin/books/{id}", bookId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"RETIRED\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/admin/books/{id}", bookId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ACTIVE\"}"))
+                .andExpect(status().isOk());
+        verify(bookService).retireBook(bookId);
+        verify(bookService).activateBook(bookId);
+        mvc.perform(patch("/api/v1/admin/books/{id}", bookId).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -284,11 +296,21 @@ class ControllersWebTest {
         mvc.perform(get("/api/v1/admin/users/{id}/loans", userId).param("status", "ACTIVE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].bookTitle").value("Clean Code"));
-        mvc.perform(post("/api/v1/admin/loans/{id}/return", loanId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/loans/{id}/reject-return", loanId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/loans/{id}/lost", loanId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/loans/{id}/recover", loanId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/loans/mark-overdue"))
+        mvc.perform(patch("/api/v1/admin/loans/{id}", loanId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"RETURNED\"}"))
+                .andExpect(status().isOk());
+        verify(loanService).returnBook(loanId);
+        mvc.perform(delete("/api/v1/admin/loans/{id}/return-request", loanId)).andExpect(status().isOk());
+        verify(loanService).rejectReturnRequest(loanId);
+        mvc.perform(patch("/api/v1/admin/loans/{id}", loanId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"LOST\"}"))
+                .andExpect(status().isOk());
+        verify(loanService).markLost(loanId);
+        when(loanService.getLoan(loanId)).thenReturn(lostLoan(userId));
+        mvc.perform(patch("/api/v1/admin/loans/{id}", loanId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"RETURNED\"}"))
+                .andExpect(status().isOk());
+        verify(loanService).recoverLostLoan(loanId);
+        mvc.perform(patch("/api/v1/admin/loans/{id}", loanId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"OVERDUE\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/admin/loans/overdue-scans"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.updated").value(2));
     }
@@ -308,10 +330,20 @@ class ControllersWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].email").value("a@b.com"));
         mvc.perform(get("/api/v1/admin/users/{id}", userId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/users/{id}/suspend", userId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/users/{id}/reactivate", userId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/users/{id}/promote", userId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/admin/users/{id}/demote", userId)).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"SUSPENDED\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ACTIVE\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"USER\"}"))
+                .andExpect(status().isOk());
+        verify(adminUserService).suspendUser(userId, userId);
+        verify(adminUserService).reactivateUser(userId);
+        verify(adminUserService).promoteToAdmin(userId);
+        verify(adminUserService).demoteToUser(userId, userId);
+        mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     // ---- current user ----
@@ -361,7 +393,7 @@ class ControllersWebTest {
 
     @Test
     void authenticatedUserCanRequestPasswordChange() throws Exception {
-        mvc.perform(post("/api/v1/users/me/password").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/v1/users/me/password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"old-password\",\"newPassword\":\"New-password-123!\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").exists());
@@ -380,8 +412,8 @@ class ControllersWebTest {
         mvc.perform(post("/api/v1/users/me/loans").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":\"" + bookId + "\"}"))
                 .andExpect(status().isCreated());
-        mvc.perform(post("/api/v1/users/me/loans/{id}/return", loanId)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/users/me/loans/{id}/renew", loanId)).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/users/me/loans/{id}/return-request", loanId)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/users/me/loans/{id}/renewals", loanId)).andExpect(status().isCreated());
     }
 
     @Test
@@ -393,10 +425,10 @@ class ControllersWebTest {
     @Test
     void userCannotTouchSomeoneElsesLoan() throws Exception {
         when(loanService.getLoan(loanId)).thenReturn(loan(UUID.randomUUID()));
-        mvc.perform(post("/api/v1/users/me/loans/{id}/return", loanId))
+        mvc.perform(put("/api/v1/users/me/loans/{id}/return-request", loanId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("LOAN_NOT_FOUND"));
-        mvc.perform(post("/api/v1/users/me/loans/{id}/renew", loanId)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/users/me/loans/{id}/renewals", loanId)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -413,7 +445,7 @@ class ControllersWebTest {
                 .andExpect(status().isForbidden());
 
         org.mockito.Mockito.doThrow(new LoanNotFoundException(loanId)).when(loanService).getLoan(loanId);
-        mvc.perform(post("/api/v1/users/me/loans/{id}/return", loanId)).andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/users/me/loans/{id}/return-request", loanId)).andExpect(status().isNotFound());
     }
 
     // ---- password auth ----

@@ -9,8 +9,7 @@ export const REASONS: Array<{ value: ComplaintReason; title: string; hint: strin
   { value: "FOUND_ONLINE", title: "Thấy nội dung sách trên website khác", hint: "Trang đọc online, kho tài liệu, blog hoặc diễn đàn." },
   { value: "SOCIAL_SHARE", title: "Thấy được chia sẻ trên mạng xã hội hoặc nhóm chat", hint: "Facebook, Zalo, Telegram, Discord…" },
   { value: "SOLD_COPY", title: "Thấy bản sao đang được bán hoặc phát tán", hint: "Sàn thương mại, file PDF được rao bán." },
-  { value: "WATERMARK_SEEN", title: "Ảnh có chữ watermark của thư viện", hint: "Thấy email hoặc mã CNR in chìm trên ảnh trang sách." },
-  { value: "OTHER", title: "Lý do khác", hint: "Mô tả ngắn bên dưới." },
+  { value: "OTHER", title: "Lý do khác", hint: "Nhập mô tả ngay bên dưới khi chọn mục này." },
 ];
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -62,22 +61,22 @@ export type MyComplaint = {
 export const COMPLAINTS_SEEN_EVENT = "complaints:seen";
 
 export async function listMyComplaints(): Promise<MyComplaint[]> {
-  const response = await apiClient.get<MyComplaint[]>("/api/v1/complaints/mine");
+  const response = await apiClient.get<MyComplaint[]>("/api/v1/users/me/complaints");
   return response.data;
 }
 
 export async function fetchUnreadComplaintCount(): Promise<number> {
-  const response = await apiClient.get<{ count: number }>("/api/v1/complaints/mine/unread-count");
+  const response = await apiClient.get<{ count: number }>("/api/v1/users/me/complaints/unread-count");
   return response.data.count;
 }
 
 export async function markComplaintsSeen(): Promise<void> {
-  await apiClient.post("/api/v1/complaints/mine/seen");
+  await apiClient.patch("/api/v1/users/me/complaints", { unread: false });
   window.dispatchEvent(new Event(COMPLAINTS_SEEN_EVENT));
 }
 
 export async function lookupComplaint(code: string, email: string): Promise<ComplaintLookup> {
-  const response = await apiClient.get<ComplaintLookup>("/api/v1/public/complaints/status", { params: { code, email } });
+  const response = await apiClient.get<ComplaintLookup>(`/api/v1/public/complaints/${encodeURIComponent(code)}`, { params: { email } });
   return response.data;
 }
 

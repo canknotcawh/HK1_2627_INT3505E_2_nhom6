@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class AdminLeakPredictionControllerWebTest {
 
-    private static final String URL = "/api/v1/admin/leak-predictions/analyze";
+    private static final String URL = "/api/v1/admin/leak-investigations";
 
     private final LeakPredictionService service = mock(LeakPredictionService.class);
     private final LeakInvestigationService investigations = mock(LeakInvestigationService.class);
@@ -78,7 +78,7 @@ class AdminLeakPredictionControllerWebTest {
 
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"book_id\":\"" + bookId + "\",\"top_k\":10}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json(aiJson));
 
@@ -93,7 +93,7 @@ class AdminLeakPredictionControllerWebTest {
 
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"direct_match_token_id\":\"" + tokenId + "\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         verify(service).analyze(argThat((LeakAnalysisRequest r) -> tokenId.equals(r.directMatchTokenId())),
                 eq(adminId));
@@ -128,9 +128,9 @@ class AdminLeakPredictionControllerWebTest {
 
         mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"direct_match_token_id\":\"" + tokenId + "\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(header().string("Location",
-                        "/api/v1/admin/leak-predictions/investigations/" + investigationId));
+                        "/api/v1/admin/leak-investigations/" + investigationId));
     }
 
     @Test
@@ -154,7 +154,7 @@ class AdminLeakPredictionControllerWebTest {
                 UUID.randomUUID(), "reader@lms.local", new BigDecimal("41.7"), "Tóm tắt", null);
         when(investigations.list(1, bookId)).thenReturn(new PageImpl<>(List.of(row), PageRequest.of(1, 20), 21));
 
-        mockMvc.perform(get(URL.replace("analyze", "investigations"))
+        mockMvc.perform(get(URL)
                         .param("page", "1").param("bookId", bookId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].bookTitle").value("Sách A"))
@@ -168,7 +168,7 @@ class AdminLeakPredictionControllerWebTest {
         UUID id = UUID.randomUUID();
         when(investigations.get(id)).thenThrow(new ApiException(ErrorCode.LEAK_INVESTIGATION_NOT_FOUND));
 
-        mockMvc.perform(get(URL.replace("analyze", "investigations/" + id)))
+        mockMvc.perform(get(URL + "/" + id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("LEAK_INVESTIGATION_NOT_FOUND"));
     }

@@ -24,7 +24,7 @@ export function LookupTab({ linkedTokenId, activity, busyId, onRevoke }: {
   useEffect(() => {
     if (!linkedTokenId) return;
     const request = new AbortController();
-    apiClient.get<LookupResult>("/admin/canary-tokens/lookup", { params: { value: linkedTokenId }, signal: request.signal })
+    apiClient.get<LookupResult>("/admin/canary-tokens/matches", { params: { value: linkedTokenId }, signal: request.signal })
       .then(response => setResult(response.data))
       .catch(requestError => {
         if (!request.signal.aborted) setError(actionErrorMessage(requestError, "Không tra cứu được token."));
@@ -39,7 +39,7 @@ export function LookupTab({ linkedTokenId, activity, busyId, onRevoke }: {
     setError(null);
     setResult(null);
     try {
-      const response = await apiClient.get<LookupResult>("/admin/canary-tokens/lookup", { params: { value: value.trim() } });
+      const response = await apiClient.get<LookupResult>("/admin/canary-tokens/matches", { params: { value: value.trim() } });
       setResult(response.data);
     } catch (requestError) {
       setError(actionErrorMessage(requestError, "Không tra cứu được token."));

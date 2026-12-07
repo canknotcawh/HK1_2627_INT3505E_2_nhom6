@@ -29,7 +29,7 @@ test('TC-57, TC-58 và TC-59 | Phân tích AI trên fixture thật và đọc k�
     to: new Date(capturedAt + 60 * 60_000).toISOString(),
   };
   const analyze = (signals: { page_number?: number; captured_at?: string }) =>
-    request.post(api('/admin/leak-predictions/analyze'), { ...auth, timeout: 100_000, data: { ...data, ...signals } });
+    request.post(api('/admin/leak-investigations'), { ...auth, timeout: 100_000, data: { ...data, ...signals } });
 
   const withSignals = await analyze({ page_number: pageNumber, captured_at: new Date(capturedAt).toISOString() });
   const featured = await json<Analysis>(withSignals);
@@ -49,7 +49,7 @@ test('TC-57, TC-58 và TC-59 | Phân tích AI trên fixture thật và đọc k�
   expect(kinds).not.toContain('near-capture-time');
 
   const location = withSignals.headers().location ?? '';
-  expect(location).toMatch(/^\/api\/v1\/admin\/leak-predictions\/investigations\/[\w-]+$/);
+  expect(location).toMatch(/^\/api\/v1\/admin\/leak-investigations\/[\w-]+$/);
   const history = await json<{ result: Analysis }>(await request.get(new URL(location, api('/')).href, auth));
   expect(history.result).toEqual(featured);
 });

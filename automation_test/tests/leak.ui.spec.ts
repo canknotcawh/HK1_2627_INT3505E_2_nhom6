@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { adminUrl, loginForm } from './support';
 
-const logs = '**/api/v1/admin/book-preview-logs';
-const ai = '**/api/v1/admin/leak-predictions';
+const adminApi = '**/api/v1/admin';
 const bookId = '00000000-0000-4000-8000-000000000001';
 const tokenId = '00000000-0000-4000-8000-000000000002';
 const userId = '00000000-0000-4000-8000-000000000003';
@@ -43,10 +42,10 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
   };
   test(titles[scenario], { tag: '@admin-web' }, async ({ page }) => {
     let v6Calls = 0;
-    await page.route(logs + '/original-page?**', route =>
+    await page.route(adminApi + '/preview-sessions/*/pages/*', route =>
       route.fulfill({ contentType: 'image/png', body: image.buffer }),
     );
-    await page.route(logs + '/analyze-image', async route => {
+    await page.route(adminApi + '/image-analyses', async route => {
       expect(route.request().method()).toBe('POST');
       expect(route.request().postDataBuffer()).toEqual(image.buffer);
       await route.fulfill({ json: {
@@ -55,7 +54,7 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
         qrRegions: [], alignment: null, session: scenario === 'qr' ? session : null,
       } });
     });
-    await page.route(logs + '/check-leak', async route => {
+    await page.route(adminApi + '/v6-leak-checks*', async route => {
       v6Calls += 1;
       expect(route.request().postDataBuffer()).toEqual(image.buffer);
       await route.fulfill({ json: scenario === 'v6' ? {
@@ -65,8 +64,8 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
         status: 'no_match', elapsedMs: 200, top1: 'unmatched', scores: { unmatched: -0.1 },
       } });
     });
-    await page.route(logs + '/lookup?**', async route => {
-      expect(new URL(route.request().url()).searchParams.get('fingerprint')).toBe(session.fingerprint);
+    await page.route(adminApi + '/preview-sessions/' + session.fingerprint, async route => {
+      expect(new URL(route.request().url()).pathname.split('/').at(-1)).toBe(session.fingerprint);
       await route.fulfill({ json: session });
     });
     await openTrace(page);
@@ -87,7 +86,7 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
 }
 
 test('TC-65 | AI đọc watermark, hiển thị email và mã CNR, mở đúng sách', { tag: '@admin-web' }, async ({ page }) => {
-  await page.route(ai + '/read-watermark', async route => {
+  await page.route(adminApi + '/watermark-readings', async route => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().postDataBuffer()).toEqual(image.buffer);
     await route.fulfill({ json: {
@@ -145,14 +144,14 @@ for (const withSignals of [true, false]) {
       windowFrom: result.window.from, windowTo: result.window.to, model: result.model,
       candidateCount: 1, suspectCount: 1, topSuspectEmail: email, summary,
     };
-    await page.route('**/api/v1/admin/canary-tokens/lookup?**', async route => {
+    await page.route('**/api/v1/admin/canary-tokens/matches?**', async route => {
       expect(new URL(route.request().url()).searchParams.get('value')).toBe(code);
       await route.fulfill({ json: { tokens: [{
         id: tokenId, tokenPrefix: 'cnr_Ab1234', purpose: 'READ', issuedAt: timestamp,
         book: { id: bookId, title: bookTitle }, user: { id: userId, email, fullName: readerName },
       }] } });
     });
-    await page.route(ai + '/analyze', async route => {
+    await page.route(adminApi + '/leak-investigations', async route => {
       analyses += 1;
       const body = route.request().postDataJSON();
       expect(body).toMatchObject({ book_id: bookId, direct_match_token_id: tokenId });
@@ -166,11 +165,14 @@ for (const withSignals of [true, false]) {
       saved = true;
       await route.fulfill({ json: result });
     });
-    await page.route(ai + '/investigations?**', route => route.fulfill({ json: {
-      content: saved ? [investigation] : [],
-      page: { number: 0, size: 20, totalPages: saved ? 1 : 0, totalElements: saved ? 1 : 0 },
-    } }));
-    await page.route(ai + '/investigations/' + investigationId, route =>
+    await page.route(url => url.pathname === '/api/v1/admin/leak-investigations', route => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      return route.fulfill({ json: {
+        content: saved ? [investigation] : [],
+        page: { number: 0, size: 20, totalPages: saved ? 1 : 0, totalElements: saved ? 1 : 0 },
+      } });
+    });
+    await page.route(adminApi + '/leak-investigations/' + investigationId, route =>
       route.fulfill({ json: { ...investigation, result } }),
     );
 

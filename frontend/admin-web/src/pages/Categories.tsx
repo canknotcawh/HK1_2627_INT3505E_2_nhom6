@@ -108,7 +108,7 @@ export default function Categories() {
     const source = mergeSource;
     const target = categories.find(category => category.id === mergeTarget);
     void run(source.id, async () => {
-      await apiClient.post(`/admin/categories/${source.id}/merge`, { targetId: mergeTarget });
+      await apiClient.post("/admin/category-merges", { sourceId: source.id, targetId: mergeTarget });
       setMergeSource(null);
       setNotice(`Đã gộp “${source.name}” vào “${target?.name ?? ""}”.`);
     }, "Không gộp được thể loại.");

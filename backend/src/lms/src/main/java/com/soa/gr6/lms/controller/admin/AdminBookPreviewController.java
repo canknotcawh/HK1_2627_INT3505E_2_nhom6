@@ -10,6 +10,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -23,8 +24,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Phiên xem thử (preview) và các công cụ dò ảnh rò rỉ từ preview. Mỗi phiên xem thử được định danh bằng
+ * fingerprint nhúng trong ảnh; ROLE_ADMIN do rule /api/v1/admin/** của SecurityConfig áp.
+ */
 @RestController
-@RequestMapping("/api/v1/admin/book-preview-logs")
+@RequestMapping("/api/v1/admin")
 public class AdminBookPreviewController {
     private final BookPreviewService previews;
     private final DevV6PreviewService v6;
@@ -34,20 +39,22 @@ public class AdminBookPreviewController {
         this.v6 = v6;
     }
 
-    @PostMapping(path = "/check-leak", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    /** Dò một ảnh chụp màn hình với kho trang gốc V6 (mỗi lần dò là một lượt kiểm tra mới). */
+    @PostMapping(path = "/v6-leak-checks", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<JsonNode> checkLeak(InputStream image, @RequestHeader("Content-Type") MediaType type)
             throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(v6.checkLeak(type, image));
     }
 
-    @GetMapping(value = "/leak-reference", produces = MediaType.IMAGE_PNG_VALUE)
-    public ResponseEntity<byte[]> leakReference(@RequestParam("bookId") UUID bookId,
-            @RequestParam("pdfVersion") String pdfVersion, @RequestParam("pageNumber") int pageNumber) throws IOException {
+    /** Ảnh trang gốc của một phiên bản PDF, để đặt cạnh ảnh rò khi so sánh. */
+    @GetMapping(value = "/books/{bookId}/pdf-versions/{pdfVersion}/pages/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> leakReference(@PathVariable("bookId") UUID bookId,
+            @PathVariable("pdfVersion") String pdfVersion, @PathVariable("pageNumber") int pageNumber) throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
                 .body(v6.leakReference(new Selection(bookId, pdfVersion, pageNumber)));
     }
 
-    @GetMapping
+    @GetMapping("/preview-sessions")
     public ResponseEntity<PagedModel<BookPreviewLogResponse>> list(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "q", required = false) String q,
@@ -58,22 +65,24 @@ public class AdminBookPreviewController {
                 .body(new PagedModel<>(previews.logs(page, q, from, to, hasCanary)));
     }
 
-    @GetMapping("/by-canary")
-    public ResponseEntity<List<BookPreviewLogResponse>> byCanary(@RequestParam("tokenId") UUID tokenId) {
+    @GetMapping("/canary-tokens/{tokenId}/preview-sessions")
+    public ResponseEntity<List<BookPreviewLogResponse>> byCanary(@PathVariable("tokenId") UUID tokenId) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(previews.logsByCanary(tokenId));
     }
 
-    @GetMapping("/lookup")
-    public ResponseEntity<BookPreviewLogResponse> lookup(@RequestParam("fingerprint") String fingerprint) {
+    @GetMapping("/preview-sessions/{fingerprint}")
+    public ResponseEntity<BookPreviewLogResponse> lookup(@PathVariable("fingerprint") String fingerprint) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(previews.lookup(fingerprint));
     }
 
-    @PostMapping(path = "/lookup-image", consumes = MediaType.IMAGE_PNG_VALUE)
+    /** Tìm phiên xem thử khớp với một ảnh PNG (đọc fingerprint nhúng trong ảnh). */
+    @PostMapping(path = "/preview-session-matches", consumes = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<BookPreviewLogResponse> lookupImage(InputStream png) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(previews.lookupImage(png));
     }
 
-    @PostMapping(path = "/analyze-image", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    /** Phân tích ảnh rò rỉ (không lưu lại): giải mã dấu vết và so với trang gốc nếu có tham chiếu. */
+    @PostMapping(path = "/image-analyses", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<BookPreviewAnalysisResponse> analyzeImage(InputStream image,
             @RequestParam(name = "referenceFingerprint", required = false) String referenceFingerprint,
             @RequestParam(name = "referencePage", required = false) Integer referencePage) {
@@ -81,9 +90,9 @@ public class AdminBookPreviewController {
                 .body(previews.analyzeImage(image, referenceFingerprint, referencePage));
     }
 
-    @GetMapping(value = "/original-page", produces = MediaType.IMAGE_PNG_VALUE)
-    public ResponseEntity<byte[]> originalPage(@RequestParam("fingerprint") String fingerprint,
-            @RequestParam("pageNumber") int pageNumber) {
+    @GetMapping(value = "/preview-sessions/{fingerprint}/pages/{pageNumber}", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> originalPage(@PathVariable("fingerprint") String fingerprint,
+            @PathVariable("pageNumber") int pageNumber) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
                 .body(previews.originalPage(fingerprint, pageNumber));
     }

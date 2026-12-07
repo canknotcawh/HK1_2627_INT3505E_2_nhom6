@@ -6,6 +6,7 @@ import com.soa.gr6.lms.service.imple.DevV6PreviewService;
 import com.soa.gr6.lms.service.imple.DevV6PreviewService.Preview;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,7 +47,7 @@ public class AdminDevV6Controller {
 
     @PostMapping("/previews")
     public ResponseEntity<Preview> issue(@RequestBody Selection selection) throws IOException {
-        return response(service.issue(selection));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(service.issue(selection));
     }
 
     @GetMapping(value = "/previews/{session}", produces = MediaType.IMAGE_PNG_VALUE)
@@ -56,7 +57,7 @@ public class AdminDevV6Controller {
                 .body(service.image(new Selection(bookId, pdfVersion, pageNumber), session));
     }
 
-    @PostMapping(value = "/trace", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
+    @PostMapping(value = "/traces", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
     public ResponseEntity<JsonNode> trace(@RequestParam UUID bookId, @RequestParam String pdfVersion,
             @RequestParam int pageNumber, @RequestHeader("Content-Type") MediaType type, InputStream image)
             throws IOException {

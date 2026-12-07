@@ -75,7 +75,7 @@ def test_cors_is_not_enabled_because_browsers_go_through_lms_proxy():
     client = TestClient(create_app(settings))
 
     response = client.options(
-        "/api/v1/leak-predictions/analyze",
+        "/api/v1/leak-analyses",
         headers={
             "Origin": "http://localhost:5175",
             "Access-Control-Request-Method": "POST",

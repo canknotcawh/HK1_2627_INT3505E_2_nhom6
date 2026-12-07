@@ -65,7 +65,7 @@ export async function createBook(request: APIRequestContext, admin: Session, tot
 }
 
 export async function retireBook(request: APIRequestContext, admin: Session, book: Book) {
-  await expect(await request.post(api('/admin/books/' + book.id + '/retire'), bearer(admin))).toBeOK();
+  await expect(await request.patch(api('/admin/books/' + book.id), { ...bearer(admin), data: { status: 'RETIRED' } })).toBeOK();
 }
 
 export async function loginForm(page: Page, role: Role) {

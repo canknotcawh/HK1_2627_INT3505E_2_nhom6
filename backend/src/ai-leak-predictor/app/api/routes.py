@@ -21,7 +21,7 @@ from app.scoring import aggregate_user_risks
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/api/v1/leak-predictions",
+    prefix="/api/v1",
     tags=["leak-predictions"],
     dependencies=[Depends(require_internal_api_key)],
 )
@@ -49,7 +49,7 @@ def _ensure_utc(dt: datetime) -> datetime:
 
 
 @router.post(
-    "/analyze",
+    "/leak-analyses",
     response_model=LeakAnalysisResponse,
     response_model_by_alias=True,
 )
@@ -127,7 +127,7 @@ _MAX_WATERMARK_IMAGE_BYTES = 10 * 1024 * 1024
 _WATERMARK_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 
 
-@router.post("/read-watermark")
+@router.post("/watermark-readings")
 async def read_watermark(request: Request) -> dict[str, list[str]]:
     """Đọc chữ watermark (email, mã CNR, ngày giờ) trên ảnh rò; ảnh gửi nguyên bytes, Content-Type là ảnh."""
     settings: Settings = request.app.state.settings

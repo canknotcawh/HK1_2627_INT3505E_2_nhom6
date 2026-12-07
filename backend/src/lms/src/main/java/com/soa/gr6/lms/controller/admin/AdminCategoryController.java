@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/admin/categories")
+@RequestMapping("/api/v1/admin")
 public class AdminCategoryController {
     private final CategoryService categoryService;
 
@@ -28,30 +28,31 @@ public class AdminCategoryController {
         this.categoryService = categoryService;
     }
 
-    @GetMapping
+    @GetMapping("/categories")
     public List<CategoryResponse> list() {
         return categoryService.list();
     }
 
-    @PostMapping
+    @PostMapping("/categories")
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {
         return categoryService.create(request.name());
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/categories/{id}")
     public CategoryResponse rename(@PathVariable UUID id, @Valid @RequestBody CategoryRequest request) {
         return categoryService.rename(id, request.name());
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/categories/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         categoryService.delete(id);
     }
 
-    @PostMapping("/{id}/merge")
-    public CategoryResponse merge(@PathVariable UUID id, @Valid @RequestBody CategoryMergeRequest request) {
-        return categoryService.merge(id, request.targetId());
+    /** Gộp danh mục nguồn vào danh mục đích (sách chuyển sang đích, nguồn bị xoá); trả về danh mục đích. */
+    @PostMapping("/category-merges")
+    public CategoryResponse merge(@Valid @RequestBody CategoryMergeRequest request) {
+        return categoryService.merge(request.sourceId(), request.targetId());
     }
 }

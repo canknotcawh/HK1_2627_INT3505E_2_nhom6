@@ -244,7 +244,7 @@ Dữ liệu gửi sang Gemini dùng mã ẩn danh (`U1`, `S1`, `IP-A`), không g
 
 Mỗi lần xếp hạng thành công được LMS lưu vào bảng `leak_investigation` (Flyway V25): người chạy, sách, token khớp
 trực tiếp, khoảng thời gian, model, người đứng đầu và nguyên kết quả. API:
-`GET /api/v1/admin/leak-predictions/investigations?page=&bookId=` và `.../investigations/{id}`.
+`GET /api/v1/admin/leak-investigations?page=&bookId=` và `GET /api/v1/admin/leak-investigations/{id}`.
 Bảng trong lịch sử chỉ để xem, không có nút thu hồi token.
 
 ### 5.5 Lưu ý

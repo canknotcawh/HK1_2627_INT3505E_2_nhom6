@@ -81,7 +81,7 @@ export function LeakTraceResult({ result, uploadedImage }: { result: LeakResult;
   useEffect(() => {
     if (!confirmed || !top) return;
     const request = new AbortController();
-    apiClient.get<PreviewLog>(logPath + "/lookup", { params: { fingerprint: top }, signal: request.signal })
+    apiClient.get<PreviewLog>(`${logPath}/${encodeURIComponent(top)}`, { signal: request.signal })
       .then(({ data }) => { if (!request.signal.aborted) setLog(data); })
       .catch(() => { /* Kết quả dò vẫn dùng được khi không có nhật ký đọc. */ });
     return () => request.abort();

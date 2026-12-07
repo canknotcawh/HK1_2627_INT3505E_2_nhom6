@@ -57,7 +57,7 @@ export async function checkReviewEligibility(
   bookId: string
 ): Promise<ReviewEligibilityResponse> {
   const response = await apiClient.get<ReviewEligibilityResponse>(
-    `/api/v1/books/${bookId}/reviews/eligibility`
+    `/api/v1/users/me/books/${bookId}/review-eligibility`
   );
   return response.data;
 }
@@ -65,17 +65,12 @@ export async function checkReviewEligibility(
 export async function getMyReview(
   bookId: string
 ): Promise<ReviewResponse | null> {
-  try {
-    const response = await apiClient.get<ReviewResponse>(
-      `/api/v1/books/${bookId}/reviews/me`
-    );
-    return response.data;
-  } catch (error: any) {
-    if (error?.response?.status === 404 || error?.response?.status === 204) {
-      return null;
-    }
-    throw error;
-  }
+  // Lọc danh sách đánh giá của tôi theo sách: mỗi người chỉ có tối đa một đánh giá cho một sách
+  const response = await apiClient.get<{ content: ReviewResponse[] }>(
+    "/api/v1/users/me/reviews",
+    { params: { bookId } }
+  );
+  return response.data.content[0] ?? null;
 }
 
 export async function createReview(
@@ -83,8 +78,8 @@ export async function createReview(
   data: ReviewRequest
 ): Promise<ReviewResponse> {
   const response = await apiClient.post<ReviewResponse>(
-    `/api/v1/books/${bookId}/reviews`,
-    data
+    "/api/v1/users/me/reviews",
+    { ...data, bookId }
   );
   return response.data;
 }
@@ -94,13 +89,13 @@ export async function updateReview(
   data: ReviewRequest
 ): Promise<ReviewResponse> {
   const response = await apiClient.put<ReviewResponse>(
-    `/api/v1/reviews/${reviewId}`,
+    `/api/v1/users/me/reviews/${reviewId}`,
     data
   );
   return response.data;
 }
 
 export async function deleteReview(reviewId: string): Promise<void> {
-  await apiClient.delete(`/api/v1/reviews/${reviewId}`);
+  await apiClient.delete(`/api/v1/users/me/reviews/${reviewId}`);
 }
 

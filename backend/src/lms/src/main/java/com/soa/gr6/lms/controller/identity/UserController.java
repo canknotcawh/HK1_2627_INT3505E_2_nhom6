@@ -11,7 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,13 +51,13 @@ public class UserController {
         return userService.getCurrentUser(principal.id());
     }
 
-    @org.springframework.web.bind.annotation.PatchMapping("/me")
+    @PatchMapping("/me")
     public UserResponse updateProfile(@AuthenticationPrincipal AuthenticatedUser principal,
                                       @Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateFullName(principal.id(), request.fullName());
     }
 
-    @PostMapping("/me/password")
+    @PutMapping("/me/password")
     public MessageResponse changePassword(@AuthenticationPrincipal AuthenticatedUser principal,
                                           @Valid @RequestBody ChangePasswordRequest request) {
         passwordManagementService.changePassword(principal.id(), request.currentPassword(), request.newPassword());
@@ -77,13 +79,16 @@ public class UserController {
         return loanService.borrowBook(principal.id(), request.bookId());
     }
 
-    @PostMapping("/me/loans/{loanId}/return")
-    public LoanResponse returnBook(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID loanId) {
+    /** Gửi yêu cầu trả sách (loan chuyển sang PENDING_RETURN, chờ admin xác nhận). Gọi lại không đổi gì thêm. */
+    @PutMapping("/me/loans/{loanId}/return-request")
+    public LoanResponse requestReturn(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID loanId) {
         requireOwnLoan(principal, loanId);
         return loanService.requestReturn(loanId);
     }
 
-    @PostMapping("/me/loans/{loanId}/renew")
+    /** Mỗi lần gia hạn là một bản ghi gia hạn mới; trả về khoản mượn với hạn trả mới. */
+    @PostMapping("/me/loans/{loanId}/renewals")
+    @ResponseStatus(HttpStatus.CREATED)
     public LoanResponse renew(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID loanId) {
         requireOwnLoan(principal, loanId);
         return loanService.renewLoan(loanId);

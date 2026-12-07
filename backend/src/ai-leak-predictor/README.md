@@ -25,7 +25,7 @@ Các biến quan trọng trong `.env`:
 |---|---|---|
 | `APP_HOST` | `127.0.0.1` | Host lắng nghe khi chạy `python -m app.main` (chỉ loopback, xem mục 1.2) |
 | `APP_PORT` | `6767` | Cổng chạy service |
-| `INTERNAL_API_KEY` | *(trống)* | Khóa nội bộ dùng chung với LMS backend (`AI_LEAK_INTERNAL_API_KEY`). Để trống thì mọi lời gọi `/api/v1/leak-predictions/*` bị từ chối (`503`). Dev: `dev-only-ai-leak-internal-key` |
+| `INTERNAL_API_KEY` | *(trống)* | Khóa nội bộ dùng chung với LMS backend (`AI_LEAK_INTERNAL_API_KEY`). Để trống thì mọi lời gọi `/api/v1/leak-analyses` và `/api/v1/watermark-readings` bị từ chối (`503`). Dev: `dev-only-ai-leak-internal-key` |
 | `DB_HOST` / `DB_PORT` | `localhost` / `5433` | PostgreSQL của LMS |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `lms` / `lms` / `lms` | Thông tin kết nối DB (chỉ đọc) |
 | `GEMINI_API_KEY` | *(trống)* | API key lấy từ Google AI Studio |
@@ -61,13 +61,13 @@ gemini-3.1-flash-lite  →  gemini-3.8-flash  →  gemini-3.5-flash-lite
 ### 1.2. Xác thực: chỉ LMS backend được gọi
 
 ```
-admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-predictions/analyze ──X-Internal-Api-Key──▶ ai-leak-predictor 127.0.0.1:6767
+admin-web ──Bearer JWT──▶ LMS /api/v1/admin/leak-investigations ──X-Internal-Api-Key──▶ ai-leak-predictor 127.0.0.1:6767
                           (Spring: verify JWT, đọc lại role/status từ DB, ROLE_ADMIN,
                            hạn mức 5 lần/phút/admin, log audit)
 ```
 
 - Trình duyệt **không gọi thẳng** service này nữa, nên service không bật CORS.
-- `POST /api/v1/leak-predictions/analyze` bắt buộc header `X-Internal-Api-Key` trùng `INTERNAL_API_KEY`: thiếu hoặc sai thì `401`; service chưa cấu hình key thì `503` (fail closed).
+- `POST /api/v1/leak-analyses` bắt buộc header `X-Internal-Api-Key` trùng `INTERNAL_API_KEY`: thiếu hoặc sai thì `401`; service chưa cấu hình key thì `503` (fail closed).
 - `GET /health` vẫn public (không chứa dữ liệu người dùng), có trường `internal_api_key_configured` để kiểm tra nhanh.
 - Phía LMS cấu hình trong `application.yaml` (`app.ai-leak.*`): `AI_LEAK_BASE_URL` (mặc định `http://127.0.0.1:6767`), `AI_LEAK_INTERNAL_API_KEY` (profile `dev` có sẵn `dev-only-ai-leak-internal-key`), `AI_LEAK_READ_TIMEOUT` (`90s`), `AI_LEAK_ANALYZE_PER_MINUTE` (`5`).
 
@@ -127,10 +127,10 @@ Kiểm tra trạng thái service, model chính, danh sách model dự phòng và
 }
 ```
 
-### `POST /api/v1/leak-predictions/analyze`
-> Admin-web (ô **Xếp hạng nghi vấn** trên trang **Truy vết rò rỉ**) gọi qua LMS: `POST http://localhost:8080/api/v1/admin/leak-predictions/analyze` (Bearer token admin), cùng body/response như dưới, nhưng nhận `direct_match_token_id` thay cho `direct_match_user_ids`. Gọi thẳng cổng `6767` cần header `X-Internal-Api-Key`.
+### `POST /api/v1/leak-analyses`
+> Admin-web (ô **Xếp hạng nghi vấn** trên trang **Truy vết rò rỉ**) gọi qua LMS: `POST http://localhost:8080/api/v1/admin/leak-investigations` (Bearer token admin), cùng body/response như dưới, nhưng nhận `direct_match_token_id` thay cho `direct_match_user_ids`. Gọi thẳng cổng `6767` cần header `X-Internal-Api-Key`.
 >
-> LMS lưu mỗi lần phân tích thành công vào bảng `leak_investigation` (Flyway V25) và trả header `Location`. Xem lại không cần service này: `GET /api/v1/admin/leak-predictions/investigations?page=&bookId=` và `GET .../investigations/{id}` (trường `result` là nguyên response bên dưới).
+> LMS lưu mỗi lần phân tích thành công vào bảng `leak_investigation` (Flyway V25) và trả `201` kèm header `Location` (lưu lỗi thì vẫn trả kết quả với `200`). Xem lại không cần service này: `GET /api/v1/admin/leak-investigations?page=&bookId=` và `GET /api/v1/admin/leak-investigations/{id}` (trường `result` là nguyên response bên dưới).
 
 Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`user_id IS NOT NULL`) trong cửa sổ thời gian.
 
@@ -156,7 +156,7 @@ Phân tích hành vi đáng ngờ của các tài khoản đã xác thực (`use
 
 ```powershell
 Invoke-RestMethod -Method Post `
-  -Uri "http://127.0.0.1:6767/api/v1/leak-predictions/analyze" `
+  -Uri "http://127.0.0.1:6767/api/v1/leak-analyses" `
   -Headers @{ "X-Internal-Api-Key" = "dev-only-ai-leak-internal-key" } `
   -ContentType "application/json" `
   -Body '{"top_k": 10}' | ConvertTo-Json -Depth 6

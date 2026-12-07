@@ -126,7 +126,7 @@ class MissingControllerRoutesWebTest {
     void publicCategoryListReturnsNames() throws Exception {
         when(bookService.getCategories()).thenReturn(List.of("Fiction", "Science"));
 
-        mvc.perform(get("/api/v1/public/books/categories"))
+        mvc.perform(get("/api/v1/public/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("Fiction"))
                 .andExpect(jsonPath("$[1]").value("Science"));
@@ -180,9 +180,9 @@ class MissingControllerRoutesWebTest {
         when(categoryService.merge(categoryId, targetCategoryId))
                 .thenReturn(new CategoryResponse(targetCategoryId, "Fiction", 5));
 
-        mvc.perform(post("/api/v1/admin/categories/{id}/merge", categoryId)
+        mvc.perform(post("/api/v1/admin/category-merges")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"targetId\":\"" + targetCategoryId + "\"}"))
+                        .content("{\"sourceId\":\"" + categoryId + "\",\"targetId\":\"" + targetCategoryId + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(targetCategoryId.toString()))
                 .andExpect(jsonPath("$.bookCount").value(5));

@@ -111,7 +111,7 @@ Crash Course*.
 > `CANARY_EXTERNAL_PREVIEW_ALLOWANCE` (thời gian đọc thử miễn phí mỗi người mỗi sách trong 24 giờ, mặc định `3m`),
 > `CANARY_MAX_TTL` (`12h`), `CANARY_RETENTION` (`180d`), `CANARY_IP_PEPPER` (bắt buộc ≥ 32 byte khi
 > chạy ngoài profile `dev`), `CANARY_ISSUE_PER_MINUTE` (`10`, mỗi user/book) và
-> `CANARY_STREAM_PER_MINUTE` (`120`, mỗi token) — vượt hạn mức trả `429 RATE_LIMITED`. Người đọc xin link qua `POST /api/v1/users/me/books/{bookId}/access`,
+> `CANARY_STREAM_PER_MINUTE` (`120`, mỗi token) — vượt hạn mức trả `429 RATE_LIMITED`. Người đọc xin link qua `POST /api/v1/users/me/books/{bookId}/reading-links`,
 > PDF được stream tại `/api/v1/reader/files/{token}`; admin tra cứu/thu hồi tại `/admin/canary`.
 
 > **Địa chỉ dịch vụ:**
@@ -277,7 +277,7 @@ Chọn chế độ **Căn chỉnh ảnh** để xem ảnh canonical cạnh ảnh
 cùng hệ tọa độ. Vùng trong suốt nằm ngoài phần ảnh hợp lệ. Có thể tải mặt nạ
 PNG riêng để dùng trong bước xử lý tiếp theo.
 
-`POST /api/v1/admin/page-matching/align` nhận ảnh như endpoint nhận dạng. Khi
+`POST /api/v1/admin/page-matching/alignments` nhận ảnh như endpoint nhận dạng. Khi
 có phép biến đổi SIFT đã xác minh, kết quả `alignment` chứa PNG đã căn chỉnh,
 PNG mặt nạ, homography từ ảnh đầu vào sau khi áp dụng hướng EXIF, vùng còn nhìn
 thấy và góc, tỷ lệ hiệu chỉnh tại tâm ảnh. Mặt nạ có giá trị 255 ở pixel hợp
@@ -295,7 +295,7 @@ xử lý**. Sau khi Dev căn chỉnh ảnh, chọn các nhánh theo loại nhi�
 có kích thước canonical và mặt nạ alpha ban đầu. Dev hiển thị từng phiên bản
 riêng để đối chiếu.
 
-API `POST /api/v1/admin/page-matching/preprocess/{method}/{documentId}/{pageNumber}`
+API `POST /api/v1/admin/page-matching/documents/{documentId}/pages/{pageNumber}/preprocessings?method=...`
 nhận PNG RGBA đã căn chỉnh có mặt nạ alpha nhị phân. Các giá trị `method` là
 `notch`, `color`, `gamma`, `contrast`, `wiener`, `median`, `deblock` và
 `esdnet`. Giới hạn đầu vào tiền xử lý là 25 MiB và 6 triệu pixel. Nhánh
@@ -383,7 +383,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
 ```
 
 - Service chỉ nghe `127.0.0.1` và không bật CORS: `admin-web` gọi qua backend tại
-  `POST /api/v1/admin/leak-predictions/analyze` (cần token ADMIN, giới hạn 5 lần/phút/admin);
+  `POST /api/v1/admin/leak-investigations` (cần token ADMIN, giới hạn 5 lần/phút/admin);
   backend chuyển tiếp sang `6767` kèm header `X-Internal-Api-Key`. Backend và AI service phải chạy
   trên cùng máy (hoặc đặt `AI_LEAK_BASE_URL`).
 - Dùng trên giao diện: `admin-web` → **Truy vết rò rỉ** → ô **Xếp hạng nghi vấn** dưới mỗi kết quả truy vết (hoặc
@@ -396,6 +396,15 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 --reload
 ## Dữ liệu giả để thử (chỉ dùng local/dev)
 
 Chạy lại được nhiều lần; mỗi lệnh xóa dữ liệu cũ của nick giả rồi tạo lại, mốc thời gian tính từ lúc chạy.
+
+Cách nhanh nhất là để script nạp cả hai bộ (hệ thống đã chạy thì script chỉ nạp seed, không khởi động lại gì):
+
+```powershell
+.\run-all.ps1 -Seed        # nạp dữ liệu demo
+.\run-all.ps1 -Restart     # dừng rồi chạy lại (sau khi thêm migration hoặc đổi .env)
+```
+
+Hoặc nạp riêng từng bộ:
 
 ```powershell
 # 10 độc giả trên 1 sách: kịch bản nhất quán / mâu thuẫn của xếp hạng nghi vấn

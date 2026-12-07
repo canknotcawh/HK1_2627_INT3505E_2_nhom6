@@ -19,10 +19,10 @@ test('main-web 54 | Xem đánh giá công khai của độc giả khác', { tag:
   const comment = 'Nhận xét từ độc giả khác';
   try {
     activeLoan = (await borrow(request, 'TARGET', book.id)).id;
-    await expect(await request.post(api('/admin/loans/' + activeLoan + '/return'), bearer(admin))).toBeOK();
+    await expect(await request.patch(api('/admin/loans/' + activeLoan), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     activeLoan = undefined;
-    const review = await json<{ id: string }>(await request.post(api('/books/' + book.id + '/reviews'), {
-      ...bearer(author), data: { rating: 4, comment },
+    const review = await json<{ id: string }>(await request.post(api('/users/me/reviews'), {
+      ...bearer(author), data: { bookId: book.id, rating: 4, comment },
     }), 201);
     reviewId = review.id;
 
@@ -35,7 +35,7 @@ test('main-web 54 | Xem đánh giá công khai của độc giả khác', { tag:
     await expect(reviewCard.getByRole('img').locator('svg.fill-amber-400')).toHaveCount(4);
   } finally {
     if (reviewId) expect((await request.delete(api('/admin/reviews/' + reviewId), bearer(admin))).status()).toBe(204);
-    if (activeLoan) await expect(await request.post(api('/admin/loans/' + activeLoan + '/return'), bearer(admin))).toBeOK();
+    if (activeLoan) await expect(await request.patch(api('/admin/loans/' + activeLoan), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     await retireBook(request, admin, book);
   }
 });
@@ -52,7 +52,7 @@ test('main-web 56 | Xem đúng lịch sử mượn của tài khoản', { tag: '
     activeLoans.add(active.id);
     const returned = await borrow(request, 'READER', returnedBook.id);
     activeLoans.add(returned.id);
-    await expect(await request.post(api('/admin/loans/' + returned.id + '/return'), auth)).toBeOK();
+    await expect(await request.patch(api('/admin/loans/' + returned.id), { ...auth, data: { status: 'RETURNED' } })).toBeOK();
     activeLoans.delete(returned.id);
     activeLoans.add((await borrow(request, 'TARGET', otherBook.id)).id);
 
@@ -72,7 +72,7 @@ test('main-web 56 | Xem đúng lịch sử mượn của tài khoản', { tag: '
     }
     await expect(page.getByText(otherBook.title, { exact: true })).toHaveCount(0);
   } finally {
-    for (const id of activeLoans) await expect(await request.post(api('/admin/loans/' + id + '/return'), auth)).toBeOK();
+    for (const id of activeLoans) await expect(await request.patch(api('/admin/loans/' + id), { ...auth, data: { status: 'RETURNED' } })).toBeOK();
     for (const book of books) await retireBook(request, admin, book);
   }
 });

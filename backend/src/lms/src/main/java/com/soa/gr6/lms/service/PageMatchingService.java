@@ -122,7 +122,7 @@ public class PageMatchingService {
 
     private static Result result(WorkerResult result) {
         if ("matched".equals(result.status())) {
-            String path = "/admin/page-matching/pages/" + result.documentId() + "/" + result.pageNumber();
+            String path = "/admin/page-matching/documents/" + result.documentId() + "/pages/" + result.pageNumber();
             return new Result(result.status(), result.documentId(), result.documentName(),
                     result.pageNumber(), result.method(), path, result.alignment());
         }

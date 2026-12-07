@@ -144,7 +144,7 @@ export async function getReadingAccess(bookId: string): Promise<ReadingAccess> {
 }
 
 export async function requestReadingLink(bookId: string, purpose: ReadingPurpose): Promise<CanaryLink> {
-  const response = await apiClient.post<CanaryLink>(`/api/v1/users/me/books/${bookId}/access`, { purpose });
+  const response = await apiClient.post<CanaryLink>(`/api/v1/users/me/books/${bookId}/reading-links`, { purpose });
   return response.data;
 }
 
@@ -153,7 +153,7 @@ export type ExternalPreviewLink = CanaryLink & { fingerprint: string; qrRows: st
 
 /** Canary cho bản đọc thử Google Books: link chỉ dùng để gửi sự kiện, không có PDF để tải. */
 export async function requestExternalPreviewLink(bookId: string): Promise<ExternalPreviewLink> {
-  const response = await apiClient.post<ExternalPreviewLink>(`/api/v1/users/me/books/${bookId}/external-preview`);
+  const response = await apiClient.post<ExternalPreviewLink>(`/api/v1/users/me/books/${bookId}/external-previews`);
   return response.data;
 }
 

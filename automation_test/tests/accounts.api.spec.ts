@@ -88,29 +88,29 @@ test('TC-61 và TC-62 | API khóa tài khoản và thay đổi quyền quản tr
   expect(target.user.id).not.toBe((await session(request, 'READER')).user.id);
   expect(target.user.role).toBe('USER');
   const path = '/admin/users/' + target.user.id;
-  const action = async (name: string) => json<User & { status: string }>(
-    await request.post(api(path + '/' + name), bearer(admin)),
+  const action = async (data: { status: 'SUSPENDED' | 'ACTIVE' } | { role: 'ADMIN' | 'USER' }) => json<User & { status: string }>(
+    await request.patch(api(path), { ...bearer(admin), data }),
   );
   let suspended = false;
   let promoted = false;
   try {
-    const locked = await action('suspend');
+    const locked = await action({ status: 'SUSPENDED' });
     suspended = true;
     expect(locked.status).toBe('SUSPENDED');
     expect((await request.post(api('/public/auth/login'), { data: credentials('TARGET') })).status()).toBe(403);
-    const unlocked = await action('reactivate');
+    const unlocked = await action({ status: 'ACTIVE' });
     suspended = false;
     expect(unlocked.status).toBe('ACTIVE');
-    const elevated = await action('promote');
+    const elevated = await action({ role: 'ADMIN' });
     promoted = true;
     expect(elevated.role).toBe('ADMIN');
     await expect(await request.get(api('/admin/stats/overview'), bearer(await session(request, 'TARGET')))).toBeOK();
-    const demoted = await action('demote');
+    const demoted = await action({ role: 'USER' });
     promoted = false;
     expect(demoted.role).toBe('USER');
     expect((await request.get(api('/admin/stats/overview'), bearer(await session(request, 'TARGET')))).status()).toBe(403);
   } finally {
-    if (promoted) await action('demote');
-    if (suspended) await action('reactivate');
+    if (promoted) await action({ role: 'USER' });
+    if (suspended) await action({ status: 'ACTIVE' });
   }
 });

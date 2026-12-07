@@ -52,11 +52,17 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; 
             {mobileOpen && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onClose} aria-hidden="true" />}
             <aside
                 aria-label="Điều hướng chính"
-                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-card transition-transform lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:translate-x-0 lg:transition-[width] ${
+                // Bấm vào vùng trống bất kỳ của thanh bên để mở/thu gọn; bấm vào liên kết hay nút thì không.
+                onClick={(e) => {
+                    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+                    if ((e.target as HTMLElement).closest("a, button")) return;
+                    setCollapsed((c) => !c);
+                }}
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col cursor-pointer border-r border-border bg-card transition-transform lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:translate-x-0 lg:transition-[width] ${
                     mobileOpen ? "translate-x-0" : "-translate-x-full"
                 } ${collapsed ? "lg:w-[68px]" : "lg:w-64"}`}
             >
-                <div className={`flex h-16 shrink-0 items-center border-b border-border ${compact ? "justify-center" : "justify-between px-4"}`}>
+                <div className={`flex h-16 shrink-0 items-center ${compact ? "justify-center" : "justify-between px-4"}`}>
                     <Link to={isMember ? "/dashboard" : "/"} className="flex items-center gap-2" aria-label="Thư viện điện tử">
                         <span className="rounded-lg bg-primary p-1.5"><Library className="size-5 text-primary-foreground" aria-hidden="true" /></span>
                         {!compact && <span className="text-lg font-bold tracking-tight">Thư viện điện tử</span>}

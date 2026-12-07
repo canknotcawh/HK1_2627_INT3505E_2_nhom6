@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, LoaderCircle, X } from "lucide-react";
 import apiClient from "../lib/api-client";
 import type { Page } from "../lib/page";
-import type { LoanDto } from "../lib/loans";
+import { runLoanAction, type LoanDto } from "../lib/loans";
 import { actionErrorMessage, listErrorMessage } from "../lib/http-errors";
 import { TruncatedText } from "../components/ui/truncated-text";
 import { RowActionMenuItem, RowActionsMenu } from "../components/ui/row-actions-menu";
@@ -79,7 +79,7 @@ export default function UserRequest() {
         setError(null);
         setNotice(null);
         try {
-            await apiClient.post(`/admin/loans/${loan.id}/${action}`);
+            await runLoanAction(loan.id, action);
             setNotice(action === "return"
                 ? `Đã xác nhận trả sách "${loan.bookTitle}".`
                 : `Đã từ chối yêu cầu trả sách "${loan.bookTitle}".`);

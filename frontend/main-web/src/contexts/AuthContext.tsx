@@ -131,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
-    await apiClient.post('/api/v1/users/me/password', { currentPassword, newPassword });
+    await apiClient.put('/api/v1/users/me/password', { currentPassword, newPassword });
   }, []);
 
   const username = user?.fullName ?? user?.email;

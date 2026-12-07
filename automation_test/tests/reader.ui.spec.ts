@@ -74,7 +74,7 @@ test('TC-12 | Cập nhật họ tên và tải lại hồ sơ', { tag: '@main-we
 
 test('TC-18 | Tìm không có kết quả', { tag: '@main-web' }, async ({ page }) => {
   await page.goto(readerUrl());
-  const search = page.getByLabel('Tìm kiếm sách', { exact: true });
+  const search = page.getByRole('textbox', { name: 'Tìm sách', exact: true });
   await search.fill(newTitle());
   await search.press('Enter');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy sách phù hợp' })).toBeVisible();

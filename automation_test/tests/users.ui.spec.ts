@@ -43,8 +43,8 @@ test.describe('Tài khoản trên admin-web', () => {
   });
 
   for (const [id, action, label, undo, undoLabel] of [
-    [40, 'suspend', 'Tạm khóa', 'reactivate', 'Mở khóa'],
-    [41, 'promote', 'Cấp quyền admin', 'demote', 'Hạ quyền admin'],
+    [40, { status: 'SUSPENDED' }, 'Tạm khóa', { status: 'ACTIVE' }, 'Mở khóa'],
+    [41, { role: 'ADMIN' }, 'Cấp quyền admin', { role: 'USER' }, 'Hạ quyền admin'],
   ] as const) {
     test(`admin-web ${id} | ${label} từ chi tiết người dùng`, { tag: '@admin-web' }, async ({ page, request, browser }) => {
       const admin = await session(request, 'ADMIN');
@@ -52,7 +52,7 @@ test.describe('Tài khoản trên admin-web', () => {
       const path = '/admin/users/' + user.id;
       await page.goto(adminUrl() + path);
       const changed = page.waitForResponse(response =>
-        response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith(path + '/' + action),
+        response.request().method() === 'PATCH' && new URL(response.url()).pathname === '/api/v1' + path,
       );
       page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: label, exact: true }).click();
@@ -62,7 +62,7 @@ test.describe('Tài khoản trên admin-web', () => {
         await expect(page.getByRole('status')).toContainText(label.toLowerCase(), { ignoreCase: true });
         await page.reload();
         await expect(page.getByRole('button', { name: undoLabel, exact: true })).toBeVisible();
-        if (action === 'suspend') {
+        if ('status' in action) {
           await expect(page.getByText('Đã khóa', { exact: true })).toBeVisible();
           const reader = await browser.newPage();
           try {
@@ -79,7 +79,7 @@ test.describe('Tài khoản trên admin-web', () => {
           await expect(page.getByRole('row').filter({ hasText: user.email })).toContainText('Admin');
         }
       } finally {
-        await expect(await request.post(api(path + '/' + undo), bearer(admin))).toBeOK();
+        await expect(await request.patch(api(path), { ...bearer(admin), data: undo })).toBeOK();
       }
     });
   }
@@ -109,7 +109,7 @@ test('admin-web 42 | Admin dùng main-web như bạn đọc', { tag: '@admin-web
     await page.getByRole('button', { name: 'Mở cổng quản trị', exact: true }).click();
     await expect(page).toHaveURL(adminUrl() + '/admin/dashboard');
   } finally {
-    if (loanId) await expect(await request.post(api('/admin/loans/' + loanId + '/return'), bearer(admin))).toBeOK();
+    if (loanId) await expect(await request.patch(api('/admin/loans/' + loanId), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     await retireBook(request, admin, book);
   }
 });

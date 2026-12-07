@@ -19,7 +19,7 @@ test('TC-17 | Tìm theo từ khóa và mở đúng sách', { tag: '@main-web' },
   const admin = await session(request, 'ADMIN');
   const book = await createBook(request, admin);
   try {
-    const categories = getResponse(page, '/public/books/categories');
+    const categories = getResponse(page, '/public/categories');
     await page.goto(readerUrl() + '/categories');
     expect((await categories).ok()).toBeTruthy();
     await expect(page.getByRole('heading', { name: 'Tất cả thể loại' })).toBeVisible();
@@ -86,7 +86,7 @@ test('TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho', {
     await page.goto(readerUrl() + '/books/' + book.id);
     await expect(page.getByText('1 còn / 2 tổng', { exact: true })).toBeVisible();
   } finally {
-    if (loanId) await expect(await request.post(api('/admin/loans/' + loanId + '/return'), bearer(admin))).toBeOK();
+    if (loanId) await expect(await request.patch(api('/admin/loans/' + loanId), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     await retireBook(request, admin, book);
   }
 });

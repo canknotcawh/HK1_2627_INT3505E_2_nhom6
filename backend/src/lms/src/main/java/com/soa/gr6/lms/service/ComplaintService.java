@@ -172,7 +172,7 @@ public class ComplaintService {
             throw new ApiException(ErrorCode.COMPLAINT_ALREADY_RESOLVED);
         }
         jdbc.update("UPDATE complaint SET status = ?, admin_response = ?, resolved_by = ?, resolved_at = ? WHERE id = ?",
-                request.decision().name(), request.response().trim(), adminId, Timestamp.from(Instant.now()), id);
+                request.status().name(), request.adminResponse().trim(), adminId, Timestamp.from(Instant.now()), id);
         ComplaintResponse resolved = get(id);
         sendResult(resolved);
         return resolved;

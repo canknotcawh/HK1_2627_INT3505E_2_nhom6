@@ -63,8 +63,7 @@ export function PageComparison({ analysis, uploadedImage }: { analysis: Analysis
   useEffect(() => {
     if (pageNumber === undefined || !fingerprint) return;
     const request = new AbortController();
-    apiClient.get<Blob>(`${logPath}/original-page`, {
-      params: { fingerprint, pageNumber },
+    apiClient.get<Blob>(`${logPath}/${encodeURIComponent(fingerprint)}/pages/${pageNumber}`, {
       responseType: "blob", signal: request.signal,
     }).then(({ data }) => {
       if (!request.signal.aborted) setOriginal({ pageNumber, image: data });
@@ -113,8 +112,8 @@ export function LeakPageComparison({ result, uploadedImage }: { result: LeakResu
   useEffect(() => {
     if (!hasReference) return;
     const request = new AbortController();
-    apiClient.get<Blob>(logPath + "/leak-reference", {
-      params: { bookId, pdfVersion, pageNumber }, responseType: "blob", signal: request.signal,
+    apiClient.get<Blob>(`/admin/books/${bookId}/pdf-versions/${encodeURIComponent(pdfVersion)}/pages/${pageNumber}`, {
+      responseType: "blob", signal: request.signal,
     }).then(({ data }) => { if (!request.signal.aborted) setReference(data); })
       .catch(() => { if (!request.signal.aborted) setReference(null); });
     return () => request.abort();

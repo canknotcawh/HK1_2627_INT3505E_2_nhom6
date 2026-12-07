@@ -77,7 +77,7 @@ class PageMatchingServiceTest {
             var service = new PageMatchingService("http://127.0.0.1:" + server.getAddress().getPort(), "test-token");
             var result = service.identify(MediaType.IMAGE_PNG, image);
             assertEquals("matched", result.status());
-            assertEquals("/admin/page-matching/pages/" + id + "/6", result.canonicalImageUrl());
+            assertEquals("/admin/page-matching/documents/" + id + "/pages/6", result.canonicalImageUrl());
             assertArrayEquals(image, service.page(id, 6));
             var aligned = service.align(MediaType.IMAGE_PNG, image);
             assertEquals(result.canonicalImageUrl(), aligned.canonicalImageUrl());

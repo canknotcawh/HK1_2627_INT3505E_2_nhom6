@@ -224,7 +224,7 @@ export default function DevV6Page() {
             page && capture && mediaType && void perform(async () => {
               setResult(undefined);
               const { bookId, pdfVersion, pageNumber } = page;
-              const { data } = await apiClient.post<Result>(endpoint + "/trace", capture, {
+              const { data } = await apiClient.post<Result>(endpoint + "/traces", capture, {
                 params: { bookId, pdfVersion, pageNumber },
                 headers: { "Content-Type": mediaType },
                 timeout: previews.length > 64 ? 920_000 : 190_000,

@@ -11,10 +11,11 @@ const evidenceFile = { name: 'evidence.png', mimeType: 'image/png', buffer: evid
 async function fillReport(page: Page) {
   const email = randomUUID() + '@example.test';
   await page.goto(readerUrl() + '/complaint');
-  const form = page.getByRole('region', { name: 'Gửi báo cáo mới' });
+  const form = page.locator('form');
   await form.getByLabel('Họ và tên', { exact: true }).fill('Playwright Reader');
-  await form.getByLabel('Email nhận phản hồi', { exact: true }).fill(email);
-  await form.getByRole('combobox').selectOption('OTHER');
+  await form.getByLabel('Email', { exact: true }).fill(email);
+  await form.getByRole('radio', { name: /Lý do khác/ }).check();
+  await form.getByLabel('Mô tả lý do của bạn').fill('Báo cáo thử nghiệm Playwright');
   return { email, form };
 }
 
@@ -23,7 +24,8 @@ test('TC-49 | Gửi báo cáo có ảnh và tra cứu theo mã', { tag: '@main-w
   await form.locator('input[type=file]').setInputFiles(evidenceFile);
   await expect(form.getByRole('img', { name: 'Ảnh bằng chứng đã chọn' })).toBeVisible();
   await form.getByRole('button', { name: 'Gửi báo cáo' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Đã gửi báo cáo' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã nhận báo cáo của bạn' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tra cứu kết quả', exact: true }).click();
   const lookup = page.getByRole('region', { name: 'Tra cứu kết quả' });
   await expect(lookup.getByLabel('Mã báo cáo')).toHaveValue(/^KN-/);
   await lookup.getByLabel('Email', { exact: true }).fill(email);
@@ -45,6 +47,7 @@ test('admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân t
   const { email, form } = await fillReport(page);
   await form.locator('input[type=file]').setInputFiles(evidenceFile);
   await form.getByRole('button', { name: 'Gửi báo cáo' }).click();
+  await page.getByRole('button', { name: 'Tra cứu kết quả', exact: true }).click();
   const lookup = page.getByRole('region', { name: 'Tra cứu kết quả' });
   const codeField = lookup.getByLabel('Mã báo cáo');
   await expect(codeField).toHaveValue(/^KN-/);
@@ -65,13 +68,13 @@ test('admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân t
   const complaintId = traceUrl.searchParams.get('complaintId');
   expect(complaintId).toMatch(/^[\da-f-]{36}$/i);
 
-  await admin.route('**/api/v1/admin/book-preview-logs/analyze-image', route =>
+  await admin.route('**/api/v1/admin/image-analyses', route =>
     route.fulfill({ json: {
       analysisId: randomUUID(), status: 'QR_ONLY', qrTokens: [fingerprint], qrRegions: [], alignment: null,
       session: { bookId, bookTitle, userId, readerName, canaryTokenId: tokenId, fingerprint, createdAt, expiresAt },
     } }),
   );
-  await admin.route('**/api/v1/admin/leak-predictions/analyze', async route => {
+  await admin.route('**/api/v1/admin/leak-investigations', async route => {
     await route.fulfill({ json: {
       window: { from: createdAt, to: expiresAt, book_id: bookId },
       total_candidates_evaluated: 1, model: 'fixture-ai', summary: complaintSummary,
@@ -98,7 +101,7 @@ test('admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân t
     await expect(admin.getByRole('img', { name: 'Ảnh sắp tra cứu' })).toBeVisible();
 
     const [sent] = await Promise.all([
-      admin.waitForRequest(request => new URL(request.url()).pathname.endsWith('/book-preview-logs/analyze-image')
+      admin.waitForRequest(request => new URL(request.url()).pathname.endsWith('/image-analyses')
         && request.method() === 'POST'),
       admin.getByRole('button', { name: 'Tra cứu ảnh này' }).click(),
     ]);
@@ -111,7 +114,7 @@ test('admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân t
 
   await test.step('Xếp hạng AI với sách và canary của phiên vừa truy vết', async () => {
     const [analysis] = await Promise.all([
-      admin.waitForRequest(request => new URL(request.url()).pathname.endsWith('/leak-predictions/analyze')
+      admin.waitForRequest(request => new URL(request.url()).pathname.endsWith('/leak-investigations')
         && request.method() === 'POST'),
       admin.getByRole('button', { name: 'Xếp hạng nghi vấn', exact: true }).click(),
     ]);
@@ -132,6 +135,7 @@ test('admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân t
     await complaintButton.click();
     await expect(complaint.getByText(complaintSummary, { exact: true })).toBeVisible();
     await page.goto(readerUrl() + '/complaint');
+    await page.getByRole('tab', { name: 'Tra cứu kết quả' }).click();
     await codeField.fill(code);
     await lookup.getByLabel('Email', { exact: true }).fill(email);
     await lookup.getByRole('button', { name: 'Tra cứu', exact: true }).click();
@@ -166,8 +170,8 @@ test.describe('Khiếu nại admin-web', () => {
         );
         const report = reports.content.find(item => item.code === code);
         expect(report).toBeDefined();
-        await expect(await request.post(api('/admin/complaints/' + report!.id + '/resolve'), {
-          ...auth, data: { decision: status, response: 'Đã xem báo cáo thử nghiệm.' },
+        await expect(await request.patch(api('/admin/complaints/' + report!.id), {
+          ...auth, data: { status, adminResponse: 'Đã xem báo cáo thử nghiệm.' },
         })).toBeOK();
       }
     }
@@ -183,9 +187,10 @@ test.describe('Khiếu nại admin-web', () => {
   test('admin-web 45 | Xem chi tiết khiếu nại mới', { tag: '@admin-web' }, async ({ page }) => {
     const { email, form } = await fillReport(page);
     const reportNote = 'Ghi chú từ main-web ' + randomUUID();
-    await form.getByLabel(/Ghi chú thêm/).fill(reportNote);
+    await form.getByLabel('Mô tả lý do của bạn').fill(reportNote);
     await form.locator('input[type=file]').setInputFiles(evidenceFile);
     await form.getByRole('button', { name: 'Gửi báo cáo' }).click();
+    await page.getByRole('button', { name: 'Tra cứu kết quả', exact: true }).click();
     const codeField = page.getByRole('region', { name: 'Tra cứu kết quả' }).getByLabel('Mã báo cáo');
     await expect(codeField).toHaveValue(/^KN-/);
     const code = await codeField.inputValue();
@@ -230,5 +235,5 @@ test('TC-50 | Tệp văn bản bị từ chối khi gửi báo cáo', { tag: '@m
   await expect(form.getByRole('alert')).toHaveText('Chỉ nhận ảnh PNG, JPG hoặc WebP.');
   await form.getByRole('button', { name: 'Gửi báo cáo' }).click();
   await expect(form.getByRole('alert')).toHaveText('Hãy đính kèm ảnh bằng chứng.');
-  await expect(page.getByRole('status').filter({ hasText: 'Đã gửi báo cáo' })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Đã nhận báo cáo của bạn' })).toHaveCount(0);
 });

@@ -31,8 +31,8 @@ import java.util.UUID;
 public class LeakPredictionService {
 
     public static final String INTERNAL_API_KEY_HEADER = "X-Internal-Api-Key";
-    static final String ANALYZE_PATH = "/api/v1/leak-predictions/analyze";
-    static final String READ_WATERMARK_PATH = "/api/v1/leak-predictions/read-watermark";
+    static final String ANALYZE_PATH = "/api/v1/leak-analyses";
+    static final String READ_WATERMARK_PATH = "/api/v1/watermark-readings";
 
     private static final Logger log = LoggerFactory.getLogger(LeakPredictionService.class);
 

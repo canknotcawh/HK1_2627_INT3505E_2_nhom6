@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import BookCover from "@/components/books/BookCover";
 import type { BookDto } from "@/lib/books";
@@ -26,6 +27,8 @@ const COLLAGE_POSES: Array<[number, number, number, number, number, number]> = [
 export default function BigSection({ books, loading, bookCount }: BigSectionProps) {
     const navigate = useNavigate();
     const [query, setQuery] = useState("");
+    const { role, logout } = useAuth();
+    const isMember = role === "user" || role === "admin";
 
     const handleSearch = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -40,6 +43,23 @@ export default function BigSection({ books, loading, bookCount }: BigSectionProp
             {/* Ambient glow */}
             <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-24 -z-10 h-96 w-96 rounded-full bg-primary/15 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-24 -z-10 h-[28rem] w-[28rem] rounded-full bg-orange-300/20 blur-3xl" />
+
+            <div className="absolute right-4 top-4 z-30 flex items-center gap-2 md:right-8 md:top-5">
+                {isMember ? (
+                    <>
+                        <Button variant="outline" className="rounded-full bg-white/80 px-5 backdrop-blur" onClick={() => navigate("/profile")}>
+                            Hồ sơ của tôi
+                        </Button>
+                        <Button variant="ghost" className="rounded-full px-4" onClick={() => logout()}>
+                            Đăng xuất
+                        </Button>
+                    </>
+                ) : (
+                    <Button variant="brand" className="rounded-full px-5" onClick={() => navigate("/login")}>
+                        Đăng nhập
+                    </Button>
+                )}
+            </div>
 
             <div className="container mx-auto grid items-center gap-12 px-4 py-14 md:py-20 lg:grid-cols-12">
                 <div className="lg:col-span-6">

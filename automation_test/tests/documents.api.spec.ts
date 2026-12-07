@@ -81,7 +81,7 @@ test('TC-24, TC-37, TC-39, TC-42, TC-43, TC-55 | API PDF, đọc thử và canar
         status: string;
         qrTokens: string[];
         session: { fingerprint: string; bookId: string; userId: string; pageNumbers: number[] };
-      }>(await request.post(api('/admin/book-preview-logs/analyze-image'), {
+      }>(await request.post(api('/admin/image-analyses'), {
         headers: { ...auth.headers, 'Content-Type': 'image/png' },
         data: distributedPage,
       }));
@@ -93,16 +93,17 @@ test('TC-24, TC-37, TC-39, TC-42, TC-43, TC-55 | API PDF, đọc thử và canar
     });
 
     const link = await json<{ url: string; tokenSuffix: string }>(
-      await request.post(api('/users/me/books/' + book.id + '/access'), {
+      await request.post(api('/users/me/books/' + book.id + '/reading-links'), {
         ...bearer(reader), data: { purpose: 'PREVIEW' },
       }),
+      201,
     );
     const pdfUrl = new URL(link.url, api('/')).href;
     const served = await request.get(pdfUrl);
     await expect(served).toBeOK();
     expect(served.headers()['content-type']).toContain('application/pdf');
     const lookup = await json<{ matched: boolean; tokens: { id: string; book: { id: string }; user: { id: string } }[] }>(
-      await request.get(api('/admin/canary-tokens/lookup'), { ...auth, params: { value: link.url } }),
+      await request.get(api('/admin/canary-tokens/matches'), { ...auth, params: { value: link.url } }),
     );
     expect(lookup.matched).toBe(true);
     expect(lookup.tokens).toEqual([expect.objectContaining({
@@ -110,7 +111,7 @@ test('TC-24, TC-37, TC-39, TC-42, TC-43, TC-55 | API PDF, đọc thử và canar
       user: expect.objectContaining({ id: reader.user.id }),
     })]);
     const byCode = await json<{ matched: boolean; tokens: { id: string }[] }>(
-      await request.get(api('/admin/canary-tokens/lookup'), {
+      await request.get(api('/admin/canary-tokens/matches'), {
         ...auth, params: { value: 'CNR-' + link.tokenSuffix },
       }),
     );
@@ -122,7 +123,7 @@ test('TC-24, TC-37, TC-39, TC-42, TC-43, TC-55 | API PDF, đọc thử và canar
       await request.get(api('/admin/canary-tokens/' + lookup.tokens[0].id + '/accesses'), auth),
     );
     expect(accesses.content).toContainEqual(expect.objectContaining({ outcome: 'OK' }));
-    await expect(await request.post(api('/admin/canary-tokens/' + lookup.tokens[0].id + '/revoke'), auth)).toBeOK();
+    await expect(await request.patch(api('/admin/canary-tokens/' + lookup.tokens[0].id), { ...auth, data: { status: 'REVOKED' } })).toBeOK();
     expect((await request.get(pdfUrl)).status()).toBe(410);
   } finally {
     if (fileId) expect((await request.delete(api(files + '/' + fileId), auth)).status()).toBe(204);
@@ -135,7 +136,7 @@ test('TC-40 và TC-41 | Chỉ độc giả đang mượn được cấp bản đ
   const reader = await session(request, 'READER');
   const book = await createBook(request, admin);
   const files = api('/admin/books/' + book.id + '/files');
-  const access = () => request.post(api('/users/me/books/' + book.id + '/access'), {
+  const access = () => request.post(api('/users/me/books/' + book.id + '/reading-links'), {
     ...bearer(reader), data: { purpose: 'READ' },
   });
   let fileId: string | undefined;
@@ -151,13 +152,13 @@ test('TC-40 và TC-41 | Chỉ độc giả đang mượn được cấp bản đ
       ...bearer(reader), data: { bookId: book.id },
     }), 201);
     loanId = loan.id;
-    const link = await json<{ url: string }>(await access());
+    const link = await json<{ url: string }>(await access(), 201);
     const response = await request.get(new URL(link.url, api('/')).href);
     await expect(response).toBeOK();
     expect(response.headers()['content-type']).toContain('application/pdf');
     expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
   } finally {
-    if (loanId) await expect(await request.post(api('/admin/loans/' + loanId + '/return'), bearer(admin))).toBeOK();
+    if (loanId) await expect(await request.patch(api('/admin/loans/' + loanId), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     if (fileId) expect((await request.delete(files + '/' + fileId, bearer(admin))).status()).toBe(204);
     await retireBook(request, admin, book);
   }
@@ -176,7 +177,7 @@ test('TC-49, TC-51, TC-52 | API gửi, xử lý và đánh dấu đã đọc bá
       image: { name: 'evidence.png', mimeType: 'image/png', buffer: png },
     },
   }), 201);
-  const lookup = () => request.get(api(path + '/status'), { params: { code, email } })
+  const lookup = () => request.get(api(path + '/' + code), { params: { email } })
     .then(response => json<Complaint>(response));
   expect(await lookup()).toMatchObject({ code, status: 'PENDING' });
   const queue = await json<ResultPage<Complaint>>(await request.get(api('/admin/complaints'), {
@@ -191,16 +192,16 @@ test('TC-49, TC-51, TC-52 | API gửi, xử lý và đánh dấu đã đọc bá
 
   const response = 'Đã xử lý báo cáo thử nghiệm';
   const unread = async () => (await json<{ count: number }>(
-    await request.get(api('/complaints/mine/unread-count'), bearer(reader)),
+    await request.get(api('/users/me/complaints/unread-count'), bearer(reader)),
   )).count;
   const previousUnread = await unread();
-  await expect(await request.post(api(adminPath + '/resolve'), {
-    ...auth, data: { decision: 'DISMISSED', response },
+  await expect(await request.patch(api(adminPath), {
+    ...auth, data: { status: 'DISMISSED', adminResponse: response },
   })).toBeOK();
   expect(await lookup()).toMatchObject({ code, status: 'DISMISSED', adminResponse: response });
-  const inbox = await json<Complaint[]>(await request.get(api('/complaints/mine'), bearer(reader)));
+  const inbox = await json<Complaint[]>(await request.get(api('/users/me/complaints'), bearer(reader)));
   expect(inbox).toContainEqual(expect.objectContaining({ code, status: 'DISMISSED' }));
   expect(await unread()).toBe(previousUnread + 1);
-  expect((await request.post(api('/complaints/mine/seen'), bearer(reader))).status()).toBe(204);
-  expect(await json(await request.get(api('/complaints/mine/unread-count'), bearer(reader)))).toEqual({ count: 0 });
+  expect((await request.patch(api('/users/me/complaints'), { ...bearer(reader), data: { unread: false } })).status()).toBe(204);
+  expect(await json(await request.get(api('/users/me/complaints/unread-count'), bearer(reader)))).toEqual({ count: 0 });
 });

@@ -23,11 +23,11 @@ export async function listAdminReviews(page = 0, size = 10): Promise<Page<AdminR
 }
 
 export async function hideReview(reviewId: string): Promise<void> {
-  await apiClient.patch(`/admin/reviews/${reviewId}/hide`);
+  await apiClient.patch(`/admin/reviews/${reviewId}`, { status: "HIDDEN_BY_ADMIN" });
 }
 
 export async function restoreReview(reviewId: string): Promise<void> {
-  await apiClient.patch(`/admin/reviews/${reviewId}/restore`);
+  await apiClient.patch(`/admin/reviews/${reviewId}`, { status: "VISIBLE" });
 }
 
 export async function deleteReview(reviewId: string): Promise<void> {

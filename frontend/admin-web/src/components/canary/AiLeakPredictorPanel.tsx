@@ -86,7 +86,7 @@ export default function AiLeakPredictorPanel({
     setNotice(null);
     try {
       const response = await apiClient.post<{ revokedCount: number }>(
-        "/admin/canary-tokens/revoke-for-user",
+        "/admin/canary-token-revocations",
         { userId: suspect.user_id, bookId },
       );
       setNotice(

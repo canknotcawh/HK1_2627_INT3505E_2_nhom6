@@ -43,7 +43,7 @@ test('TC-21 | Admin thêm, sửa tựa sách và bạn đọc tìm thấy tựa 
 
     const reader = await context.newPage();
     await reader.goto(readerUrl());
-    const search = reader.getByLabel('Tìm kiếm sách', { exact: true });
+    const search = reader.getByRole('textbox', { name: 'Tìm sách', exact: true });
     await search.fill(revised);
     await search.press('Enter');
     await expect(reader.getByRole('heading', { name: revised, exact: true })).toBeVisible();
@@ -82,20 +82,21 @@ test('TC-23 | Ngừng lưu hành rồi khôi phục sách còn bản', { tag: '@
     await loginForm(reader, 'READER');
     await expect(reader).toHaveURL(/\/dashboard$/);
     const search = readerUrl() + '/search?q=' + encodeURIComponent(book.title);
-    const changeStatus = async (action: string, endpoint: string) => {
+    const changeStatus = async (action: string, status: 'RETIRED' | 'ACTIVE') => {
       page.once('dialog', dialog => dialog.accept());
       const [result] = await Promise.all([
         page.waitForResponse(response =>
-          response.url() === api('/admin/books/' + book.id + '/' + endpoint) && response.request().method() === 'POST',
+          response.url() === api('/admin/books/' + book.id) && response.request().method() === 'PATCH'
+          && response.request().postDataJSON().status === status,
         ),
         bookAction(page, book.title, action),
       ]);
       expect(result.ok()).toBe(true);
     };
-    await changeStatus('Ngừng lưu hành', 'retire');
+    await changeStatus('Ngừng lưu hành', 'RETIRED');
     await reader.goto(search);
     await expect(reader.getByRole('heading', { name: 'Không tìm thấy sách phù hợp' })).toBeVisible();
-    await changeStatus('Khôi phục', 'activate');
+    await changeStatus('Khôi phục', 'ACTIVE');
     await reader.reload();
     await reader.getByRole('heading', { name: book.title, exact: true }).click();
     await expect(reader.getByRole('button', { name: 'Mượn ngay', exact: true })).toBeEnabled();
@@ -198,14 +199,14 @@ test('TC-63 | Đối chiếu chỉ số tổng quan với sách và lượt mư�
     await expect(kpi('Đầu sách lưu hành')).toHaveText((baseline.activeBooks + 1).toLocaleString('vi-VN'));
     await expect(kpi('Đang mượn')).toHaveText(String(onLoan + 1));
   } finally {
-    if (loanId) await expect(await request.post(api('/admin/loans/' + loanId + '/return'), bearer(admin))).toBeOK();
+    if (loanId) await expect(await request.patch(api('/admin/loans/' + loanId), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     await retireBook(request, admin, book);
   }
 });
 
 test('TC-60 | Giao diện hiển thị lỗi 503 khi xếp hạng nghi vấn', { tag: '@admin-web' }, async ({ page }) => {
   const message = 'Dịch vụ phân tích không khả dụng';
-  await page.route('**/api/v1/admin/leak-predictions/analyze', async route => {
+  await page.route('**/api/v1/admin/leak-investigations', async route => {
     if (route.request().method() !== 'POST') return route.continue();
     await route.fulfill({ status: 503, json: { code: 'LEAK_PREDICTION_UNREACHABLE', message } });
   });

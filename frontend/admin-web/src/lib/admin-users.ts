@@ -60,8 +60,16 @@ export function isNotFound(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404;
 }
 
+/** Mỗi thao tác là một lần cập nhật một phần tài khoản: trạng thái (khoá/mở) hoặc vai trò. */
+const USER_ACTION_PATCHES: Record<UserAction, { status?: UserStatus; role?: UserRole }> = {
+  suspend: { status: "SUSPENDED" },
+  reactivate: { status: "ACTIVE" },
+  promote: { role: "ADMIN" },
+  demote: { role: "USER" },
+};
+
 export async function runUserAction(userId: string, action: UserAction): Promise<ManagedUser> {
-  const response = await apiClient.post<ManagedUser>(`/admin/users/${userId}/${action}`);
+  const response = await apiClient.patch<ManagedUser>(`/admin/users/${userId}`, USER_ACTION_PATCHES[action]);
   return response.data;
 }
 
