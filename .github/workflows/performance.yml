@@ -36,7 +36,6 @@ jobs:
       - name: Start backend and seed preview accounts
         working-directory: backend/src/lms
         env:
-          SPRING_PROFILES_ACTIVE: dev
           APP_CORS_ALLOWED_ORIGINS: http://127.0.0.1:5173
           CANARY_GEOIP_ENABLED: 'false'
         run: |

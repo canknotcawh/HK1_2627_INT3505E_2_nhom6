@@ -68,10 +68,17 @@ export function setup() {
     password: __ENV.PREVIEW_PASSWORD,
   }), { headers: json });
   requireStatus(login, 200, 'Admin login');
-  const auth = { Authorization: `Bearer ${login.json('accessToken')}` };
+  const { accessToken, user } = login.json();
+  if (!accessToken || user?.role !== 'ADMIN') {
+    throw new Error('Admin login did not return an admin access token');
+  }
+  const authorization = `Bearer ${accessToken}`;
+  const auth = { Authorization: authorization };
+  const identity = http.get(`${api}/users/me`, { headers: auth });
+  requireStatus(identity, 200, 'Validate admin access token');
   const book = http.post(`${api}/admin/books`, JSON.stringify({
-    title: 'LMS k6 preview fixture', pageCount: 2, totalCopies: 1,
-  }), { headers: { ...auth, ...json } });
+    title: 'LMS k6 preview fixture', language: 'vi', pageCount: 2, totalCopies: 1,
+  }), { headers: { Authorization: authorization, 'Content-Type': 'application/json' } });
   requireStatus(book, 201, 'Create preview book');
   const bookId = book.json('id');
   const upload = http.post(`${api}/admin/books/${bookId}/files`, {
