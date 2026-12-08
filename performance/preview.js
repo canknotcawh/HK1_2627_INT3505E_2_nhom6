@@ -5,7 +5,8 @@ import { Counter, Trend } from 'k6/metrics';
 
 const api = (__ENV.E2E_API_URL || 'http://127.0.0.1:8080').replace(/\/$/, '') + '/api/v1';
 const web = (__ENV.E2E_READER_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
-const readers = 5;
+const readers = Number(__ENV.PREVIEW_VUS || 5);
+if (![1, 5].includes(readers)) throw new Error('PREVIEW_VUS must be 1 or 5');
 const samplesPerReader = 2;
 const stagingReaders = __ENV.PREVIEW_READERS_JSON ? JSON.parse(__ENV.PREVIEW_READERS_JSON) : [];
 const completed = new Counter('preview_runs_completed');
@@ -66,10 +67,10 @@ function requireStatus(response, expected, operation) {
 
 export function setup() {
   if (__ENV.PREVIEW_BOOK_ID) {
-    if (!Array.isArray(stagingReaders) || stagingReaders.length !== readers
+    if (!Array.isArray(stagingReaders) || stagingReaders.length < readers
         || stagingReaders.some(reader => !reader?.email?.trim() || !reader?.password)
-        || new Set(stagingReaders.map(reader => reader.email.trim().toLowerCase())).size !== readers) {
-      throw new Error(`Set PREVIEW_READERS_JSON to ${readers} distinct reader accounts with email and password`);
+        || new Set(stagingReaders.map(reader => reader.email.trim().toLowerCase())).size !== stagingReaders.length) {
+      throw new Error(`Set PREVIEW_READERS_JSON to at least ${readers} distinct reader accounts with email and password`);
     }
     return { bookId: __ENV.PREVIEW_BOOK_ID };
   }

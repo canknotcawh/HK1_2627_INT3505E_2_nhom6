@@ -76,6 +76,8 @@ jobs:
             http://127.0.0.1:5173/books > /dev/null
 
       - name: Measure PDF preview render in Chromium
+        env:
+          PREVIEW_VUS: '1'
         run: |
           export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
           k6 run --summary-export "$RUNNER_TEMP/preview-summary.json" performance/preview.js

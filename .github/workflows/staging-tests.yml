@@ -1,0 +1,68 @@
+name: Staging tests
+
+on:
+  push:
+    branches: [automation-test]
+    paths:
+      - '.github/workflows/staging-tests.yml'
+      - 'performance/**'
+      - 'staging.env'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - run: |
+          set -a
+          source ../staging.env
+          set +a
+          npm test -- --grep 'Landing page|bấm vùng trống|bố cục|chọn lý do khác|chọn Lý do khác|gửi thiếu ảnh|từ chối tệp|danh sách thể loại công khai|chưa đăng nhập'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-playwright
+          path: e2e/playwright-report/
+          retention-days: 7
+
+  k6:
+    if: vars.STAGING_PREVIEW_BOOK_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency: staging-preview-k6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Measure one reader, then five concurrent readers
+        env:
+          PREVIEW_BOOK_ID: ${{ vars.STAGING_PREVIEW_BOOK_ID }}
+          PREVIEW_READERS_JSON: ${{ secrets.STAGING_PREVIEW_READERS_JSON }}
+        run: |
+          set -a
+          source staging.env
+          set +a
+          export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
+          status=0
+          PREVIEW_VUS=1 k6 run --summary-export "$RUNNER_TEMP/staging-k6-1.json" performance/preview.js || status=1
+          PREVIEW_VUS=5 k6 run --summary-export "$RUNNER_TEMP/staging-k6-5.json" performance/preview.js || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-k6
+          path: ${{ runner.temp }}/staging-k6-*.json
+          retention-days: 7
