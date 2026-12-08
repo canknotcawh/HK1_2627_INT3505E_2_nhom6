@@ -56,9 +56,11 @@ jobs:
           CREATE EXTENSION IF NOT EXISTS pgcrypto;
           INSERT INTO app_user (id, email, full_name, role, password_hash, email_verified)
           SELECT gen_random_uuid(), email, full_name, role, crypt(:'password', gen_salt('bf',10)), TRUE
-          FROM (VALUES
-            ('preview-admin@example.test', 'Preview Admin', 'ADMIN'),
-            ('preview-reader@example.test', 'Preview Reader', 'USER')
+          FROM (
+            SELECT 'preview-admin@example.test', 'Preview Admin', 'ADMIN'
+            UNION ALL
+            SELECT 'preview-reader-' || n || '@example.test', 'Preview Reader ' || n, 'USER'
+            FROM generate_series(1, 5) AS g(n)
           ) AS accounts(email, full_name, role);
           SQL
 

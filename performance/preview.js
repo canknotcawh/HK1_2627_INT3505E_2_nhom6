@@ -1,30 +1,33 @@
 import { browser } from 'k6/browser';
+import execution from 'k6/execution';
 import http from 'k6/http';
 import { Counter, Trend } from 'k6/metrics';
 
-const api = 'http://127.0.0.1:8080/api/v1';
-const web = 'http://127.0.0.1:5173';
-const samples = 5;
+const api = (__ENV.E2E_API_URL || 'http://127.0.0.1:8080').replace(/\/$/, '') + '/api/v1';
+const web = (__ENV.E2E_READER_URL || 'http://127.0.0.1:5173').replace(/\/$/, '');
+const readers = 5;
+const samplesPerReader = 2;
+const stagingReaders = __ENV.PREVIEW_READERS_JSON ? JSON.parse(__ENV.PREVIEW_READERS_JSON) : [];
 const completed = new Counter('preview_runs_completed');
-const firstPageCold = new Trend('preview_first_page_cold_ms', true);
-const secondPageCold = new Trend('preview_second_page_cold_ms', true);
-const firstPageWarm = new Trend('preview_first_page_warm_ms', true);
-const secondPageWarm = new Trend('preview_second_page_warm_ms', true);
+const firstPageOnOpen = new Trend('preview_first_page_initial_ms', true);
+const secondPageOnOpen = new Trend('preview_second_page_initial_ms', true);
+const firstPageOnReopen = new Trend('preview_first_page_reopen_ms', true);
+const secondPageOnReopen = new Trend('preview_second_page_reopen_ms', true);
 
 export const options = {
   scenarios: {
     preview: {
-      executor: 'shared-iterations',
-      vus: 1,
+      executor: 'per-vu-iterations',
+      vus: readers,
       iterations: 1,
       maxDuration: '3m',
       options: { browser: { type: 'chromium' } },
     },
   },
   thresholds: {
-    preview_runs_completed: [`count>=${samples}`],
+    preview_runs_completed: [`count>=${readers * samplesPerReader}`],
   },
-  summaryTrendStats: ['min', 'med', 'p(95)', 'max', 'count'],
+  summaryTrendStats: ['min', 'med', 'p(95)', 'p(99)', 'max', 'count'],
 };
 
 function samplePdf() {
@@ -62,6 +65,17 @@ function requireStatus(response, expected, operation) {
 }
 
 export function setup() {
+  if (__ENV.PREVIEW_BOOK_ID) {
+    if (!Array.isArray(stagingReaders) || stagingReaders.length !== readers
+        || stagingReaders.some(reader => !reader?.email?.trim() || !reader?.password)
+        || new Set(stagingReaders.map(reader => reader.email.trim().toLowerCase())).size !== readers) {
+      throw new Error(`Set PREVIEW_READERS_JSON to ${readers} distinct reader accounts with email and password`);
+    }
+    return { bookId: __ENV.PREVIEW_BOOK_ID };
+  }
+  if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/api\/v1$/.test(api)) {
+    throw new Error('Set PREVIEW_BOOK_ID for a remote environment; automatic fixture creation requires a loopback API');
+  }
   const json = { 'Content-Type': 'application/json' };
   const login = http.post(`${api}/public/auth/login`, JSON.stringify({
     email: 'preview-admin@example.test',
@@ -97,11 +111,16 @@ async function waitForRenderedPage(page, number) {
 }
 
 export default async function ({ bookId }) {
+  const vu = execution.vu.idInTest;
+  const reader = __ENV.PREVIEW_BOOK_ID ? stagingReaders[vu - 1] : {
+    email: `preview-reader-${vu}@example.test`,
+    password: __ENV.PREVIEW_PASSWORD,
+  };
   const page = await browser.newPage();
   try {
     await page.goto(`${web}/login`);
-    await page.locator('input[type=email]').fill('preview-reader@example.test');
-    await page.locator('input[type=password]').fill(__ENV.PREVIEW_PASSWORD);
+    await page.locator('input[type=email]').fill(reader.email);
+    await page.locator('input[type=password]').fill(reader.password);
     await Promise.all([
       page.waitForURL(`${web}/dashboard`),
       page.locator('form button[type=submit]').click(),
@@ -109,10 +128,10 @@ export default async function ({ bookId }) {
     await page.goto(`${web}/books/${bookId}`);
     const openPreview = page.getByRole('button', { name: 'Đọc thử', exact: true });
 
-    for (let sample = 0; sample < samples; sample += 1) {
+    for (let sample = 0; sample < samplesPerReader; sample += 1) {
       // Reopening creates a new reading session. The backend can reuse canonical page renders.
-      const firstPage = sample === 0 ? firstPageCold : firstPageWarm;
-      const secondPage = sample === 0 ? secondPageCold : secondPageWarm;
+      const firstPage = sample === 0 ? firstPageOnOpen : firstPageOnReopen;
+      const secondPage = sample === 0 ? secondPageOnOpen : secondPageOnReopen;
 
       await openPreview.waitFor({ state: 'visible' });
       let started = Date.now();
