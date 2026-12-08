@@ -39,7 +39,7 @@ export interface ResultPage<T> {
   content: T[];
 }
 
-export async function json<T>(response: APIResponse, status = 200): Promise<T> {
+export async function json<T>(response: Pick<APIResponse, 'url' | 'status' | 'json'>, status = 200): Promise<T> {
   const url = new URL(response.url());
   expect(response.status(), url.pathname).toBe(status);
   return response.json() as Promise<T>;

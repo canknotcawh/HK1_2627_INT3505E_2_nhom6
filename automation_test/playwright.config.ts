@@ -14,7 +14,9 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testMatch: '**/*.ui.spec.ts',
+      testMatch: process.env.E2E_AI_COMPLAINT_BOOK_ID
+        ? ['**/*.ui.spec.ts', '**/ai-complaint.live.spec.ts']
+        : '**/*.ui.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
         screenshot: staging ? 'off' : 'on',
