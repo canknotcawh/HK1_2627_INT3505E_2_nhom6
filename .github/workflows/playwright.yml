@@ -11,12 +11,13 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       E2E_READER_URL: http://127.0.0.1:5173
       E2E_ADMIN_URL: http://127.0.0.1:5175
       E2E_API_URL: http://127.0.0.1:8080
-      E2E_MAILPIT_URL: http://127.0.0.1:8025
+      PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-results.json
+      AI_LEAK_INTERNAL_API_KEY: local-e2e-ai-key
       E2E_READER_EMAIL: reader@example.test
       E2E_ADMIN_EMAIL: admin@example.test
       E2E_TARGET_EMAIL: target@example.test
@@ -82,6 +83,7 @@ jobs:
           SQL
 
       - name: Start frontends
+        id: frontends
         run: |
           VITE_API_BASE_URL="$E2E_API_URL" VITE_ADMIN_WEB_URL="$E2E_ADMIN_URL" \
             npm run dev --prefix frontend/main-web -- --host 127.0.0.1 --port 5173 --strictPort \
@@ -96,14 +98,48 @@ jobs:
 
       - name: Run Playwright
         working-directory: automation_test
-        run: npm test
+        run: npm test -- --reporter=list,html,json
 
       - name: Upload test report and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: automation_test/playwright-report/
+          path: |
+            automation_test/playwright-report/
+            automation_test/playwright-results.json
+          retention-days: 7
+
+      - name: Run the live AI Playwright case against local services
+        if: ${{ !cancelled() && steps.frontends.outcome == 'success' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INTERNAL_API_KEY: local-e2e-ai-key
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-live-ai-report
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-live-ai-results.json
+        run: |
+          if [[ -z "$GEMINI_API_KEY" ]]; then
+            echo "::error::GEMINI_API_KEY is required for the local live AI case"
+            exit 1
+          fi
+          E2E_AI_COMPLAINT_BOOK_ID="$(bash .github/scripts/seed-preview.sh "$E2E_ADMIN_EMAIL" "$E2E_ADMIN_PASSWORD")"
+          export E2E_AI_COMPLAINT_BOOK_ID
+          python -m pip install -r backend/src/ai-leak-predictor/requirements.txt
+          (
+            cd backend/src/ai-leak-predictor
+            python -m uvicorn app.main:app --host 127.0.0.1 --port 6767 > "$RUNNER_TEMP/lms-ai.log" 2>&1
+          ) &
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:6767/openapi.json > /dev/null
+          cd automation_test
+          npm run test:ui -- --grep @live-ai --reporter=list,html,json
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: local-playwright-live-ai
+          path: |
+            automation_test/playwright-live-ai-report/
+            automation_test/playwright-live-ai-results.json
           retention-days: 7
 
       - name: Upload service logs on failure

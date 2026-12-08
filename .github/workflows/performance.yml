@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/performance.yml'
       - 'performance/**'
+      - '.github/scripts/seed-preview.sh'
   workflow_dispatch:
 
 permissions:
@@ -14,7 +15,11 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      E2E_API_URL: http://127.0.0.1:8080
+      E2E_READER_URL: http://127.0.0.1:5173
+      E2E_ADMIN_URL: http://127.0.0.1:5175
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,10 +39,9 @@ jobs:
       - uses: grafana/setup-k6-action@v1
 
       - name: Start backend and seed preview accounts
-        id: backend
         working-directory: backend/src/lms
         env:
-          APP_CORS_ALLOWED_ORIGINS: http://127.0.0.1:5173
+          APP_CORS_ALLOWED_ORIGINS: http://127.0.0.1:5173,http://127.0.0.1:5175
           CANARY_GEOIP_ENABLED: 'false'
           SPRING_PROFILES_ACTIVE: dev
         run: |
@@ -77,16 +81,41 @@ jobs:
           curl -fsS --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 \
             http://127.0.0.1:5173/books > /dev/null
 
-      - name: Measure PDF preview render in Chromium
+      - name: Build and serve admin frontend
+        working-directory: frontend/admin-web
         env:
-          PREVIEW_VUS: '1'
+          VITE_API_BASE_URL: http://127.0.0.1:8080/api/v1
+          VITE_MAIN_WEB_URL: http://127.0.0.1:5173
+        run: |
+          npm ci
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 5175 --strictPort > "$RUNNER_TEMP/perf-admin.log" 2>&1 &
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 "$E2E_ADMIN_URL" > /dev/null
+
+      - name: Configure benchmark accounts and preview fixture
+        run: |
+          readers=$(jq -cn --arg password "$PREVIEW_PASSWORD" '[range(1;6) | {email:("preview-reader-\(.)@example.test"),$password}]')
+          accounts=$(jq -cn --arg password "$PREVIEW_PASSWORD" --argjson readers "$readers" '{ADMIN:{email:"preview-admin@example.test",$password},READERS:$readers}')
+          book=$(bash .github/scripts/seed-preview.sh preview-admin@example.test "$PREVIEW_PASSWORD")
+          {
+            echo "PREVIEW_READERS_JSON=$readers"
+            echo "STAGING_MEASURE_ACCOUNTS=$accounts"
+            echo "PREVIEW_BOOK_ID=$book"
+          } >> "$GITHUB_ENV"
+
+      - name: Run staging k6 workloads against local services
         run: |
           export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
-          k6 run --summary-export "$RUNNER_TEMP/preview-summary.json" performance/preview.js
-
-      - name: Measure V6 by candidate count
-        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
-        run: k6 run --summary-export "$RUNNER_TEMP/v6-summary.json" performance/v6.js
+          status=0
+          for vus in 1 5; do
+            PREVIEW_VUS="$vus" k6 run --summary-export "$RUNNER_TEMP/preview-$vus.json" performance/preview.js || status=1
+            STAGING_PERF_VUS="$vus" k6 run --summary-export "$RUNNER_TEMP/catalog-$vus.json" performance/staging-api.js || status=1
+            STAGING_API_MODE=loans STAGING_PERF_VUS="$vus" k6 run --summary-export "$RUNNER_TEMP/loans-$vus.json" performance/staging-api.js || status=1
+          done
+          k6 run --summary-export "$RUNNER_TEMP/landing.json" performance/staging-pages.js || status=1
+          STAGING_PAGE_MODE=dashboard k6 run --summary-export "$RUNNER_TEMP/dashboard.json" performance/staging-pages.js || status=1
+          k6 run --summary-export "$RUNNER_TEMP/v6-local.json" performance/staging-v6.js || status=1
+          exit "$status"
 
       - name: Upload performance report
         if: always()
@@ -94,8 +123,6 @@ jobs:
         with:
           name: preview-performance
           path: |
-            ${{ runner.temp }}/preview-summary.json
-            ${{ runner.temp }}/v6-summary.json
-            ${{ runner.temp }}/perf-backend.log
-            ${{ runner.temp }}/perf-web.log
+            ${{ runner.temp }}/*.json
+            ${{ runner.temp }}/perf-*.log
           retention-days: 7
