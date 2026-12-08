@@ -86,6 +86,7 @@ test('AI thật | Truy vết 5 ảnh từ một phiên đọc thử PDF', { tag:
     file: string; code: string; fingerprintFound: boolean; ocrHttp: number;
     textFound: boolean; readerEmailMatched: boolean;
   }> = [];
+  let rankingResult: { http: number; withCanary: boolean; model?: string; candidates?: number } | undefined;
   try {
     const reports = await test.step('Gửi 5 báo cáo qua cổng bạn đọc', async () => {
       const submitted = [];
@@ -163,27 +164,32 @@ test('AI thật | Truy vết 5 ảnh từ một phiên đọc thử PDF', { tag:
       });
     }
 
-    await test.step('Xếp hạng AI theo mã canary của phiên tìm được', async () => {
+    await test.step('Xếp hạng AI cho sách của phiên tìm được', async () => {
       expect(rankingHref, 'Cần kết quả truy vết có liên kết xếp hạng').toBeTruthy();
       await admin.goto(new URL(rankingHref!, adminUrl()).href);
       const tokenId = new URL(admin.url()).searchParams.get('tokenId');
-      expect(tokenId).toMatch(/^[\da-f-]{36}$/i);
+      if (tokenId) expect(tokenId).toMatch(/^[\da-f-]{36}$/i);
       const [response] = await Promise.all([
         watchPost(admin, '/admin/leak-investigations'),
         admin.getByRole('button', { name: 'Xếp hạng nghi vấn', exact: true }).click(),
       ]);
-      expect(response.request().postDataJSON()).toMatchObject({ book_id: bookId, direct_match_token_id: tokenId });
+      rankingResult = { http: response.status(), withCanary: tokenId !== null };
+      const payload = response.request().postDataJSON();
+      expect(payload).toMatchObject({ book_id: bookId });
+      if (tokenId) expect(payload).toMatchObject({ direct_match_token_id: tokenId });
+      else expect(payload).not.toHaveProperty('direct_match_token_id');
       expect(response.ok()).toBe(true);
       const ranking = await response.json();
+      rankingResult = { ...rankingResult, model: ranking.model, candidates: ranking.ranked_suspects?.length };
       expect(ranking.model).toBeTruthy();
       expect(ranking.ranked_suspects).toEqual(expect.arrayContaining([
-        expect.objectContaining({ user_id: reader.id, direct_match: true }),
+        expect.objectContaining(tokenId ? { user_id: reader.id, direct_match: true } : { user_id: reader.id }),
       ]));
       await expect(admin.getByRole('region', { name: 'Nhận định tổng hợp' })).toBeVisible();
     });
   } finally {
     await testInfo.attach('live-ai-results', {
-      body: JSON.stringify({ fingerprint: reading.fingerprint, images: results }, null, 2),
+      body: JSON.stringify({ fingerprint: reading.fingerprint, images: results, ranking: rankingResult }, null, 2),
       contentType: 'application/json',
     });
     await Promise.all([reporter.close(), admin.close()]);

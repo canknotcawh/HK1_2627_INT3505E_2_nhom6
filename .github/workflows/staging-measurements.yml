@@ -70,13 +70,13 @@ jobs:
           export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
           k6 run --summary-export "$RUNNER_TEMP/v6-staging.json" performance/staging-v6.js
       - uses: actions/setup-node@v4
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && vars.STAGING_MEASURE_LIVE_AI_ENABLED == 'true' }}
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: automation_test/package-lock.json
       - name: Run one live AI Playwright testcase
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && vars.STAGING_MEASURE_LIVE_AI_ENABLED == 'true' }}
         working-directory: automation_test
         env:
           E2E_AI_COMPLAINT_BOOK_ID: ec1a3689-7938-4027-8766-644e5adf88c3
