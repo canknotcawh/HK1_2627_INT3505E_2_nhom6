@@ -4,6 +4,8 @@ import { loadEnvFile } from 'node:process';
 
 if (existsSync('.env')) loadEnvFile('.env');
 
+const staging = process.env.E2E_STAGING === '1';
+
 export default defineConfig({
   testDir: './tests',
   workers: 1,
@@ -13,7 +15,11 @@ export default defineConfig({
     {
       name: 'chromium',
       testMatch: '**/*.ui.spec.ts',
-      use: { ...devices['Desktop Chrome'], screenshot: 'on', trace: 'retain-on-failure' },
+      use: {
+        ...devices['Desktop Chrome'],
+        screenshot: staging ? 'off' : 'on',
+        trace: staging ? 'off' : 'retain-on-failure',
+      },
     },
     {
       name: 'api',
