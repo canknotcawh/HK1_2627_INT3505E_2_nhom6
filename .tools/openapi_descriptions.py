@@ -424,7 +424,9 @@ PROPERTIES = {
     },
     "BookPreviewSessionResponse": {
         "token": "Token phiên, gửi trong header `X-Preview-Token` khi tải từng trang.",
-        "pageCount": "Số trang được đọc thử.", "dwtLayout": "Bố cục dấu vô hình trên trang.",
+        "pageCount": "Số trang được đọc thử.",
+        "dwtLayout": "Bố cục dấu vô hình trên trang; `null` khi không áp dụng.",
+        "canaryCode": "Mã canary gắn với phiên; `null` khi sách chưa có tệp PDF đọc thử riêng.",
     },
     "DwtLayout": {"blockSize": "Kích thước khối nhúng dấu (pixel).",
                   "footerHeight": "Chiều cao dải chân trang chứa mã QR (pixel)."},
@@ -442,14 +444,14 @@ PROPERTIES = {
         "tokenId": "ID (UUID) của canary token.", "code": "Mã CNR của token.", "email": "Email người được cấp token.",
         "fullName": "Họ tên người được cấp token.", "issuedAt": "Thời điểm cấp token (UTC).",
         "emailMatch": "Email đọc được trùng email người được cấp.",
-        "codeMatch": "`FULL` mã trùng hoàn toàn, `PARTIAL` trùng phần đầu (từ 3 ký tự), `NONE` không trùng.",
+        "codeMatch": "`FULL` mã trùng hoàn toàn, `PARTIAL` trùng chuỗi con (từ 3 ký tự, không phân biệt hoa thường), `NONE` không trùng.",
     },
     "Read": {"emails": "Các email đọc được.", "cnrCodes": "Các mã CNR đọc được.",
              "datetimes": "Các thời điểm đọc được."},
     "WatermarkTraceResponse": {"read": "Chữ AI đọc được trên ảnh.",
                                "candidates": "Tối đa 10 token khớp, khớp tốt hơn đứng trước."},
     "BookPreviewLogResponse": {
-        "userId": "Người đọc thử.", "readerName": "Họ tên người đọc thử.", "createdAt": "Thời điểm mở phiên (UTC).",
+        "userId": "Người đọc thử.", "readerName": "Họ tên người đọc thử; `null` nếu không có.", "createdAt": "Thời điểm mở phiên (UTC).",
         "expiresAt": "Thời điểm phiên hết hạn (UTC).", "pageNumbers": "Các trang đã tải trong phiên.",
         "confidencePercent": "Độ tin cậy (%) khi phiên được suy ra từ ảnh; `null` khi tra trực tiếp.",
         "canaryTokenId": "Canary token của phiên; `null` nếu phiên không gắn token.",
@@ -612,8 +614,8 @@ PROPERTIES = {
     "PageOption": {"bookId": "ID (UUID) của sách.", "title": "Tên sách."},
     "CanaryReadingEventResponse": {
         "id": "Số thứ tự sự kiện.", "occurredAt": "Thời điểm xảy ra (UTC).",
-        "event": "`OPEN` mở, `CLOSE` đóng, `RELOAD` tải lại, `SUSPICIOUS` đáng ngờ.",
-        "detail": "Ghi chú kèm sự kiện.", "ipAddress": "IP gửi sự kiện.",
+        "event": "`OPEN` mở, `CLOSE` đóng, `RELOAD` tải lại, `SUSPICIOUS` đáng ngờ, `PAGE_VIEW` xem trang.",
+        "detail": "Ghi chú kèm sự kiện (ví dụ `p:3,4,5` với `PAGE_VIEW`).", "ipAddress": "IP gửi sự kiện.",
     },
     "CanaryAccessResponse": {
         "id": "Số thứ tự lần truy cập.", "accessedAt": "Thời điểm truy cập (UTC).",
@@ -625,8 +627,7 @@ PROPERTIES = {
         "requestId": "Mã request để đối chiếu log.",
     },
     "CanaryLookupResult": {
-        "matched": "Tìm thấy token.", "matchType": "Cách khớp: `TOKEN` token đầy đủ, `URL` đường dẫn đọc, `PREFIX` "
-                                                    "tiền tố.",
+        "matched": "Tìm thấy token.", "matchType": "Cách khớp: `ID` UUID token, `TOKEN` token đầy đủ, `URL` đường dẫn đọc, `PREFIX` tiền tố.",
         "tokens": "Các token khớp (tối đa 20).", "signals": "Ghi chú nhanh về token để điều tra.",
     },
     "CanaryGroupSummary": {"tokenCount": "Số token đã cấp.", "activeTokenCount": "Số token còn hiệu lực.",
@@ -636,6 +637,8 @@ PROPERTIES = {
     "LeakAnalysisResponse": {"window": "Cửa sổ dữ liệu đã xét.", "from": "Đầu cửa sổ (UTC).",
                              "to": "Cuối cửa sổ (UTC).", "book_id": "Sách được xét; `null` là mọi sách.",
                              "summary": "Tóm tắt của AI."},
+    "UnavailableEvidence": {},
+    "EvidenceItem": {},
     "LeakSuspect": {
         "rank": "Thứ hạng, bắt đầu từ 1.", "user_id": "ID (UUID) của người đọc.", "email": "Email người đọc.",
         "full_name": "Họ tên người đọc.", "user_status": "Trạng thái tài khoản người đọc.",

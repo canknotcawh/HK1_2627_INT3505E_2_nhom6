@@ -3,7 +3,7 @@
 Thu lúc 2026-12-06T16:06:53Z từ backend chạy với database tạm. File này được sinh tự động bởi `.tools/enrich_openapi.py`, không sửa tay.
 
 - Số API: **103**; có ca thành công đã gọi thật: **66**.
-- Số ca (HTTP status + mã lỗi): **579**; đã gọi thật: **482**; chưa tái hiện được: **97**.
+- Số ca (HTTP status + mã lỗi): **636**; đã gọi thật: **482**; chưa tái hiện được: **154**.
 - Token và mật khẩu đã được che; danh sách rút còn 2 phần tử. Phản hồi đầy đủ nằm trong `examples.json` và Swagger UI.
 
 ## Xác thực công khai
@@ -980,6 +980,7 @@ Sách có bản đọc thử PDF hay không
 | 200 | — | chưa tái hiện được | — | — | — |
 | 400 | VALIDATION_FAILED | bookId không phải UUID | `GET /api/v1/public/books/abc/preview/source` | không gửi token | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-12-06T16:06:51.634824300Z", "fieldErrors": {"bookId…` |
 | 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `GET /api/v1/public/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/preview/source` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:51.618424300Z"}` |
+| 404 | BOOK_NOT_FOUND | chưa tái hiện được | — | — | — |
 
 ### POST `/api/v1/public/books/{bookId}/preview/sessions`
 
@@ -990,6 +991,7 @@ Bắt đầu phiên đọc thử PDF
 | 201 | — | chưa tái hiện được | — | — | — |
 | 400 | VALIDATION_FAILED | bookId không phải UUID | `POST /api/v1/public/books/abc/preview/sessions` | không gửi token | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-12-06T16:06:51.666308700Z", "fieldErrors": {"bookId…` |
 | 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `POST /api/v1/public/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/preview/sessions` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:51.649499500Z"}` |
+| 403 | ACCOUNT_DISABLED | chưa tái hiện được | — | — | — |
 | 403 | PREVIEW_QUOTA_EXHAUSTED | chưa tái hiện được | — | — | — |
 | 404 | BOOK_NOT_FOUND | chưa tái hiện được | — | — | — |
 | 404 | PREVIEW_UNAVAILABLE | chưa tái hiện được | — | — | — |
@@ -1006,6 +1008,7 @@ Tải một trang đọc thử (ảnh PNG đã đánh dấu)
 | 400 | VALIDATION_FAILED | bookId không phải UUID | `GET /api/v1/public/books/abc/preview/pages/x` | không gửi token | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-12-06T16:06:51.697415300Z", "fieldErrors": {"bookId…` |
 | 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `GET /api/v1/public/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/preview/pages/x` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:51.680559900Z"}` |
 | 403 | FORBIDDEN | chưa tái hiện được | — | — | — |
+| 404 | BOOK_NOT_FOUND | chưa tái hiện được | — | — | — |
 | 404 | PREVIEW_PAGE_NOT_FOUND | chưa tái hiện được | — | — | — |
 | 410 | PREVIEW_EXPIRED | chưa tái hiện được | — | — | — |
 | 500 | PREVIEW_PDF_ERROR | chưa tái hiện được | — | — | — |
@@ -1020,6 +1023,7 @@ Ghi sự kiện trong phiên đọc thử
 | 400 | VALIDATION_FAILED | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `POST /api/v1/public/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/preview/events` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:51.712028300Z"}` |
 | 403 | FORBIDDEN | chưa tái hiện được | — | — | — |
+| 410 | PREVIEW_EXPIRED | chưa tái hiện được | — | — | — |
 
 ## Báo cáo rò rỉ (bạn đọc)
 
@@ -1033,6 +1037,7 @@ Gửi báo cáo nội dung bị rò rỉ kèm ảnh bằng chứng
 | 400 | COMPLAINT_IMAGE_INVALID | chưa tái hiện được | — | — | — |
 | 400 | VALIDATION_FAILED | Thiếu phần kind | `POST /api/v1/public/complaints` | không gửi token | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-12-06T16:06:51.746337500Z", "fieldErrors": {"email"…` |
 | 401 | UNAUTHORIZED | Gửi kèm Bearer token không hợp lệ | `POST /api/v1/public/complaints` | token không hợp lệ | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:51.728692900Z"}` |
+| 413 | BOOK_FILE_TOO_LARGE | chưa tái hiện được | — | — | — |
 | 429 | COMPLAINT_TOO_MANY_PENDING | chưa tái hiện được | — | — | — |
 | 429 | RATE_LIMITED | chưa tái hiện được | — | — | — |
 
@@ -1087,6 +1092,7 @@ Danh sách báo cáo rò rỉ (phân trang)
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | chưa tái hiện được | — | — | — |
+| 400 | VALIDATION_FAILED | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Không gửi token | `GET /api/v1/admin/complaints` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:51.867665200Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `GET /api/v1/admin/complaints` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:51.885674600Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `GET /api/v1/admin/complaints` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:51.889402900Z"}` |
@@ -1140,6 +1146,7 @@ Nhật ký phiên đọc thử (phân trang)
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | chưa tái hiện được | — | — | — |
+| 400 | VALIDATION_FAILED | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Không gửi token | `GET /api/v1/admin/preview-sessions` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.114874300Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `GET /api/v1/admin/preview-sessions` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.134204400Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `GET /api/v1/admin/preview-sessions` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.137607700Z"}` |
@@ -1191,10 +1198,14 @@ Phân tích ảnh rò: đọc QR và đối chiếu dấu vô hình
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | chưa tái hiện được | — | — | — |
+| 400 | PREVIEW_CODE_INVALID | chưa tái hiện được | — | — | — |
 | 400 | PREVIEW_IMAGE_INVALID | chưa tái hiện được | — | — | — |
+| 400 | VALIDATION_FAILED | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/image-analyses` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.316124500Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/image-analyses` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.333853500Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/image-analyses` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.350352500Z"}` |
+| 404 | PREVIEW_PAGE_NOT_FOUND | chưa tái hiện được | — | — | — |
+| 404 | PREVIEW_SESSION_NOT_FOUND | chưa tái hiện được | — | — | — |
 | 413 | PREVIEW_IMAGE_TOO_LARGE | chưa tái hiện được | — | — | — |
 | 500 | PREVIEW_ANALYSIS_ERROR | chưa tái hiện được | — | — | — |
 | 503 | PREVIEW_ANALYSIS_BUSY | chưa tái hiện được | — | — | — |
@@ -1206,9 +1217,15 @@ Kiểm tra ảnh rò bằng dấu V6 (nhận diện trang + Z-score)
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | chưa tái hiện được | — | — | — |
+| 400 | PREVIEW_IMAGE_INVALID | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/v6-leak-checks` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.362992800Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/v6-leak-checks` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.380576700Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/v6-leak-checks` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.396097700Z"}` |
+| 409 | — | chưa tái hiện được | — | — | — |
+| 413 | PREVIEW_IMAGE_TOO_LARGE | chưa tái hiện được | — | — | — |
+| 502 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ### GET `/api/v1/admin/books/{bookId}/pdf-versions/{pdfVersion}/pages/{pageNumber}`
 
@@ -1221,6 +1238,7 @@ Kiểm tra ảnh rò bằng dấu V6 (nhận diện trang + Z-score)
 | 401 | UNAUTHORIZED | Không gửi token | `GET /api/v1/admin/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/pdf-versions/x/pages/x` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.397525900Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `GET /api/v1/admin/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/pdf-versions/x/pages/x` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.411048400Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `GET /api/v1/admin/books/39c8a8f0-85f7-4b4a-9b6a-d07996f26ebb/pdf-versions/x/pages/x` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.415403500Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
 
 ### GET `/api/v1/admin/preview-sessions/{fingerprint}/pages/{pageNumber}`
 
@@ -1249,6 +1267,12 @@ Nhận diện tài liệu và số trang từ ảnh
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/page-matching/identifications` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.501825900Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/page-matching/identifications` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.520710800Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/page-matching/identifications` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.535957900Z"}` |
+| 413 | — | chưa tái hiện được | — | — | — |
+| 415 | — | chưa tái hiện được | — | — | — |
+| 422 | — | chưa tái hiện được | — | — | — |
+| 502 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ### POST `/api/v1/admin/page-matching/alignments`
 
@@ -1260,6 +1284,12 @@ Nhận diện trang và căn chỉnh ảnh về trang gốc
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/page-matching/alignments` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.548631800Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/page-matching/alignments` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.567037700Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/page-matching/alignments` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.582291400Z"}` |
+| 413 | — | chưa tái hiện được | — | — | — |
+| 415 | — | chưa tái hiện được | — | — | — |
+| 422 | — | chưa tái hiện được | — | — | — |
+| 502 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ### POST `/api/v1/admin/page-matching/qr-decodings`
 
@@ -1268,9 +1298,11 @@ Nhận diện trang và căn chỉnh ảnh về trang gốc
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | chưa tái hiện được | — | — | — |
+| 400 | PREVIEW_IMAGE_INVALID | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/page-matching/qr-decodings` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.595980700Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/page-matching/qr-decodings` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.614398Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/page-matching/qr-decodings` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.628403100Z"}` |
+| 413 | PREVIEW_IMAGE_TOO_LARGE | chưa tái hiện được | — | — | — |
 
 ### POST `/api/v1/admin/page-matching/documents/{documentId}/pages/{pageNumber}/preprocessings`
 
@@ -1283,6 +1315,13 @@ Tiền xử lý ảnh đã căn chỉnh theo một phương pháp
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/page-matching/documents/x/pages/x/preprocessings` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.641530900Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/page-matching/documents/x/pages/x/preprocessings` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.660513Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/page-matching/documents/x/pages/x/preprocessings` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.676542700Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
+| 413 | — | chưa tái hiện được | — | — | — |
+| 415 | — | chưa tái hiện được | — | — | — |
+| 422 | — | chưa tái hiện được | — | — | — |
+| 502 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ### GET `/api/v1/admin/page-matching/documents/{documentId}/pages/{pageNumber}`
 
@@ -1294,6 +1333,10 @@ Tiền xử lý ảnh đã căn chỉnh theo một phương pháp
 | 401 | UNAUTHORIZED | Không gửi token | `GET /api/v1/admin/page-matching/documents/x/pages/x` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.702930900Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `GET /api/v1/admin/page-matching/documents/x/pages/x` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.723290600Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `GET /api/v1/admin/page-matching/documents/x/pages/x` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.752415700Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
+| 502 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ## Quản trị — Thử nghiệm V6 (chỉ profile dev)
 
@@ -1319,6 +1362,7 @@ Các phiên thử nghiệm đã cấp cho một trang
 | 401 | UNAUTHORIZED | Không gửi token | `GET /api/v1/admin/dev-v6/previews` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.810802900Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `GET /api/v1/admin/dev-v6/previews` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.828944400Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `GET /api/v1/admin/dev-v6/previews` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.845782500Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
 
 ### POST `/api/v1/admin/dev-v6/previews`
 
@@ -1331,6 +1375,10 @@ Cấp một phiên thử nghiệm V6 cho một trang
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/dev-v6/previews` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.872781100Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/dev-v6/previews` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.891377500Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/dev-v6/previews` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.895093400Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
+| 409 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ### GET `/api/v1/admin/dev-v6/previews/{session}`
 
@@ -1343,6 +1391,9 @@ Cấp một phiên thử nghiệm V6 cho một trang
 | 401 | UNAUTHORIZED | Không gửi token | `GET /api/v1/admin/dev-v6/previews/x` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:52.934687200Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `GET /api/v1/admin/dev-v6/previews/x` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:52.953785Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `GET /api/v1/admin/dev-v6/previews/x` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:52.969895300Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
 
 ### POST `/api/v1/admin/dev-v6/traces`
 
@@ -1351,7 +1402,13 @@ Truy vết ảnh chụp của một trang thử nghiệm bằng dấu V6
 | HTTP | Mã lỗi | Tình huống | Request đã gọi | Xác thực | Phản hồi (rút gọn) |
 |---|---|---|---|---|---|
 | 200 | — | chưa tái hiện được | — | — | — |
+| 400 | PREVIEW_IMAGE_INVALID | chưa tái hiện được | — | — | — |
 | 400 | VALIDATION_FAILED | chưa tái hiện được | — | — | — |
 | 401 | UNAUTHORIZED | Không gửi token | `POST /api/v1/admin/dev-v6/traces` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:53.011708900Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `POST /api/v1/admin/dev-v6/traces` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:53.032190Z"}` |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `POST /api/v1/admin/dev-v6/traces` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:53.061059600Z"}` |
+| 404 | — | chưa tái hiện được | — | — | — |
+| 409 | — | chưa tái hiện được | — | — | — |
+| 413 | PREVIEW_IMAGE_TOO_LARGE | chưa tái hiện được | — | — | — |
+| 503 | — | chưa tái hiện được | — | — | — |
+| 504 | — | chưa tái hiện được | — | — | — |
