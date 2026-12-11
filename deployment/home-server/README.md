@@ -55,3 +55,32 @@ From the repository root on the host, run
 `python3 dev/index_preview.py BOOK_UUID /absolute/path/textbook.pdf --compose deployment/home-server/compose.yaml`.
 Use the book UUID for that deployment. An unsuccessful page can be retried with the same command.
 The CLI checks the active preview hash before indexing and reports prepared and rebuilt counts.
+
+## Resident V6 worker
+
+Set `APP_V6_WORKER_ENABLED=true` in `.env.lms-api` to opt into the shared
+Python worker for preparation, issuance and tracing. The default is `false`;
+turn it off and recreate only `lms-api` to restore the old worker path.
+No schema or watermark configuration changes are required.
+
+The worker accepts one command and two waiting commands per API instance.
+Waiting beyond 60 seconds or exceeding the queue returns HTTP 503. Trace
+execution retains its 900-second timeout. Issuance shares this queue instead
+of using two separate Python workers. Avoid scheduling preview indexing
+maintenance concurrently with benchmarks; it runs as a separate process.
+
+The Python budget is the smaller of 25% of the container memory limit and
+512 MiB. `APP_V6_MEMORY_MIB` can lower it, or supply a budget on Linux hosts
+without a finite cgroup limit. Without either, the opt-in path refuses to run.
+RSS monitoring requires Linux `/proc`; no unmonitored fallback is allowed.
+The page cache holds at most two pages and the smaller of 128 MiB and 25%
+of that Python budget. It contains read-only reference rasters, luminance,
+texture and configuration, invalidated when their file versions change.
+Request images, alignments, scores and session lists are not retained.
+
+The supervisor samples process-tree RSS every 100 ms, kills a worker at its
+budget, and recycles it between commands after reaching 80%. This is active
+RSS protection, not a dedicated kernel memory limit: transient peaks between
+samples remain possible. The Compose container limit remains the hard guard.
+Logs include queue/worker times, cache bytes/hits/misses, peak RSS and stage
+timings. Never interpret cache occupancy as total Python RSS.

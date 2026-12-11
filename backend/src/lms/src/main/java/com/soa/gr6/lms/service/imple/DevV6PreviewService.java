@@ -56,6 +56,11 @@ public class DevV6PreviewService {
     }
 
     private final Semaphore busy = new Semaphore(1);
+    @Value("${APP_V6_WORKER_ENABLED:false}")
+    private boolean residentEnabled;
+    @Value("${APP_V6_MEMORY_MIB:0}")
+    private long residentMemoryMiB;
+    private V6Worker resident;
     private final BookPreviewForensicsStore storage;
     private final PageMatchingService matching;
     private final Path root;
@@ -293,7 +298,7 @@ public class DevV6PreviewService {
                 Files.deleteIfExists(work);
             }
         } finally {
-            busy.release();
+            if (!residentEnabled) busy.release();
         }
     }
 
@@ -332,7 +337,7 @@ public class DevV6PreviewService {
             if (Files.isRegularFile(png) && Files.isRegularFile(metadata)) return Files.readAllBytes(png);
             long start = System.nanoTime();
             try {
-                issuing.acquire();
+                if (!residentEnabled) issuing.acquire();
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
                 throw new IOException("Interrupted waiting for image generation", error);
@@ -344,7 +349,7 @@ public class DevV6PreviewService {
                 storage.rememberIssued(session, canonical.id(), CONFIG);
                 return result;
             } finally {
-                issuing.release();
+                if (!residentEnabled) issuing.release();
                 log.info("Preview page {} queueMs={} watermarkMs={}", selection.pageNumber(),
                         (acquired-start)/1_000_000, (System.nanoTime()-acquired)/1_000_000);
             }
@@ -381,11 +386,15 @@ public class DevV6PreviewService {
     private byte[] writeSessionPage(Selection selection, String session, Path folder, Path metadata) throws IOException {
         Path body = Files.createTempFile(folder, "body-", ".bmp");
         try {
-            var worker = idleWorkers.remove(); // issuePage reserves one of the two slots first.
-            try {
-                worker.issue(List.of(folder.toString(), Integer.toString(selection.pageNumber()), session, body.toString()));
-            } finally {
-                idleWorkers.add(worker);
+            if (residentEnabled) {
+                run("issue", folder.toString(), Integer.toString(selection.pageNumber()), session, body.toString());
+            } else {
+                var worker = idleWorkers.remove(); // issuePage reserves one of the two slots first.
+                try {
+                    worker.issue(List.of(folder.toString(), Integer.toString(selection.pageNumber()), session, body.toString()));
+                } finally {
+                    idleWorkers.add(worker);
+                }
             }
             var image = ImageIO.read(body.toFile());
             if (image == null) throw new IOException("Missing V6 image");
@@ -451,7 +460,7 @@ public class DevV6PreviewService {
                 Files.deleteIfExists(candidates);
             }
         } finally {
-            busy.release();
+            if (!residentEnabled) busy.release();
         }
     }
 
@@ -482,7 +491,8 @@ public class DevV6PreviewService {
     }
 
     private void acquire() {
-        if (!busy.tryAcquire()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "DEV_V6_BUSY");
+        if (!residentEnabled && !busy.tryAcquire())
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "DEV_V6_BUSY");
     }
 
     private final class IssueWorker {
@@ -521,7 +531,29 @@ public class DevV6PreviewService {
     }
 
     @jakarta.annotation.PreDestroy
-    void stopWorkers() { workers.forEach(IssueWorker::close); }
+    void stopWorkers() {
+        workers.forEach(IssueWorker::close);
+        if (resident != null) resident.close();
+    }
+
+    private synchronized V6Worker residentWorker() {
+        if (resident == null) {
+            long budget;
+            try {
+                budget = V6Worker.budget(residentMemoryMiB);
+            } catch (IllegalStateException | ArithmeticException error) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "DEV_V6_INVALID_MEMORY_BUDGET", error);
+            }
+            resident = new V6Worker(cacheBytes -> {
+                var command = builder("serve-v6");
+                command.environment().put("V6_CACHE_BYTES", Long.toString(cacheBytes));
+                command.environment().put("V6_CACHE_PAGES", "2");
+                command.environment().put("V6_MEMORY_BYTES", Long.toString(budget));
+                return command.start();
+            }, budget);
+        }
+        return resident;
+    }
 
     private ProcessBuilder builder(String... arguments) throws IOException {
         Files.createDirectories(root);
@@ -539,6 +571,15 @@ public class DevV6PreviewService {
     }
 
     private void run(String... arguments) throws IOException {
+        if (residentEnabled) {
+            try {
+                residentWorker().execute(Arrays.asList(arguments),
+                        Duration.ofSeconds("trace".equals(arguments[0]) ? 900 : 180));
+            } catch (IOException error) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "DEV_V6_PROCESS_FAILED", error);
+            }
+            return;
+        }
         Process process;
         try {
             process = builder(arguments).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();

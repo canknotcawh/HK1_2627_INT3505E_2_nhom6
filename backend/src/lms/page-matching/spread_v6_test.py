@@ -127,11 +127,12 @@ def decode_worker_alignment(result, registry):
                 sourceToCanonical=alignment.get("sourceToCanonical")), np.dstack((raster[..., :3], (alpha & visibility).astype(np.uint8)*255))
 
 
-def fingerprint(args, page, meta, base, aligned, key, truth):
+def fingerprint(args, page, meta, base, aligned, key, truth, *, reference=None, texture=None):
     if base.shape[:2] != aligned.shape[:2]:
         raise ValueError("Aligned raster does not match canonical dimensions")
     start = perf_counter()
-    reference = luma(base)
+    if reference is None:
+        reference = luma(base)
     observed = luma(aligned)
     mask = aligned[..., 3] == 255
     if mask.sum() < 512:
@@ -142,7 +143,8 @@ def fingerprint(args, page, meta, base, aligned, key, truth):
     if np.count_nonzero(detector.weight) < 4 or int(detector.visible[detector.weight > 0].sum()) < 512:
         return dict(status="insufficient_evidence", reason="visibility")
     folder = args.registry / page
-    texture = np.load(folder / "texture.npy", allow_pickle=False)
+    if texture is None:
+        texture = np.load(folder / "texture.npy", allow_pickle=False)
     sessions = meta["sessions"]
     scores = []
     for index, session in enumerate(sessions + [f"null-{i}" for i in range(NULLS)]):
