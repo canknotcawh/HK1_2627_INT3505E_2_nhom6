@@ -1,5 +1,8 @@
 # Deploy LMS on Home Server
 
+For automatic deployment after CI passes on `main`, follow [CI/CD staging](CI-CD.md).
+That helper targets the active `/srv/home-server/apps/lms-preview-v31` checkout.
+
 Use a checkout under `/srv/home-server/apps/lms`. Run Compose from
 `deployment/home-server`. The stack uses the existing Neon PostgreSQL database.
 

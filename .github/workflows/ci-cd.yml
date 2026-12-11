@@ -1,0 +1,168 @@
+name: CI / staging CD
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: lms
+          POSTGRES_USER: lms
+          POSTGRES_PASSWORD: lms
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U lms -d lms"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      LMS_IT: 'true'
+      LMS_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5433/lms
+      PREVIEW_TEST_JDBC_URL: jdbc:postgresql://127.0.0.1:5433/lms
+      JWT_SECRET: ci-only-jwt-secret-at-least-thirty-two-bytes
+      CANARY_IP_PEPPER: ci-only-pepper
+      AI_LEAK_INTERNAL_API_KEY: ci-only-internal-key
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/src/lms/pom.xml
+      - run: sh mvnw -B clean verify
+        working-directory: backend/src/lms
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: backend-test-reports
+          path: backend/src/lms/target/surefire-reports/
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [main-web, admin-web]
+    defaults:
+      run:
+        working-directory: frontend/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: page_tests
+          POSTGRES_USER: lms
+          POSTGRES_PASSWORD: lms
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U lms -d page_tests"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: AI tests (no live provider calls)
+        working-directory: backend/src/ai-leak-predictor
+        run: |
+          python -m venv "$RUNNER_TEMP/ai-tests"
+          "$RUNNER_TEMP/ai-tests/bin/pip" install -r requirements.txt
+          "$RUNNER_TEMP/ai-tests/bin/python" -m pytest -q
+      - name: Page matching and V6 regression tests
+        working-directory: backend/src/lms/page-matching
+        env:
+          PREVIEW_INDEX_TEST_DB: 'true'
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: page_tests
+          PGUSER: lms
+          PGPASSWORD: lms
+        run: |
+          python -m venv "$RUNNER_TEMP/page-tests"
+          "$RUNNER_TEMP/page-tests/bin/pip" install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/page-tests/bin/pip" install -r requirements.txt pytest
+          "$RUNNER_TEMP/page-tests/bin/python" -m pytest -q -o 'python_files=test_*.py'
+      - name: Deployment script checks
+        run: |
+          bash -n deployment/home-server/deploy-staging.sh
+          shellcheck deployment/home-server/deploy-staging.sh
+          python -m unittest discover -s deployment/home-server/tests -v
+
+  e2e:
+    uses: ./.github/workflows/playwright.yml
+
+  deploy:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [backend, frontend, python, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: staging
+    concurrency:
+      group: staging-deploy
+      cancel-in-progress: false
+    env:
+      STAGING_HOST: ${{ vars.STAGING_HOST || '100.100.248.100' }}
+      STAGING_USER: ${{ vars.STAGING_USER || 'mitkl' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ignore an outdated main run
+        id: current
+        run: |
+          latest="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'A newer main commit exists; this run will not deploy.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: tailscale/github-action@v4
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ env.STAGING_HOST }}
+      - name: Deploy the tested commit
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_PRIVATE_KEY" && test -n "$SSH_KNOWN_HOSTS"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/id_ed25519' EXIT
+          target="$STAGING_USER@$STAGING_HOST"
+          git archive --format=tar.gz --output="$RUNNER_TEMP/$GITHUB_SHA.tar.gz" \
+            "$GITHUB_SHA" backend/src/lms backend/src/ai-leak-predictor
+          scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            "$RUNNER_TEMP/$GITHUB_SHA.tar.gz" "$target:/var/lib/lms-staging-deploy/incoming/$GITHUB_SHA.tar.gz"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "$target" \
+            "sudo -n /usr/local/sbin/lms-deploy-staging $GITHUB_SHA"
+          echo "Staging deployed: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
