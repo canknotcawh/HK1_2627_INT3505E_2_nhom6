@@ -85,3 +85,5 @@ RSS protection, not a dedicated kernel memory limit: transient peaks between
 samples remain possible. The Compose container limit remains the hard guard.
 Logs include queue/worker times, cache bytes/hits/misses, peak RSS and stage
 timings. Never interpret cache occupancy as total Python RSS.
+On glibc hosts, freed native allocations are trimmed between commands;
+allocator arenas are capped at two. Cached page arrays remain live.

@@ -5,6 +5,7 @@ import json
 import sys
 import traceback
 import contextlib
+import ctypes
 import gc
 import os
 import time
@@ -22,6 +23,14 @@ from spread_v6_test import chroma_preserving, decode_worker_alignment, fingerpri
 from v6_page_cache import PAGE_CACHE
 
 CURRENT_REQUEST_ID = 'oneshot'
+
+
+def release_memory():
+    gc.collect()
+    if sys.platform.startswith('linux'):
+        trim = getattr(ctypes.CDLL(None), 'malloc_trim', None)
+        if trim is not None:
+            trim(0)
 
 
 def prepare(folder, page, key):
@@ -173,6 +182,7 @@ def execute(args, key):
 
 def serve_v6(key):
     global CURRENT_REQUEST_ID
+    release_memory()
     for line in sys.stdin:
         request = {}
         start = time.perf_counter()
@@ -184,7 +194,7 @@ def serve_v6(key):
                 rss = int(Path('/proc/self/statm').read_text().split()[1]) * os.sysconf('SC_PAGE_SIZE')
                 if rss >= budget * .8:
                     PAGE_CACHE.clear()
-                    gc.collect()
+                    release_memory()
             args = parser().parse_args(request['args'])
             if args.action in ('serve', 'serve-v6'):
                 raise ValueError('Recursive worker command')
@@ -194,7 +204,7 @@ def serve_v6(key):
         except Exception as error:
             traceback.print_exc(file=sys.stderr)
             reply = dict(id=request.get('id'), ok=False, error=type(error).__name__)
-        gc.collect()
+        release_memory()
         reply.update(pid=os.getpid(), cacheBytes=PAGE_CACHE.bytes,
                      cacheHits=PAGE_CACHE.hits, cacheMisses=PAGE_CACHE.misses,
                      workerMs=(time.perf_counter() - start) * 1000)

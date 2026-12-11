@@ -142,6 +142,7 @@ final class V6Worker implements AutoCloseable {
 
     private synchronized void failMemory(Process active, String reason) {
         if (process == active) {
+            log.warn("V6 worker stopped reason={} peakRssBytes={} budgetBytes={}", reason, peak.get(), budget);
             failure = reason;
             stopProcess();
         }
