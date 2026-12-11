@@ -56,6 +56,22 @@ class V6WorkerTest {
         }
     }
 
+    @Test void retainsWorkerAfterTransientPeakBelowBudget() throws Exception {
+        var starts = new AtomicInteger();
+        var sampled = new CountDownLatch(1);
+        var rss = new java.util.concurrent.atomic.AtomicLong(900);
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor();
+             var worker = new V6Worker(bytes -> { starts.incrementAndGet(); return start(); },
+                     1024, p -> { sampled.countDown(); return rss.get(); }, Duration.ofSeconds(1))) {
+            var first = pool.submit(() -> { worker.execute(List.of("sleep"), Duration.ofSeconds(10)); return true; });
+            assertTrue(sampled.await(5, TimeUnit.SECONDS));
+            rss.set(0);
+            assertTrue(first.get());
+            worker.execute(List.of("ok"), Duration.ofSeconds(10));
+            assertEquals(1, starts.get());
+        }
+    }
+
     @Test void rejectsFourthCallerAndTimesOutWaitingCallers() throws Exception {
         var running = new CountDownLatch(1);
         try (var pool = Executors.newVirtualThreadPerTaskExecutor();

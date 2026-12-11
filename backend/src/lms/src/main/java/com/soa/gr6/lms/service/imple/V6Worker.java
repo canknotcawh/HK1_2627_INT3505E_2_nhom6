@@ -100,11 +100,16 @@ final class V6Worker implements AutoCloseable {
             catch (RuntimeException error) { throw new IOException("Invalid V6 protocol response", error); }
             if (reply == null || !id.equals(reply.path("id").asText()) || !reply.path("ok").asBoolean())
                 throw new IOException("V6 worker rejected command");
-            log.info("V6 request={} command={} queueMs={} workerMs={} cacheBytes={} cacheHits={} cacheMisses={} peakRssBytes={} budgetBytes={}",
+            if (failure != null) throw unavailable(failure);
+            long rss;
+            try { rss = memory.applyAsLong(process); }
+            catch (RuntimeException error) { throw unavailable("DEV_V6_MEMORY_MONITOR_UNAVAILABLE"); }
+            if (rss >= budget) throw unavailable("DEV_V6_MEMORY_LIMIT");
+            log.info("V6 request={} command={} queueMs={} workerMs={} cacheBytes={} cacheHits={} cacheMisses={} rssBytes={} peakRssBytes={} budgetBytes={}",
                     id, args.getFirst(), (queued-started)/1_000_000, reply.path("workerMs"),
-                    reply.path("cacheBytes"), reply.path("cacheHits"), reply.path("cacheMisses"), peak.get(), budget);
+                    reply.path("cacheBytes"), reply.path("cacheHits"), reply.path("cacheMisses"), rss, peak.get(), budget);
             if (acquired && failure != null) throw unavailable(failure);
-            if (peak.get() >= budget * 8 / 10) stopProcess();
+            if (rss >= budget * 8 / 10) stopProcess();
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
             if (acquired) stopProcess();

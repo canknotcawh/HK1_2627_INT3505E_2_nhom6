@@ -79,7 +79,8 @@ texture and configuration, invalidated when their file versions change.
 Request images, alignments, scores and session lists are not retained.
 
 The supervisor samples process-tree RSS every 100 ms, kills a worker at its
-budget, and recycles it between commands after reaching 80%. This is active
+budget, and recycles it between commands if retained RSS is still at 80%.
+Transient peaks below the budget do not discard an otherwise healthy cache. This is active
 RSS protection, not a dedicated kernel memory limit: transient peaks between
 samples remain possible. The Compose container limit remains the hard guard.
 Logs include queue/worker times, cache bytes/hits/misses, peak RSS and stage
