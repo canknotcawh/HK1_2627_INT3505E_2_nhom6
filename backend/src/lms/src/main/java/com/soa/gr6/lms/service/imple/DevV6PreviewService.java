@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.concurrent.Semaphore;
@@ -38,6 +39,22 @@ public class DevV6PreviewService {
     private static final SecureRandom RANDOM = new SecureRandom();
     static final String CONFIG = "V6-DCT32-8AC-local-spatial-v1";
     private static final int MAX_PREVIEWS = 1100;
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DevV6PreviewService.class);
+    private final Semaphore issuing = new Semaphore(2, true);
+    private final List<IssueWorker> workers = List.of(new IssueWorker(), new IssueWorker());
+    private final java.util.concurrent.BlockingQueue<IssueWorker> idleWorkers =
+            new java.util.concurrent.ArrayBlockingQueue<>(2);
+    private final List<Object> prepareLocks = locks();
+    private final List<Object> sessionLocks = locks();
+    private final List<Object> adminLocks = locks();
+    private static List<Object> locks() {
+        return java.util.stream.IntStream.range(0, 64).mapToObj(i -> new Object()).toList();
+    }
+
+    private static Object lock(List<Object> locks, Object key) {
+        return locks.get(Math.floorMod(key.hashCode(), locks.size()));
+    }
+
     private final Semaphore busy = new Semaphore(1);
     private final BookPreviewForensicsStore storage;
     private final PageMatchingService matching;
@@ -55,9 +72,11 @@ public class DevV6PreviewService {
             @Value("${PAGE_MATCHING_TOKEN:}") String workerToken) {
         this.storage = storage;
         this.matching = matching;
-        this.root = Path.of(directory).toAbsolutePath().normalize().resolve("dev-v6");
+        Path legacy = Path.of(directory).toAbsolutePath().normalize().resolve("dev-v6");
+        this.root = CONFIG.equals("V6-DCT32-8AC-local-spatial-v1") ? legacy : legacy.resolve(CONFIG);
         this.script = Path.of(script).toAbsolutePath().normalize();
         this.python = python;
+        idleWorkers.addAll(workers);
         this.workerUrl = workerUrl;
         this.workerToken = workerToken;
     }
@@ -68,7 +87,7 @@ public class DevV6PreviewService {
 
     private List<PageOption> leakPages() throws IOException {
         var result = new LinkedHashSet<>(storage.v6Pages(CONFIG));
-        for (var page : pages()) {
+        for (var page : storage.analysisPages(null, true)) {
             var selection = new Selection(page.bookId(), page.pdfVersion(), page.pageNumber());
             if (!list(selection).isEmpty()) result.add(page);
         }
@@ -76,39 +95,88 @@ public class DevV6PreviewService {
     }
 
     public JsonNode checkLeak(MediaType type, InputStream image) throws IOException {
+        return checkLeak(type, image, null, null, null);
+    }
+
+    public JsonNode checkLeak(MediaType type, InputStream image, UUID bookHint, String document, Integer pageNumber) throws IOException {
         long start = System.nanoTime();
+        if ((bookHint == null) != (document == null) || (pageNumber != null && (bookHint == null || pageNumber < 1))
+                || (document != null && !document.matches("[a-f0-9]{64}"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid preview book/version");
+        }
         byte[] bytes = BookPreviewImages.readEvidence(image);
         var suspect = BookPreviewImages.readImage(bytes, MediaType.IMAGE_JPEG.includes(type));
         var marks = BookPreviewQrMarks.read(suspect);
         var tokens = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
         if (tokens.size() > 1) return leakStatus("qr_conflict", start);
         var blindMatch = qrMatch(marks, start);
-        if (blindMatch != null) return blindMatch;
-        var match = matching.identify(type, bytes);
-        if ("ambiguous".equals(match.status())) return leakStatus("ambiguous_page", start);
-        var pages = leakPages();
+        if (blindMatch != null && (document == null || (document.equals(blindMatch.path("pdfVersion").asText())
+                && bookHint.toString().equals(blindMatch.path("bookId").asText())
+                && (pageNumber == null || pageNumber == blindMatch.path("pageNumber").asInt())))) return blindMatch;
+        if (pageNumber != null) {
+            var page = storage.matchedPages(document, pageNumber).stream().filter(p -> bookHint.equals(p.bookId()))
+                    .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown preview page"));
+            return tracePage(type, bytes, page, true, start);
+        }
+        String scope = "worker-sift-v1:" + (document == null ? "*" : document);
+        String hash = org.apache.commons.codec.digest.DigestUtils.sha256Hex(bytes);
+        long revision = storage.catalogRevision();
+        var cached = storage.cachedMatch(scope, hash, revision);
+        PageMatchingService.Result match;
+        try {
+            if (cached.isPresent()) {
+                var selection = cached.get();
+                match = new PageMatchingService.Result("matched", selection.pdfVersion(), null, selection.pageNumber(),
+                        "cached", null, null);
+            } else {
+                match = document == null ? matching.identify(type, bytes) : matching.identify(type, bytes, document);
+            }
+        } catch (ResponseStatusException error) {
+            if (error.getStatusCode() != HttpStatus.SERVICE_UNAVAILABLE) throw error;
+            match = null;
+        }
+        if (match != null && "ambiguous".equals(match.status())) return leakStatus("ambiguous_page", start);
+
         PageOption page;
-        boolean workerFoundPage = "matched".equals(match.status()) && match.documentId() != null && match.pageNumber() != null;
+        boolean workerFoundPage = match != null && "matched".equals(match.status())
+                && match.documentId() != null && match.pageNumber() != null;
         if (!workerFoundPage) {
-            page = locateV6Page(pages, type, bytes);
+            var candidates = leakPages().stream().filter(option -> document == null ||
+                    (document.equals(option.pdfVersion()) && bookHint.equals(option.bookId()))).toList();
+            page = locateV6Page(candidates, type, bytes);
             if (page == null) return leakStatus("page_not_found", start);
         } else {
-            var candidates = pages.stream()
-                    .filter(option -> match.documentId().equals(option.pdfVersion()) && match.pageNumber() == option.pageNumber())
-                    .toList();
+            var workerMatch = match;
+            var candidates = storage.matchedPages(workerMatch.documentId(), workerMatch.pageNumber()).stream()
+                    .filter(option -> bookHint == null || bookHint.equals(option.bookId())).toList();
             if (candidates.size() > 1) return leakStatus("ambiguous_page", start);
             if (candidates.isEmpty()) {
                 return leakStatus("no_candidates", start).put("pageNumber", match.pageNumber())
                         .put("bookTitle", match.documentName());
             }
             page = candidates.getFirst();
+            if (cached.isEmpty()) storage.cacheMatch(scope, hash, revision, page.pdfVersion(), page.pageNumber());
         }
+        return tracePage(type, bytes, page, workerFoundPage, start);
+    }
+
+    private JsonNode tracePage(MediaType type, byte[] bytes, PageOption page, boolean workerFoundPage, long start)
+            throws IOException {
+        var selection = new Selection(page.bookId(), page.pdfVersion(), page.pageNumber());
+        PageMatchingService.Result alignment = null;
         if (workerFoundPage) {
-            var denseMatch = denseQrMatch(type, bytes, page, start);
+            if (list(selection).isEmpty()) {
+                return leakStatus("no_candidates", start).put("pageNumber", page.pageNumber()).put("bookTitle", page.title());
+            }
+            try {
+                alignment = matching.alignPreview(type, bytes, Duration.ofSeconds(90), null, page.pdfVersion(), page.pageNumber());
+            } catch (ResponseStatusException error) {
+                log.debug("Preview alignment unavailable for page {}", page.pageNumber(), error);
+            }
+            var denseMatch = denseQrMatch(alignment, page, start);
             if (denseMatch != null) return denseMatch;
         }
-        var selection = new Selection(page.bookId(), page.pdfVersion(), page.pageNumber());
-        return ((tools.jackson.databind.node.ObjectNode) trace(selection, type, bytes, workerFoundPage ? workerUrl : ""))
+        return ((tools.jackson.databind.node.ObjectNode) trace(selection, type, bytes, "", alignment))
                 .put("pageNumber", page.pageNumber()).put("bookTitle", page.title())
                 .put("bookId", page.bookId().toString()).put("pdfVersion", page.pdfVersion())
                 .put("elapsedMs", (System.nanoTime() - start) / 1_000_000.0);
@@ -118,6 +186,18 @@ public class DevV6PreviewService {
     private tools.jackson.databind.node.ObjectNode qrMatch(List<BookPreviewQrMarks.Mark> marks, long start)
             throws IOException {
         if (marks.isEmpty() || !Files.isDirectory(root)) return null;
+        var indexed = new LinkedHashSet<Selection>();
+        for (var mark : marks) {
+            if (mark.pageNumber() > 0 && mark.pageNumber() <= Integer.MAX_VALUE)
+                indexed.addAll(storage.issued(mark.fingerprint(), (int) mark.pageNumber(), CONFIG));
+        }
+        if (indexed.size() > 1) return leakStatus("qr_conflict", start);
+        if (!indexed.isEmpty()) {
+            var match = indexed.iterator().next();
+            return leakStatus("qr_match", start).put("top1", marks.getFirst().fingerprint())
+                    .put("bookId", match.bookId().toString()).put("pdfVersion", match.pdfVersion())
+                    .put("pageNumber", match.pageNumber());
+        }
         var matches = new LinkedHashSet<Preview>();
         try (var folders = Files.list(root)) {
             for (var folder : folders.filter(Files::isDirectory).toList()) {
@@ -131,6 +211,7 @@ public class DevV6PreviewService {
         if (matches.isEmpty()) return null;
         var preview = matches.iterator().next();
         var selection = preview.selection();
+        storage.rememberIssued(preview.sessionId(), canonical(selection).id(), CONFIG);
         return leakStatus("qr_match", start).put("top1", preview.sessionId())
                 .put("bookId", selection.bookId().toString()).put("pdfVersion", selection.pdfVersion())
                 .put("pageNumber", selection.pageNumber());
@@ -140,9 +221,8 @@ public class DevV6PreviewService {
      * Ảnh cắt nhỏ thường không còn trọn QR theo bộ dò hình. Sau khi worker đã xác định trang, căn ảnh về khung
      * trang đã phân phối và đọc các ô QR lát dày theo lưới đã biết.
      */
-    private tools.jackson.databind.node.ObjectNode denseQrMatch(MediaType type, byte[] bytes, PageOption page, long start) {
+    private tools.jackson.databind.node.ObjectNode denseQrMatch(PageMatchingService.Result aligned, PageOption page, long start) {
         try {
-            var aligned = matching.alignPreview(type, bytes, Duration.ofSeconds(90));
             if (aligned == null || aligned.alignment() == null) return null;
             var alignment = aligned.alignment();
             var image = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(alignment.alignedImagePng())));
@@ -159,7 +239,12 @@ public class DevV6PreviewService {
                     page.pageNumber(), null)).distinct().toList();
             var codes = marks.stream().map(BookPreviewQrMarks.Mark::fingerprint).distinct().toList();
             if (codes.size() > 1) return leakStatus("qr_conflict", start);
-            return qrMatch(marks, start);
+            if (codes.isEmpty()) return null;
+            String fingerprint = codes.getFirst();
+            var selection = new Selection(page.bookId(), page.pdfVersion(), page.pageNumber());
+            if (!Files.isRegularFile(folder(selection, canonical(selection)).resolve(fingerprint + ".json"))) return null;
+            return leakStatus("qr_match", start).put("top1", fingerprint).put("bookId", page.bookId().toString())
+                    .put("pdfVersion", page.pdfVersion()).put("pageNumber", page.pageNumber());
         } catch (IOException | RuntimeException error) {
             return null;
         }
@@ -222,7 +307,7 @@ public class DevV6PreviewService {
     }
 
     public Preview issue(Selection selection) throws IOException {
-        synchronized (this) {
+        synchronized (lock(adminLocks, selection)) {
             var canonical = canonical(selection);
             var folder = Files.createDirectories(folder(selection, canonical));
             var existing = list(folder);
@@ -238,19 +323,70 @@ public class DevV6PreviewService {
         }
     }
 
-    synchronized byte[] issuePage(Selection selection, BookPreviewForensicsStore.Canonical canonical, String session)
+    byte[] issuePage(Selection selection, BookPreviewForensicsStore.Canonical canonical, String session)
             throws IOException {
         var folder = Files.createDirectories(folder(selection, canonical));
         var png = folder.resolve(session + ".png");
         var metadata = folder.resolve(session + ".json");
-        if (Files.isRegularFile(png) && Files.isRegularFile(metadata)) return Files.readAllBytes(png);
-        if (!Files.isRegularFile(folder.resolve("reference.png"))) {
-            atomicWrite(folder, "reference.png",
-                    BookPreviewImages.toPng(BookPreviewImages.v6Reference(storage.image(canonical))));
+        synchronized (lock(sessionLocks, png)) {
+            if (Files.isRegularFile(png) && Files.isRegularFile(metadata)) return Files.readAllBytes(png);
+            long start = System.nanoTime();
+            try {
+                issuing.acquire();
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Interrupted waiting for image generation", error);
+            }
+            long acquired = System.nanoTime();
+            try {
+                preparePage(selection, canonical, false);
+                byte[] result = writeSessionPage(selection, session, folder, metadata);
+                storage.rememberIssued(session, canonical.id(), CONFIG);
+                return result;
+            } finally {
+                issuing.release();
+                log.info("Preview page {} queueMs={} watermarkMs={}", selection.pageNumber(),
+                        (acquired-start)/1_000_000, (System.nanoTime()-acquired)/1_000_000);
+            }
         }
-        Path body = Files.createTempFile(folder, "body-", ".png");
+    }
+
+    boolean preparePage(Selection selection, BookPreviewForensicsStore.Canonical canonical, boolean verify) throws IOException {
+        Path folder = Files.createDirectories(folder(selection, canonical));
+        synchronized (lock(prepareLocks, folder)) {
+            // The maintenance process and the API share this volume.
+            try (var channel = java.nio.channels.FileChannel.open(folder.resolve(".prepare.lock"),
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+                    var ignored = channel.lock()) {
+                var paths = List.of(folder.resolve("reference.png"), folder.resolve("texture.npy"), folder.resolve("config.json"));
+                var recorded = storage.preparedHashes(canonical.id(), CONFIG);
+                if (recorded.size() == paths.size() && paths.stream().allMatch(Files::isRegularFile)
+                        && (!verify || hashes(paths).equals(recorded))) return false;
+                atomicWrite(folder, "reference.png", BookPreviewImages.toPng(BookPreviewImages.v6Reference(storage.image(canonical))));
+                run("prepare", folder.toString(), Integer.toString(selection.pageNumber()));
+                // Old development previews predate the SQL lookup. Import their metadata once.
+                for (var preview : list(folder)) storage.rememberIssued(preview.sessionId(), canonical.id(), CONFIG);
+                storage.prepared(canonical.id(), CONFIG, hashes(paths));
+                return true;
+            }
+        }
+    }
+
+    private static List<String> hashes(List<Path> paths) throws IOException {
+        var result = new ArrayList<String>();
+        for (var path : paths) result.add(BookPreviewForensicsStore.digest(path));
+        return result;
+    }
+
+    private byte[] writeSessionPage(Selection selection, String session, Path folder, Path metadata) throws IOException {
+        Path body = Files.createTempFile(folder, "body-", ".bmp");
         try {
-            run("issue", folder.toString(), Integer.toString(selection.pageNumber()), session, body.toString());
+            var worker = idleWorkers.remove(); // issuePage reserves one of the two slots first.
+            try {
+                worker.issue(List.of(folder.toString(), Integer.toString(selection.pageNumber()), session, body.toString()));
+            } finally {
+                idleWorkers.add(worker);
+            }
             var image = ImageIO.read(body.toFile());
             if (image == null) throw new IOException("Missing V6 image");
             byte[] bytes = BookPreviewImages.distribute(image, session, selection.pageNumber(),
@@ -267,7 +403,7 @@ public class DevV6PreviewService {
         }
     }
 
-    public synchronized byte[] image(Selection selection, String session) throws IOException {
+    public byte[] image(Selection selection, String session) throws IOException {
         var canonical = canonical(selection);
         var folder = folder(selection, canonical);
         if (!session.matches("[0-9a-f]{12}") || !Files.isRegularFile(folder.resolve(session + ".json"))) {
@@ -279,10 +415,11 @@ public class DevV6PreviewService {
     public JsonNode trace(Selection selection, MediaType type, InputStream image) throws IOException {
         byte[] bytes = BookPreviewImages.readEvidence(image);
         BookPreviewImages.readImage(bytes, MediaType.IMAGE_JPEG.includes(type));
-        return trace(selection, type, bytes, workerUrl);
+        return trace(selection, type, bytes, workerUrl, null);
     }
 
-    private JsonNode trace(Selection selection, MediaType type, byte[] bytes, String alignmentWorker) throws IOException {
+    private JsonNode trace(Selection selection, MediaType type, byte[] bytes, String alignmentWorker,
+                           PageMatchingService.Result alignment) throws IOException {
         acquire();
         try {
             var folder = folder(selection, canonical(selection));
@@ -291,15 +428,24 @@ public class DevV6PreviewService {
             var source = Files.createTempFile(folder, "capture-", MediaType.IMAGE_PNG.includes(type) ? ".png" : ".jpg");
             var output = Files.createTempFile(folder, "trace-", ".tmp");
             var candidates = Files.createTempFile(folder, "sessions-", ".tmp");
+            Path alignedFile = null;
             try {
                 Files.write(source, bytes);
                 Files.write(candidates, sessions.stream().map(Preview::sessionId).toList());
-                run("trace", folder.getParent().toString(),
+                var arguments = new ArrayList<>(List.of("trace", folder.getParent().toString(),
                         Integer.toString(selection.pageNumber()), selection.pdfVersion(),
                         source.toString(), output.toString(), alignmentWorker.isEmpty() ? "-" : alignmentWorker,
-                        "--sessions-file", candidates.toString());
+                        "--sessions-file", candidates.toString()));
+                if (alignment != null && alignment.alignment() != null) {
+                    alignedFile = Files.createTempFile(folder, "aligned-", ".json");
+                    JSON.writeValue(alignedFile.toFile(), alignment);
+                    arguments.add("--alignment-file");
+                    arguments.add(alignedFile.toString());
+                }
+                run(arguments.toArray(String[]::new));
                 return JSON.readTree(output.toFile());
             } finally {
+                if (alignedFile != null) Files.deleteIfExists(alignedFile);
                 Files.deleteIfExists(source);
                 Files.deleteIfExists(output);
                 Files.deleteIfExists(candidates);
@@ -339,19 +485,63 @@ public class DevV6PreviewService {
         if (!busy.tryAcquire()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "DEV_V6_BUSY");
     }
 
-    private void run(String... arguments) throws IOException {
+    private final class IssueWorker {
+        private volatile Process process;
+        private java.io.BufferedReader responses;
+        private java.io.BufferedWriter requests;
+
+        void issue(List<String> request) throws IOException {
+            try {
+                if (process == null || !process.isAlive()) {
+                    process = builder("serve").start();
+                    responses = process.inputReader(java.nio.charset.StandardCharsets.UTF_8);
+                    requests = process.outputWriter(java.nio.charset.StandardCharsets.UTF_8);
+                }
+                requests.write(JSON.writeValueAsString(request));
+                requests.newLine();
+                requests.flush();
+                var response = new java.util.concurrent.FutureTask<>(responses::readLine);
+                Thread.startVirtualThread(response);
+                if (!"OK".equals(response.get(180, TimeUnit.SECONDS))) throw new IOException("V6 issue worker failed");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                close();
+                throw new IOException("Interrupted waiting for V6", e);
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | IOException e) {
+                close();
+                throw new IOException("V6 issue worker unavailable", e);
+            }
+        }
+
+        void close() {
+            var current = process;
+            process = null;
+            if (current != null) current.destroyForcibly();
+        }
+    }
+
+    @jakarta.annotation.PreDestroy
+    void stopWorkers() { workers.forEach(IssueWorker::close); }
+
+    private ProcessBuilder builder(String... arguments) throws IOException {
         Files.createDirectories(root);
         Path key = root.resolve("key");
         var command = new ArrayList<>(List.of(python, script.toString()));
         command.addAll(Arrays.asList(arguments));
-        var builder = new ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .redirectError(ProcessBuilder.Redirect.INHERIT);
+        var builder = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT);
         builder.environment().put("APP_BOOK_PREVIEW_V6_TEST_KEY", readOrCreateKey(key));
         builder.environment().put("PAGE_MATCHING_TOKEN", workerToken);
         builder.environment().put("PYTHONDONTWRITEBYTECODE", "1");
+        builder.environment().put("OPENBLAS_NUM_THREADS", "1");
+        builder.environment().put("OMP_NUM_THREADS", "1");
+        builder.environment().put("PYTHONIOENCODING", "utf-8");
+        return builder;
+    }
+
+    private void run(String... arguments) throws IOException {
         Process process;
         try {
-            process = builder.start();
+            process = builder(arguments).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         } catch (IOException error) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "DEV_V6_PYTHON_UNAVAILABLE", error);
         }
@@ -372,10 +562,15 @@ public class DevV6PreviewService {
     }
 
     private synchronized String readOrCreateKey(Path key) throws IOException {
-        if (!Files.isRegularFile(key)) {
-            atomicWrite(root, "key", randomHex(32).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        if (Files.isRegularFile(key)) return Files.readString(key).strip();
+        try (var channel = java.nio.channels.FileChannel.open(root.resolve(".key.lock"),
+                java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+                var ignored = channel.lock()) {
+            if (!Files.isRegularFile(key)) {
+                atomicWrite(root, "key", randomHex(32).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            }
+            return Files.readString(key).strip();
         }
-        return Files.readString(key).strip();
     }
 
     private static String randomHex(int size) {
@@ -388,7 +583,7 @@ public class DevV6PreviewService {
         var temporary = Files.createTempFile(folder, "dev-v6-", ".tmp");
         try {
             Files.write(temporary, bytes);
-            Files.move(temporary, folder.resolve(name), StandardCopyOption.ATOMIC_MOVE);
+            Files.move(temporary, folder.resolve(name), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporary);
         }

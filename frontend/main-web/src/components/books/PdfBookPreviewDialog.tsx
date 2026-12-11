@@ -14,11 +14,12 @@ type Props = {
   onRefresh: (signal: AbortSignal) => Promise<void>;
 };
 
-function PdfPage({ bookId, page, token, onExpired }: {
+function PdfPage({ bookId, page, token, onExpired, onReady }: {
   bookId: string;
   page: number;
   token: string;
   onExpired: () => void;
+  onReady?: () => void;
 }) {
   const [image, setImage] = useState<string>();
   const [error, setError] = useState(false);
@@ -48,7 +49,7 @@ function PdfPage({ bookId, page, token, onExpired }: {
   }, [attempt, bookId, onExpired, page, token]);
 
   if (image) {
-    return <img className="book-preview-dialog__page-image" src={image} alt={`Trang ${page} của bản đọc thử`} />;
+    return <img className="book-preview-dialog__page-image" src={image} onLoad={onReady} alt={`Trang ${page} của bản đọc thử`} />;
   }
   if (error) {
     return (
@@ -69,6 +70,7 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose, 
   const viewportRef = useRef<HTMLDivElement>(null);
   const nextPageRef = useRef<HTMLDivElement>(null);
   const [visiblePageCount, setVisiblePageCount] = useState(1);
+  const [readyToken, setReadyToken] = useState<string>();
   const [expiredToken, setExpiredToken] = useState<string>();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
@@ -79,7 +81,7 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose, 
   const expiresAt = typeof session === "object" ? session.expiresAt : undefined;
   const secondsLeft = clockReading?.expiresAt === expiresAt ? clockReading?.seconds : undefined;
   const expired = (currentToken !== undefined && expiredToken === currentToken) || secondsLeft === 0;
-  const hasNextPage = typeof session === "object" && !expired && visiblePageCount < session.pageCount;
+  const hasNextPage = typeof session === "object" && readyToken === session.token && !expired && visiblePageCount < session.pageCount;
   const markExpired = useCallback(() => setExpiredToken(currentToken), [currentToken]);
 
   function close() {
@@ -154,9 +156,9 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose, 
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport || !currentToken || expired) return;
+    if (!viewport || !currentToken || readyToken !== currentToken || expired) return;
     viewport.scrollTop = scrollPosition.current;
-  }, [currentToken, expired]);
+  }, [currentToken, expired, readyToken]);
 
   const remaining = expired ? 0 : secondsLeft;
   const clock = remaining === undefined ? undefined
@@ -218,9 +220,10 @@ export default function PdfBookPreviewDialog({ bookId, title, session, onClose, 
         )}
         {typeof session === "object" && (expired
           ? <p className="book-preview-dialog__message" role="status">Phiên đọc thử đã hết hạn.</p>
-          : Array.from({ length: Math.min(visiblePageCount, session.pageCount) }, (_, index) => (
+          : Array.from({ length: readyToken === session.token ? Math.min(visiblePageCount, session.pageCount) : 1 }, (_, index) => (
             <div className="book-preview-dialog__pdf-page" key={index + 1}>
-              <PdfPage key={session.token} bookId={bookId} page={index + 1} token={session.token} onExpired={markExpired} />
+              <PdfPage key={session.token} bookId={bookId} page={index + 1} token={session.token} onExpired={markExpired}
+                onReady={index === 0 ? () => setReadyToken(session.token) : undefined} />
             </div>
           )))}
         {hasNextPage && <div ref={nextPageRef} className="h-px" aria-hidden="true" />}

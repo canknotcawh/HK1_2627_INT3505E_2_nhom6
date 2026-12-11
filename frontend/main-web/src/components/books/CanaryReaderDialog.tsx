@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Minus, Plus, RefreshCw, ShieldAlert, X } from "lucide-react";
-// Bản legacy có polyfill cho các API mới (toHex, Promise.withResolvers…) mà pdf.js 6 dùng,
-// nên đọc được cả trên Chromium cũ hơn (Electron 33 / Chrome 130).
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import workerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { endPageViews, readerFileUrl, sendPageView, sendReadingCloseBeacon, sendReadingEvent } from "../../lib/reading";
 import type { CanaryLink } from "../../lib/reading";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
 function minutesLeft(expiresAt: string) {
   const ms = new Date(expiresAt).getTime() - Date.now();
@@ -75,20 +70,23 @@ export default function CanaryReaderDialog({
 
     const controller = new AbortController();
     let cancelled = false;
-    let loadingTask: ReturnType<typeof pdfjsLib.getDocument> | null = null;
+    let loadingTask: PDFDocumentLoadingTask | null = null;
 
     setError(null);
     setPdf(null);
 
     (async () => {
       try {
-        const response = await fetch(readerFileUrl(link.url), {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const bytes = await response.arrayBuffer();
+        const [pdfjsLib, bytes] = await Promise.all([
+          import("pdfjs-dist/legacy/build/pdf.mjs"),
+          fetch(readerFileUrl(link.url), { signal: controller.signal, cache: "no-store" })
+            .then(response => {
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              return response.arrayBuffer();
+            }),
+        ]);
         if (cancelled) return;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
         loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes) });
         const loaded = await loadingTask.promise;
         if (cancelled) return;

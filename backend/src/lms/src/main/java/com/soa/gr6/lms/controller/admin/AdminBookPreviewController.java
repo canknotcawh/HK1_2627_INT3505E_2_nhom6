@@ -41,9 +41,11 @@ public class AdminBookPreviewController {
 
     /** Dò một ảnh chụp màn hình với kho trang gốc V6 (mỗi lần dò là một lượt kiểm tra mới). */
     @PostMapping(path = "/v6-leak-checks", consumes = {MediaType.IMAGE_PNG_VALUE, MediaType.IMAGE_JPEG_VALUE})
-    public ResponseEntity<JsonNode> checkLeak(InputStream image, @RequestHeader("Content-Type") MediaType type)
+    public ResponseEntity<JsonNode> checkLeak(InputStream image, @RequestHeader("Content-Type") MediaType type,
+            @RequestParam(required = false) UUID bookId, @RequestParam(required = false) String pdfVersion,
+            @RequestParam(required = false) Integer pageNumber)
             throws IOException {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(v6.checkLeak(type, image));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(v6.checkLeak(type, image, bookId, pdfVersion, pageNumber));
     }
 
     /** Ảnh trang gốc của một phiên bản PDF, để đặt cạnh ảnh rò khi so sánh. */

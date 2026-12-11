@@ -32,6 +32,8 @@ import java.util.UUID;
 @Service
 public class BookFileServiceImpl implements BookFileService {
 
+    private final org.springframework.context.ApplicationEventPublisher events;
+
     static final String PDF_CONTENT_TYPE = "application/pdf";
 
     private final BookRepository bookRepository;
@@ -42,7 +44,9 @@ public class BookFileServiceImpl implements BookFileService {
     public BookFileServiceImpl(BookRepository bookRepository,
                                BookFileRepository bookFileRepository,
                                StorageService storageService,
-                               @Value("${app.storage.max-file-size:50MB}") DataSize maxFileSize) {
+                               @Value("${app.storage.max-file-size:50MB}") DataSize maxFileSize,
+                               org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.bookRepository = bookRepository;
         this.bookFileRepository = bookFileRepository;
         this.storageService = storageService;
@@ -82,6 +86,7 @@ public class BookFileServiceImpl implements BookFileService {
         BookFile saved = bookFileRepository.save(new BookFile(
                 fileId, book, kind, storageKey, sanitizeName(file.getOriginalFilename()),
                 PDF_CONTENT_TYPE, content.length, sha256(content), pageCount, adminId));
+        if (kind == BookFileKind.PREVIEW) events.publishEvent(new PreviewPreparation.Uploaded(bookId));
         return BookFileResponse.from(saved);
     }
 

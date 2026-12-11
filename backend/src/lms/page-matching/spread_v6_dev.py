@@ -2,6 +2,9 @@
 import argparse
 import hashlib
 import json
+import sys
+import traceback
+from functools import lru_cache
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,37 +16,69 @@ from PIL import Image, ImageOps
 from benchmark_camera_alignment import PageCatalog
 from benchmark_camera_template import luma, read, write
 from benchmark_spread_v6 import QUALITY_TARGET, calibrate, encode, watermark
-from spread_v6_test import chroma_preserving, fingerprint, read_json, test_key, worker_alignment
+from spread_v6_test import chroma_preserving, decode_worker_alignment, fingerprint, read_json, test_key, worker_alignment
+
+
+def prepare(folder, page, key):
+    base = read(folder / "reference.png")
+    reference = luma(base)
+    context = f"{hashlib.sha256(base[..., :3].tobytes()).hexdigest()}:{page}"
+    calibration = watermark(reference.shape, context, "dct", "quality", "calibration", key)
+    amplitude, texture = calibrate(reference, calibration, QUALITY_TARGET, 0)
+    with (folder / "texture.tmp").open("wb") as stream:
+        np.save(stream, texture)
+    (folder / "texture.tmp").replace(folder / "texture.npy")
+    config_path = folder / "config.json"
+    temporary = config_path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(dict(context=context, amplitude=amplitude)), encoding="utf-8")
+    temporary.replace(config_path)
+
+
+@lru_cache(maxsize=1)
+def prepared_input(folder, file_versions):
+    base = read(folder / "reference.png")
+    return base, luma(base), read_json(folder / "config.json"), np.load(folder / "texture.npy", allow_pickle=False)
 
 
 def issue(folder, page, session, output, key):
-    base = read(folder / "reference.png")
-    reference = luma(base)
-    config_path = folder / "config.json"
-    if config_path.exists():
-        config = read_json(config_path)
-        texture = np.load(folder / "texture.npy", allow_pickle=False)
-    else:
-        context = f"{hashlib.sha256(base[..., :3].tobytes()).hexdigest()}:{page}"
-        calibration = watermark(reference.shape, context, "dct", "quality", "calibration", key)
-        amplitude, texture = calibrate(reference, calibration, QUALITY_TARGET, 0)
-        np.save(folder / "texture.npy", texture)
-        config = dict(context=context, amplitude=amplitude)
-        temporary = config_path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(config), encoding="utf-8")
-        temporary.replace(config_path)
+    if not (folder / "config.json").is_file() or not (folder / "texture.npy").is_file():
+        prepare(folder, page, key)
+    versions = tuple((folder / name).stat().st_mtime_ns for name in ("reference.png", "config.json", "texture.npy"))
+    base, reference, config, texture = prepared_input(folder, versions)
     mark = watermark(reference.shape, config["context"], "dct", session, key=key)
-    write(output, chroma_preserving(base, reference, encode(reference, mark, config["amplitude"], texture, 0)))
+    pixels = chroma_preserving(base, reference, encode(reference, mark, config["amplitude"], texture, 0))
+    if output.suffix == ".bmp":
+        ok, encoded = cv2.imencode(".bmp", pixels)
+        if not ok:
+            raise IOError("Could not encode preview body")
+        encoded.tofile(output)
+    else:
+        write(output, pixels)
 
 
-def trace(root, page, document, source, output, worker, sessions, key):
+def serve(key):
+    for line in sys.stdin:
+        try:
+            folder, page, session, output = json.loads(line)
+            issue(Path(folder), page, session, Path(output), key)
+            print("OK", flush=True)
+        except Exception:
+            traceback.print_exc(file=sys.stderr)
+            print("ERROR", flush=True)
+
+
+def trace(root, page, document, source, output, worker, sessions, key, alignment_file=None):
     start = time.perf_counter()
     folder = root / page
     config = read_json(folder / "config.json")
     config.update(documentId=document, sessions=sessions)
-    alignment = worker_alignment(source, {page: config}, worker if worker != "-" else None, selected_page=page)
+    if alignment_file:
+        alignment = decode_worker_alignment(read_json(alignment_file), {page: config})
+    else:
+        alignment = worker_alignment(source, {page: config}, worker if worker != "-" else None, selected_page=page)
     base = read(folder / "reference.png")
-    if alignment is None:
+    if alignment is None or alignment[1].shape[:2] != base.shape[:2]:
+        alignment = None
         recovered = PageCatalog({page: folder / "reference.png"}, verify_crops=True).align(source)
         if recovered:
             info, image = recovered
@@ -76,6 +111,10 @@ def trace(root, page, document, source, output, worker, sessions, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("serve")
+    preparing = commands.add_parser("prepare")
+    preparing.add_argument("folder", type=Path)
+    preparing.add_argument("page")
     issuing = commands.add_parser("issue")
     issuing.add_argument("folder", type=Path)
     issuing.add_argument("page")
@@ -90,6 +129,7 @@ def main():
     tracing.add_argument("worker")
     tracing.add_argument("sessions", nargs="*")
     tracing.add_argument("--sessions-file", type=Path)
+    tracing.add_argument("--alignment-file", type=Path)
     locating = commands.add_parser("locate")
     locating.add_argument("catalog", type=Path)
     locating.add_argument("source", type=Path)
@@ -99,11 +139,16 @@ def main():
     if args.action == "locate":
         result = PageCatalog(read_json(args.catalog), verify_crops=True).align(args.source)
         args.output.write_text(json.dumps(result[0] if result else {}), encoding="utf-8")
+    elif args.action == "serve":
+        serve(test_key())
+    elif args.action == "prepare":
+        prepare(args.folder, args.page, test_key())
     elif args.action == "issue":
         issue(args.folder, args.page, args.session, args.output, test_key())
     else:
         sessions = args.sessions_file.read_text(encoding="utf-8").splitlines() if args.sessions_file else args.sessions
-        trace(args.root, args.page, args.document, args.source, args.output, args.worker, sessions, test_key())
+        trace(args.root, args.page, args.document, args.source, args.output, args.worker, sessions, test_key(),
+              args.alignment_file)
 
 
 if __name__ == "__main__":

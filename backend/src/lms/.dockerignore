@@ -1,0 +1,12 @@
+**
+!.mvn/
+!.mvn/**
+!mvnw
+!pom.xml
+!src/
+!src/main/
+!src/main/**
+!page-matching/
+!page-matching/*.py
+!page-matching/v6/
+!page-matching/v6/requirements.txt

@@ -41,6 +41,11 @@ public class PageMatchingService {
         return process(worker, "/identify", type, image);
     }
 
+    public Result identify(MediaType type, byte[] image, String document) {
+        return result(call(() -> worker.post().uri(builder -> builder.path("/identify")
+                .queryParam("documentId", document).build()).contentType(type).body(image).retrieve().body(WorkerResult.class)));
+    }
+
     public Result align(MediaType type, byte[] image) {
         return process(worker, "/align", type, image);
     }

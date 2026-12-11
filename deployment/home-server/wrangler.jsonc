@@ -1,0 +1,11 @@
+{
+  "name": "api",
+  "account_id": "658e38bb86dc619ba31a60af1f193ea9",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vpc_services": [
+    { "binding": "LMS_API", "service_id": "01a25ed3-821f-7511-86a6-37c5dab38434" }
+  ]
+}

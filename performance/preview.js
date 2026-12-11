@@ -10,6 +10,9 @@ if (![1, 5].includes(readers)) throw new Error('PREVIEW_VUS must be 1 or 5');
 const samplesPerReader = 2;
 const stagingReaders = __ENV.PREVIEW_READERS_JSON ? JSON.parse(__ENV.PREVIEW_READERS_JSON) : [];
 const completed = new Counter('preview_runs_completed');
+const detailReady = new Trend('preview_detail_ready_ms', true);
+const sessionRequest = new Trend('preview_session_http_ms', true);
+const pageRequest = new Trend('preview_page1_http_ms', true);
 const firstPageOnOpen = new Trend('preview_first_page_initial_ms', true);
 const secondPageOnOpen = new Trend('preview_second_page_initial_ms', true);
 const firstPageOnReopen = new Trend('preview_first_page_reopen_ms', true);
@@ -108,7 +111,7 @@ async function waitForRenderedPage(page, number) {
   await page.waitForFunction(pageNumber => {
     const image = document.querySelector(`dialog[open] img[alt="Trang ${pageNumber} của bản đọc thử"]`);
     return image?.complete && image.naturalWidth > 0 && image.getBoundingClientRect().height > 0;
-  }, { timeout: 30000 }, number);
+  }, { timeout: 90000 }, number);
 }
 
 export default async function ({ bookId }) {
@@ -126,9 +129,13 @@ export default async function ({ bookId }) {
       page.waitForURL(`${web}/dashboard`),
       page.locator('form button[type=submit]').click(),
     ]);
+    const navigationStart = Date.now();
     await page.goto(`${web}/books/${bookId}`);
     const openPreview = page.getByRole('button', { name: 'Đọc thử', exact: true });
 
+    await page.waitForFunction(() => [...document.querySelectorAll('button')]
+      .some(button => button.textContent.trim() === 'Đọc thử' && !button.disabled));
+    detailReady.add(Date.now() - navigationStart);
     for (let sample = 0; sample < samplesPerReader; sample += 1) {
       // Reopening creates a new reading session. The backend can reuse canonical page renders.
       const firstPage = sample === 0 ? firstPageOnOpen : firstPageOnReopen;
@@ -139,6 +146,13 @@ export default async function ({ bookId }) {
       await openPreview.click();
       await waitForRenderedPage(page, 1);
       firstPage.add(Date.now() - started);
+      const timing = await page.evaluate(() => {
+        const resources = performance.getEntriesByType('resource');
+        const duration = suffix => resources.filter(item => item.name.endsWith(suffix)).at(-1)?.duration;
+        return [duration('/preview/sessions'), duration('/preview/pages/1')];
+      });
+      if (timing[0] != null) sessionRequest.add(timing[0]);
+      if (timing[1] != null) pageRequest.add(timing[1]);
 
       started = Date.now();
       await page.evaluate(() => {

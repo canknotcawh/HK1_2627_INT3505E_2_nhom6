@@ -38,8 +38,9 @@ class BookFileServiceImplTest {
     private final BookRepository bookRepository = mock(BookRepository.class);
     private final BookFileRepository bookFileRepository = mock(BookFileRepository.class);
     private final StorageService storageService = mock(StorageService.class);
+    private final org.springframework.context.ApplicationEventPublisher events = mock(org.springframework.context.ApplicationEventPublisher.class);
     private final BookFileServiceImpl service = new BookFileServiceImpl(
-            bookRepository, bookFileRepository, storageService, DataSize.ofMegabytes(1));
+            bookRepository, bookFileRepository, storageService, DataSize.ofMegabytes(1), events);
 
     private final UUID bookId = UUID.randomUUID();
 
@@ -86,6 +87,14 @@ class BookFileServiceImplTest {
         ArgumentCaptor<BookFile> saved = ArgumentCaptor.forClass(BookFile.class);
         verify(bookFileRepository).save(saved.capture());
         assertThat(saved.getValue().getStorageKey()).isEqualTo(key.getValue());
+    }
+
+    @Test
+    void previewUploadRequestsFirstPagePreparation() throws Exception {
+        givenBook();
+        when(bookFileRepository.save(any(BookFile.class))).thenAnswer(call -> call.getArgument(0));
+        service.upload(bookId, BookFileKind.PREVIEW, pdfFile(pdf(1)), null);
+        verify(events).publishEvent(new PreviewPreparation.Uploaded(bookId));
     }
 
     @Test

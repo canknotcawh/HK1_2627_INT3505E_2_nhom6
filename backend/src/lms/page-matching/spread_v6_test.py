@@ -102,12 +102,17 @@ def worker_alignment(file, registry, url, selected_page=None):
             result = json.load(response)
     except (OSError, urllib.error.URLError):
         return None
+    return decode_worker_alignment(result, registry)
+
+
+def decode_worker_alignment(result, registry):
     page = str(result.get("pageNumber"))
     if (result.get("status") != "matched" or page not in registry
             or result.get("documentId") != registry[page]["documentId"]):
         return None
-    alignment = result["alignment"]
-    if not 0 <= alignment["medianError"] <= 2.5 or not .45 <= alignment["inlierRatio"] <= 1:
+    alignment = result.get("alignment")
+    if (not alignment or alignment.get("medianError") is None or alignment.get("inlierRatio") is None
+            or not 0 <= alignment["medianError"] <= 2.5 or not .45 <= alignment["inlierRatio"] <= 1):
         return None
 
     def png(name):
