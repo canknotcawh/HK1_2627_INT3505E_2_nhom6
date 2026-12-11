@@ -127,18 +127,22 @@ def decode_worker_alignment(result, registry):
                 sourceToCanonical=alignment.get("sourceToCanonical")), np.dstack((raster[..., :3], (alpha & visibility).astype(np.uint8)*255))
 
 
-def fingerprint(args, page, meta, base, aligned, key, truth, *, reference=None, texture=None):
+def fingerprint(args, page, meta, base, aligned, key, truth, *, reference=None, texture=None, optimized=None):
     if base.shape[:2] != aligned.shape[:2]:
         raise ValueError("Aligned raster does not match canonical dimensions")
     start = perf_counter()
+    if optimized is None:
+        optimized = os.environ.get('APP_V6_FINGERPRINT_OPTIMIZED', 'false').lower() == 'true'
     if reference is None:
         reference = luma(base)
     observed = luma(aligned)
     mask = aligned[..., 3] == 255
     if mask.sum() < 512:
         return dict(status="insufficient_evidence", reason="visibility")
-    transform = models(reference, observed, mask)["local"][0]
+    transform = models(reference, observed, mask, reuse_buffers=optimized)["local"][0]
     baseline = transform(reference)
+    if optimized:
+        baseline = baseline.copy()
     detector = Detector(blocks(np.where(mask, observed - baseline, 0)), blocks(mask))
     if np.count_nonzero(detector.weight) < 4 or int(detector.visible[detector.weight > 0].sum()) < 512:
         return dict(status="insufficient_evidence", reason="visibility")
@@ -146,12 +150,19 @@ def fingerprint(args, page, meta, base, aligned, key, truth, *, reference=None, 
     if texture is None:
         texture = np.load(folder / "texture.npy", allow_pickle=False)
     sessions = meta["sessions"]
+    templates = None
+    if optimized:
+        from v6_fingerprint_buffers import TemplateBuffers
+        templates = TemplateBuffers(base, reference, texture, meta['amplitude'])
     scores = []
     for index, session in enumerate(sessions + [f"null-{i}" for i in range(NULLS)]):
         domain = "NULL_V6" if index >= len(sessions) else "candidate"
         mark = watermark(reference.shape, meta["context"], "dct", session, domain, key)
-        image = chroma_preserving(base, reference, encode(reference, mark, meta["amplitude"], texture, 0))
-        template = luma(image)
+        if templates is None:
+            image = chroma_preserving(base, reference, encode(reference, mark, meta["amplitude"], texture, 0))
+            template = luma(image)
+        else:
+            template = templates(mark)
         expected = blocks(transform(template) - baseline)
         scores.append(score([detector.terms(expected)]))
     result = report(sessions, scores, truth)

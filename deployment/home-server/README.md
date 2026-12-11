@@ -91,3 +91,12 @@ Logs include queue/worker times, cache bytes/hits/misses, peak RSS and stage
 timings. Never interpret cache occupancy as total Python RSS.
 On glibc hosts, freed native allocations are trimmed between commands;
 allocator arenas are capped at two. Cached page arrays remain live.
+
+Set `APP_V6_FINGERPRINT_OPTIMIZED=true` to reuse request-local camera and
+candidate-template buffers during scoring. The default is `false`; disable it
+and recreate `lms-api` to restore reference scoring. Candidate order, all 100
+null samples, rounding, clipping, thresholds and reduction order are unchanged.
+These buffers are released after scoring and do not enter the page cache.
+They share the same 1 GiB Python RSS budget and single-command queue.
+Camera remapping and photometry skip pixels outside the visibility bounding box;
+Gaussian blur still uses the complete input, preserving boundary contributions.

@@ -169,12 +169,16 @@ def adjust_detector(transform, residual, mask, reference, pilot_signal, amplitud
     return lambda v: translation(transform(v), dx, dy), dict(cosine=confidence, dx=dx, dy=dy)
 
 
-def models(reference, observed, mask):
+def models(reference, observed, mask, *, reuse_buffers=False):
     start = perf_counter()
     model = fit_camera(reference, observed, mask)
     global_ms = (perf_counter() - start) * 1000
     global_camera = lambda image: apply_camera(image, model)
     coords = maps(fit_geometry(reference, observed, mask, model, local=True), reference.shape)
     blur, light = fit_regions(reference, observed, mask, model, coords)
-    local_camera = lambda image: camera(image, model, coords, blur, light)
+    if reuse_buffers:
+        from v6_fingerprint_buffers import CameraBuffers
+        local_camera = CameraBuffers(reference.shape, model, coords, blur, light, mask)
+    else:
+        local_camera = lambda image: camera(image, model, coords, blur, light)
     return dict(global_=(global_camera, global_ms), local=(local_camera, (perf_counter()-start)*1000))
