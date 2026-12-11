@@ -12,6 +12,17 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 class V6WorkerTest {
+    @Test void boundsExplicitBudgetAtOneGiBAndFortyPercentOfContainer() {
+        long mib = 1024L * 1024;
+        assertEquals(512 * mib, V6Worker.configuredBudget(0, 2560 * mib));
+        assertEquals(1024 * mib, V6Worker.configuredBudget(1024, 2560 * mib));
+        assertEquals(1024 * mib, V6Worker.configuredBudget(2048, 2560 * mib));
+        assertEquals(1024 * mib * 2 / 5, V6Worker.configuredBudget(1024, 1024 * mib));
+        assertEquals(1024 * mib, V6Worker.configuredBudget(1024, Long.MAX_VALUE));
+        assertThrows(IllegalStateException.class, () -> V6Worker.configuredBudget(0, Long.MAX_VALUE));
+        assertThrows(IllegalStateException.class, () -> V6Worker.configuredBudget(-1, 2560 * mib));
+    }
+
     private static Process start() throws IOException {
         return new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),

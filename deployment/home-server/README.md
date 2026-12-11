@@ -70,8 +70,12 @@ of using two separate Python workers. Avoid scheduling preview indexing
 maintenance concurrently with benchmarks; it runs as a separate process.
 
 The Python budget is the smaller of 25% of the container memory limit and
-512 MiB. `APP_V6_MEMORY_MIB` can lower it, or supply a budget on Linux hosts
-without a finite cgroup limit. Without either, the opt-in path refuses to run.
+512 MiB. An explicit `APP_V6_MEMORY_MIB` overrides this default, capped at
+1 GiB and 40% of a finite container limit. It can also supply a budget on
+Linux hosts without a finite cgroup limit. Without either, the opt-in path refuses to run.
+For the 2.5 GiB staging container, a 1 GiB Python budget uses
+`APP_V6_MEMORY_MIB=1024` and `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=40 -XX:+ExitOnOutOfMemoryError`
+to leave headroom for native allocations while keeping the container limit.
 RSS monitoring requires Linux `/proc`; no unmonitored fallback is allowed.
 The page cache holds at most two pages and the smaller of 128 MiB and 25%
 of that Python budget. It contains read-only reference rasters, luminance,

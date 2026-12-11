@@ -58,9 +58,15 @@ final class V6Worker implements AutoCloseable {
                 if (value > 0 && value < (1L << 60)) container = Math.min(container, value);
             } catch (IOException | NumberFormatException ignored) { }
         }
-        if (container == Long.MAX_VALUE && explicitMiB <= 0)
+        return configuredBudget(explicitMiB, container);
+    }
+
+    static long configuredBudget(long explicitMiB, long container) {
+        if (explicitMiB < 0 || (container == Long.MAX_VALUE && explicitMiB == 0))
             throw new IllegalStateException("V6 needs a finite container limit or APP_V6_MEMORY_MIB");
-        long limit = Math.min(512 * MIB, container == Long.MAX_VALUE ? Long.MAX_VALUE : container / 4);
+        long cap = (explicitMiB > 0 ? 1024 : 512) * MIB;
+        long fraction = container == Long.MAX_VALUE ? cap : (explicitMiB > 0 ? container * 2 / 5 : container / 4);
+        long limit = Math.min(cap, fraction);
         return explicitMiB > 0 ? Math.min(limit, Math.multiplyExact(explicitMiB, MIB)) : limit;
     }
 

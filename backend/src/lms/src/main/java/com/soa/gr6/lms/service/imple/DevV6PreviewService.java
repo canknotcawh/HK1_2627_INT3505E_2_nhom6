@@ -550,7 +550,6 @@ public class DevV6PreviewService {
                 command.environment().put("V6_CACHE_PAGES", "2");
                 command.environment().put("V6_MEMORY_BYTES", Long.toString(budget));
                 command.environment().put("MALLOC_ARENA_MAX", "2");
-                command.environment().put("MALLOC_TRIM_THRESHOLD_", "65536");
                 return command.start();
             }, budget);
         }
