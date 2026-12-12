@@ -1,0 +1,106 @@
+name: Staging performance and live AI
+
+on:
+  push:
+    branches: [automation-test]
+    paths:
+      - '.github/workflows/staging-measurements.yml'
+      - 'performance/staging-*.js'
+      - 'automation_test/tests/ai-complaint.live.spec.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: staging-measurements
+
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Measure staging catalog at 1 and 5 VUs
+        run: |
+          status=0
+          for vus in 1 5; do
+            STAGING_PERF_VUS="$vus" k6 run --summary-export "$RUNNER_TEMP/catalog-$vus.json" performance/staging-api.js || status=1
+          done
+          exit "$status"
+      - name: Measure landing readiness
+        if: ${{ !cancelled() }}
+        run: |
+          export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
+          k6 run --summary-export "$RUNNER_TEMP/landing.json" performance/staging-pages.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-public-measurements
+          path: |
+            ${{ runner.temp }}/catalog-*.json
+            ${{ runner.temp }}/landing.json
+          retention-days: 7
+
+  authenticated:
+    needs: public
+    if: ${{ !cancelled() && vars.STAGING_MEASURE_AUTH_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      STAGING_MEASURE_ACCOUNTS: ${{ secrets.STAGING_MEASURE_ACCOUNTS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Measure staging borrow and return at 1 and 5 VUs
+        run: |
+          status=0
+          for vus in 1 5; do
+            STAGING_API_MODE=loans STAGING_PERF_VUS="$vus" k6 run --summary-export "$RUNNER_TEMP/loans-$vus.json" performance/staging-api.js || status=1
+          done
+          exit "$status"
+      - name: Measure authenticated dashboard readiness
+        if: ${{ !cancelled() }}
+        run: |
+          export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
+          STAGING_PAGE_MODE=dashboard k6 run --summary-export "$RUNNER_TEMP/dashboard.json" performance/staging-pages.js
+      - name: Measure the staging V6 trace endpoint
+        if: ${{ !cancelled() }}
+        run: |
+          export K6_BROWSER_EXECUTABLE_PATH="$(command -v google-chrome)"
+          k6 run --summary-export "$RUNNER_TEMP/v6-staging.json" performance/staging-v6.js
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() && vars.STAGING_MEASURE_LIVE_AI_ENABLED == 'true' }}
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: automation_test/package-lock.json
+      - name: Run one live AI Playwright testcase
+        if: ${{ !cancelled() && vars.STAGING_MEASURE_LIVE_AI_ENABLED == 'true' }}
+        working-directory: automation_test
+        env:
+          E2E_AI_COMPLAINT_BOOK_ID: ec1a3689-7938-4027-8766-644e5adf88c3
+          E2E_STAGING: '1'
+        run: |
+          set -a
+          source ../staging.env
+          set +a
+          export E2E_ADMIN_EMAIL="$(jq -er '.ADMIN.email' <<< "$STAGING_MEASURE_ACCOUNTS")"
+          export E2E_ADMIN_PASSWORD="$(jq -er '.ADMIN.password' <<< "$STAGING_MEASURE_ACCOUNTS")"
+          export E2E_READER_EMAIL="$(jq -er '.READERS[0].email' <<< "$STAGING_MEASURE_ACCOUNTS")"
+          export E2E_READER_PASSWORD="$(jq -er '.READERS[0].password' <<< "$STAGING_MEASURE_ACCOUNTS")"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          echo "::add-mask::$E2E_READER_PASSWORD"
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:ui -- --grep @live-ai
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-authenticated-measurements
+          path: |
+            ${{ runner.temp }}/loans-*.json
+            ${{ runner.temp }}/dashboard.json
+            ${{ runner.temp }}/v6-staging.json
+            automation_test/playwright-report/
+          retention-days: 7

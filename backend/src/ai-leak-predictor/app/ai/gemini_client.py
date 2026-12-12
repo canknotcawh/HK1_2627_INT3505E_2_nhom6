@@ -352,7 +352,7 @@ def _is_retryable_model_error(exc: Exception) -> bool:
     msg = str(exc).lower()
     return any(
         token in msg
-        for token in ("503", "429", "service_unavailable", "high demand", "rate limit", "timeout")
+        for token in ("503", "504", "429", "service_unavailable", "deadline_exceeded", "high demand", "rate limit", "timeout")
     )
 
 

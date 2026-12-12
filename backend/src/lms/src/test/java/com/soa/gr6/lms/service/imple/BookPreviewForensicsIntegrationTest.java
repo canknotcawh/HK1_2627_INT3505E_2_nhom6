@@ -12,6 +12,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
@@ -62,7 +63,14 @@ class BookPreviewForensicsIntegrationTest {
                     new ClassPathResource("db/migration/V19__add_preview_forensics.sql"),
                     new ClassPathResource("db/migration/V21__link_preview_canary_and_events.sql"),
                     new ClassPathResource("db/migration/V22__allow_suspicious_preview_events.sql"),
-                    new ClassPathResource("db/migration/V23__add_preview_event_reason.sql")).execute(datasource);
+                    new ClassPathResource("db/migration/V23__add_preview_event_reason.sql"),
+                    new ClassPathResource("db/migration/V20__create_page_matching_index.sql")).execute(datasource);
+            var jdbc = new JdbcTemplate(datasource);
+            for (String migration : java.util.List.of("V29__preview_index.sql", "V30__preview_source_metadata.sql",
+                    "V31__index_preview_canonical_lookup.sql")) {
+                jdbc.execute(new ClassPathResource("db/migration/" + migration)
+                        .getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+            }
             verifyPipeline(new JdbcTemplate(datasource));
         } finally {
             server.execute("DROP SCHEMA " + schema + " CASCADE");
@@ -78,7 +86,7 @@ class BookPreviewForensicsIntegrationTest {
             com.soa.gr6.lms.dto.PreviewPageSelection.Selection selection = call.getArgument(0);
             return BookPreviewImages.distribute(storage.image(call.getArgument(1)), call.getArgument(2), selection.pageNumber());
         });
-        var service = new BookPreviewServiceImpl(books, sessions, mock(UserRepository.class), storage, v6,
+        var service = new BookPreviewServiceImpl(books, sessions, mock(UserRepository.class), storage, v6, mock(PlatformTransactionManager.class),
                 directory.toString());
         var bookId = UUID.randomUUID();
         var source = directory.resolve(bookId + ".pdf");
@@ -106,6 +114,10 @@ class BookPreviewForensicsIntegrationTest {
         writeMaster(source, PDRectangle.A4);
         var distributed = service.page(bookId, 1, started.token());
         assertThat(service.page(bookId, 1, started.token())).isEqualTo(distributed);
+        // The V6 test double above emits the historical STANDARD grid. Replay its archive metadata
+        // so that crop coordinates are interpreted using the same grid as the fixture.
+        jdbc.update("UPDATE book_preview_distribution SET algorithm_version=? WHERE session_id=?",
+                BookPreviewQrMarks.VERSION, session.getFingerprint());
         var original = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
         assertThat(original.getWidth()).isEqualTo((int) (612 * (1600f / 792)));
         var result = service.analyzeImage(new ByteArrayInputStream(distributed), null, null);
@@ -118,6 +130,18 @@ class BookPreviewForensicsIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT verification_status FROM book_preview_leak_analysis WHERE analysis_id = ?",
                 String.class, result.analysisId())).isEqualTo("QR_ONLY");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM book_preview_distribution", Integer.class)).isEqualTo(1);
+
+        var canonical = storage.canonical(session, 1);
+        var path = directory.resolve("storage").resolve(canonical.path());
+        byte[] originalBytes = java.nio.file.Files.readAllBytes(path);
+        java.nio.file.Files.writeString(path, "damaged");
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var firstRepair = pool.submit(() -> storage.canonical(bookId, session.getMasterVersion(), 1, true));
+            var secondRepair = pool.submit(() -> storage.canonical(bookId, session.getMasterVersion(), 1, true));
+            assertThat(firstRepair.get()).isEqualTo(canonical);
+            assertThat(secondRepair.get()).isEqualTo(canonical);
+        }
+        assertThat(java.nio.file.Files.readAllBytes(path)).isEqualTo(originalBytes);
 
         var markedPage = ImageIO.read(new ByteArrayInputStream(distributed));
         var qrOnlyPage = ImageIO.read(new ByteArrayInputStream(service.originalPage(session.getFingerprint(), 1)));
