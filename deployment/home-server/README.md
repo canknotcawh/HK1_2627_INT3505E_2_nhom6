@@ -14,6 +14,7 @@ The staging API origin is
    `.env.ai-leak`. Set mode `0600`. Use the existing Neon database and direct TLS
    endpoint. Use the same internal API key in both files. Preserve the existing
    JWT and canary signing keys when moving a running backend.
+   Configure [staging email](#staging-email) before starting the API.
 2. Create `/srv/home-server/data/lms` with write access for the configured
    container UID and GID. Restore any existing uploads under `books/` and
    preview forensic files under `preview-forensics/` before switching traffic.
@@ -103,3 +104,30 @@ These buffers are released after scoring and do not enter the page cache.
 They share the same 1 GiB Python RSS budget and single-command queue.
 Camera remapping and photometry skip pixels outside the visibility bounding box;
 Gaussian blur still uses the complete input, preserving boundary contributions.
+
+## Staging email
+
+On a server with the isolated deployment installed, run
+`sudo python3 -I configure-gmail.py sender@gmail.com` from this directory.
+It uses the installed API env file or prompts privately for the app password,
+checks Gmail authentication, then recreates only the API using its current image.
+It restores the previous configuration on startup failure. Keep the source
+env file in sync before reinstalling the deployment.
+
+For an existing deployment, merge only the SMTP block from
+`lms-api.env.example` into the server's `.env.lms-api`. Preserve other keys.
+The staging installer copies this file from the preview checkout to
+`/etc/lms-staging/.env.lms-api`. If installed, update both copies.
+
+Use a dedicated staging mailbox. For Gmail set `MAIL_FROM` and
+`SPRING_MAIL_USERNAME` to the mailbox address and `SPRING_MAIL_PASSWORD`
+to its app password. For another provider use its STARTTLS host, SMTP
+credentials and verified sender. Compose reads raw values, so omit quotes.
+Keep credentials on the server. Recreate the API container through the
+active deployment's Compose configuration to load the new environment.
+
+Register a controlled test address and verify the six-digit code in its inbox.
+Then request a password reset for that active password account. Confirm delivery
+and open the link on the staging reader site configured by `MAIN_WEB_URL`.
+The generic API response alone does not confirm delivery. Google-only accounts
+skip password reset emails. Complaint replies also use this SMTP configuration.
