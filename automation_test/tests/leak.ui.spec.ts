@@ -85,7 +85,15 @@ for (const scenario of ['qr', 'v6', 'unmatched'] as const) {
   });
 }
 
-test('TC-65 | AI đọc watermark, hiển thị email và mã CNR, mở đúng sách', { tag: '@admin-web' }, async ({ page }) => {
+test('TC-65 | Hiển thị phần đọc watermark theo cấu hình', { tag: '@admin-web' }, async ({ page }) => {
+  const watermark = page.getByRole('region', { name: 'Đọc chữ watermark trên ảnh' });
+  if (process.env.VITE_SHOW_WATERMARK_READER !== 'true') {
+    await openTrace(page);
+    await uploadImage(page);
+    await expect(watermark).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Đọc watermark' })).toHaveCount(0);
+    return;
+  }
   await page.route(adminApi + '/watermark-readings', async route => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().postDataBuffer()).toEqual(image.buffer);
@@ -99,7 +107,6 @@ test('TC-65 | AI đọc watermark, hiển thị email và mã CNR, mở đúng s
   });
   await openTrace(page);
   await uploadImage(page);
-  const watermark = page.getByRole('region', { name: 'Đọc chữ watermark trên ảnh' });
   await watermark.getByRole('button', { name: 'Đọc watermark', exact: true }).click();
   await expect(watermark.getByText(email, { exact: true })).toBeVisible();
   await expect(watermark.getByText(code, { exact: true })).toBeVisible();
