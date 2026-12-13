@@ -97,31 +97,60 @@ class IpGeolocationServiceTest {
         }
     }
 
-    private IpGeolocationService service(boolean enabled, Duration timeout) {
+    private IpGeolocationService service(boolean enabled, boolean approximateInternal, Duration timeout) {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}";
-        return new IpGeolocationService(RestClient.builder(), enabled, endpoint, timeout, Duration.ofHours(6));
+        return new IpGeolocationService(RestClient.builder(), enabled, approximateInternal, endpoint, timeout,
+                Duration.ofHours(6));
     }
 
     private IpGeolocationService service() {
-        return service(true, Duration.ofMillis(800));
+        return service(true, true, Duration.ofMillis(800));
     }
 
     private IpGeolocationService serviceAt(String path) {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + path;
-        return new IpGeolocationService(RestClient.builder(), true, endpoint, Duration.ofMillis(800), Duration.ofHours(6));
+        return new IpGeolocationService(RestClient.builder(), true, true, endpoint, Duration.ofMillis(800),
+                Duration.ofHours(6));
     }
 
     @Test
-    void loopbackPrivateAndBlankAddressesStayLocalWithoutCallingTheApi() {
+    void internalAddressesUseTheServerApproximateLocation() {
         IpGeolocationService service = service();
 
-        assertThat(service.resolve("127.0.0.1").source()).isEqualTo(IpLocation.SOURCE_LOCAL);
-        assertThat(service.resolve("10.0.0.5").source()).isEqualTo(IpLocation.SOURCE_LOCAL);
-        assertThat(service.resolve("192.168.1.7").source()).isEqualTo(IpLocation.SOURCE_LOCAL);
-        assertThat(service.resolve("::1").source()).isEqualTo(IpLocation.SOURCE_LOCAL);
+        IpLocation loopback = service.resolve("127.0.0.1");
+        assertThat(loopback.source()).isEqualTo(IpLocation.SOURCE_APPROX);
+        assertThat(loopback.ipAddress()).isEqualTo("127.0.0.1");
+        assertThat(loopback.ipVersion()).isEqualTo("IPv4");
+        assertThat(loopback.city()).isEqualTo("Hanoi");
+        assertThat(loopback.countryCode()).isEqualTo("VN");
+
+        // The server location is cached: other internal readers reuse it.
+        assertThat(service.resolve("10.0.0.5").source()).isEqualTo(IpLocation.SOURCE_APPROX);
+        assertThat(service.resolve("10.0.0.5").ipAddress()).isEqualTo("10.0.0.5");
+        assertThat(service.resolve("::1").source()).isEqualTo(IpLocation.SOURCE_APPROX);
         // IPv4-mapped IPv6 is normalized to IPv4 before the internal check.
         assertThat(service.resolve("::ffff:192.168.1.7").ipAddress()).isEqualTo("192.168.1.7");
-        assertThat(service.resolve("::ffff:192.168.1.7").source()).isEqualTo(IpLocation.SOURCE_LOCAL);
+        assertThat(service.resolve("::ffff:192.168.1.7").source()).isEqualTo(IpLocation.SOURCE_APPROX);
+
+        assertThat(calls).hasValue(1);
+    }
+
+    @Test
+    void internalAddressFallsBackToLocalWhenTheServerLookupFails() {
+        String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}/fail";
+        IpGeolocationService service = new IpGeolocationService(
+                RestClient.builder(), true, true, endpoint, Duration.ofMillis(800), Duration.ofHours(6));
+
+        IpLocation loopback = service.resolve("127.0.0.1");
+
+        assertThat(loopback.source()).isEqualTo(IpLocation.SOURCE_LOCAL);
+        assertThat(loopback.ipAddress()).isEqualTo("127.0.0.1");
+        assertThat(loopback.countryCode()).isNull();
+    }
+
+    @Test
+    void blankAddressIsUnknownWithoutCallingTheApi() {
+        IpGeolocationService service = service();
 
         IpLocation missing = service.resolve(null);
         assertThat(missing.source()).isEqualTo(IpLocation.SOURCE_UNKNOWN);
@@ -158,7 +187,8 @@ class IpGeolocationServiceTest {
     void apiFailStatusReturnsUnknown() {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}/fail";
         IpGeolocationService service =
-                new IpGeolocationService(RestClient.builder(), true, endpoint, Duration.ofMillis(800), Duration.ofHours(6));
+                new IpGeolocationService(RestClient.builder(), true, true, endpoint, Duration.ofMillis(800),
+                        Duration.ofHours(6));
 
         IpLocation location = service.resolve("203.113.1.1");
 
@@ -170,7 +200,8 @@ class IpGeolocationServiceTest {
     void httpErrorReturnsUnknownSoTheReadIsNotBroken() {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}/error";
         IpGeolocationService service =
-                new IpGeolocationService(RestClient.builder(), true, endpoint, Duration.ofMillis(800), Duration.ofHours(6));
+                new IpGeolocationService(RestClient.builder(), true, true, endpoint, Duration.ofMillis(800),
+                        Duration.ofHours(6));
 
         IpLocation location = service.resolve("203.113.1.1");
 
@@ -182,7 +213,7 @@ class IpGeolocationServiceTest {
     void timeoutReturnsUnknownInsteadOfBlockingTheRead() {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}/slow";
         IpGeolocationService service =
-                new IpGeolocationService(RestClient.builder(), true, endpoint, Duration.ofMillis(200), Duration.ofHours(6));
+                new IpGeolocationService(RestClient.builder(), true, true, endpoint, Duration.ofMillis(200), Duration.ofHours(6));
 
         IpLocation location = service.resolve("203.113.1.1");
 
@@ -191,11 +222,27 @@ class IpGeolocationServiceTest {
     }
 
     @Test
-    void disabledServiceNeverCallsTheApi() {
-        IpLocation location = service(false, Duration.ofMillis(800)).resolve("203.113.1.1");
+    void approximateLocationForInternalAddressesCanBeTurnedOff() {
+        IpGeolocationService service = service(true, false, Duration.ofMillis(800));
 
+        IpLocation loopback = service.resolve("127.0.0.1");
+
+        assertThat(loopback.source()).isEqualTo(IpLocation.SOURCE_LOCAL);
+        assertThat(loopback.ipAddress()).isEqualTo("127.0.0.1");
+        assertThat(loopback.countryCode()).isNull();
+        assertThat(calls).hasValue(0);
+    }
+
+    @Test
+    void disabledServiceNeverCallsTheApi() {
+        IpGeolocationService service = service(false, true, Duration.ofMillis(800));
+
+        IpLocation location = service.resolve("203.113.1.1");
         assertThat(location.source()).isEqualTo(IpLocation.SOURCE_UNKNOWN);
         assertThat(location.ipAddress()).isEqualTo("203.113.1.1");
+
+        // A disabled service still marks internal addresses as local.
+        assertThat(service.resolve("127.0.0.1").source()).isEqualTo(IpLocation.SOURCE_LOCAL);
         assertThat(calls).hasValue(0);
     }
 
@@ -254,7 +301,7 @@ class IpGeolocationServiceTest {
         Duration ttl = Duration.ofMinutes(42);
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}";
         IpGeolocationService service =
-                new IpGeolocationService(RestClient.builder(), true, endpoint, Duration.ofMillis(800), ttl);
+                new IpGeolocationService(RestClient.builder(), true, true, endpoint, Duration.ofMillis(800), ttl);
 
         Instant before = Instant.now();
         service.resolve("203.113.1.1");
@@ -267,7 +314,7 @@ class IpGeolocationServiceTest {
     void unknownResultIsCachedForFiveMinutes() throws Exception {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/json/{ip}/fail";
         IpGeolocationService service = new IpGeolocationService(
-                RestClient.builder(), true, endpoint, Duration.ofMillis(800), Duration.ofHours(6));
+                RestClient.builder(), true, true, endpoint, Duration.ofMillis(800), Duration.ofHours(6));
         Duration unknownTtl = Duration.ofMinutes(5);
 
         Instant before = Instant.now();

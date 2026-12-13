@@ -106,6 +106,7 @@ tồn tại. Script ghi cùng lúc `docs/api/openapi.{json,yaml}` và bản sao 
 |---|---|---|
 | `JWT_SECRET` | backend | Khóa ký JWT, tối thiểu 32 byte; ngoài profile `dev` phải đặt khóa riêng |
 | `CANARY_IP_PEPPER` | backend | Pepper để băm IP; bắt buộc ngoài profile `dev` |
+| `CANARY_GEOIP_APPROXIMATE_INTERNAL` | backend | IP nội bộ/loopback lấy vị trí gần đúng theo IP của máy chủ; mặc định bật, đặt `false` để chỉ ghi "mạng nội bộ" |
 | `APP_BOOTSTRAP_ADMIN_EMAILS` | backend | Email được cấp quyền ADMIN khi đăng ký |
 | `GOOGLE_CLIENT_ID` | backend (+ `VITE_GOOGLE_CLIENT_ID` ở main-web) | Chỉ cần khi dùng đăng nhập Google |
 | `AI_LEAK_INTERNAL_API_KEY` / `INTERNAL_API_KEY` | backend / ai-leak-predictor | Khóa nội bộ dùng chung; hai giá trị phải trùng nhau |

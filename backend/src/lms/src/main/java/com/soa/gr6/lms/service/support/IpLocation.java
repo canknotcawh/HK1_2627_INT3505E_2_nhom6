@@ -17,6 +17,11 @@ public record IpLocation(
     /** Đã ghi IP nhưng vị trí còn chờ phân giải ở luồng nền. */
     public static final String SOURCE_PENDING = "PENDING";
     public static final String SOURCE_GEOIP = "GEOIP";
+    /**
+     * IP nội bộ/loopback không có vị trí công cộng, nên vị trí lấy theo IP ra Internet của
+     * chính máy chủ. Đây là vị trí gần đúng, không phải vị trí của thiết bị đọc.
+     */
+    public static final String SOURCE_APPROX = "GEOIP_APPROX";
     public static final String SOURCE_LOCAL = "LOCAL";
     public static final String SOURCE_UNKNOWN = "UNKNOWN";
 

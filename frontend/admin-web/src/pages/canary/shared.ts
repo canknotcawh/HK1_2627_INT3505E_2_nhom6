@@ -125,6 +125,7 @@ export function locationLabel(location: LocationInfo | null) {
   if (location.source === "UNKNOWN") return "Không xác định được";
   const parts = [location.city, location.region, location.country].filter(Boolean);
   if (parts.length === 0) return "Không xác định được";
+  if (location.source === "GEOIP_APPROX") return `${parts.join(", ")} · gần đúng theo IP máy chủ`;
   return location.countryCode ? `${parts.join(", ")} (${location.countryCode})` : parts.join(", ");
 }
 
