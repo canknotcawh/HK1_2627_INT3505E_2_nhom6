@@ -44,7 +44,7 @@ test.describe('Tài khoản trên admin-web', () => {
 
   for (const [id, action, label, undo, undoLabel] of [
     [40, { status: 'SUSPENDED' }, 'Tạm khóa', { status: 'ACTIVE' }, 'Mở khóa'],
-    [41, { role: 'ADMIN' }, 'Cấp quyền admin', { role: 'USER' }, 'Hạ quyền admin'],
+    [41, { role: 'ADMIN' }, 'Cấp quyền admin', { role: 'USER' }, 'Thu hồi vai trò'],
   ] as const) {
     test(`admin-web ${id} | ${label} từ chi tiết người dùng`, { tag: '@admin-web' }, async ({ page, request, browser }) => {
       const admin = await session(request, 'ADMIN');

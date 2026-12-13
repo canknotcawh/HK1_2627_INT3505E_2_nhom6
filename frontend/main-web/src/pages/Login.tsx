@@ -36,6 +36,14 @@ function authErrorMessage(error: unknown): string {
     return "Có lỗi xảy ra. Vui lòng thử lại.";
 }
 
+function redirectToAdminWeb(accessToken: string, refreshToken: string) {
+    const adminUrl = new URL(import.meta.env.VITE_ADMIN_WEB_URL || window.location.origin);
+    if (!import.meta.env.VITE_ADMIN_WEB_URL) adminUrl.port = "5175";
+    adminUrl.pathname = "/admin";
+    adminUrl.hash = `access_token=${accessToken}&refresh_token=${refreshToken}`;
+    window.location.replace(adminUrl.toString());
+}
+
 export default function Login() {
     const { loginWithGoogleToken, loginWithPassword, register, role, initialized } = useAuth();
     const location = useLocation();
@@ -69,6 +77,11 @@ export default function Login() {
                     client_id: googleClientId,
                     callback: (response) => {
                         loginWithGoogleToken(response.credential)
+                            .then((payload) => {
+                                if (payload.user.role === 'ADMIN') {
+                                    redirectToAdminWeb(payload.accessToken, payload.refreshToken);
+                                }
+                            })
                             .catch((e) => {
                                 setError(authErrorMessage(e));
                             });
@@ -98,7 +111,11 @@ export default function Login() {
         setSubmitting(true);
         try {
             if (mode === 'login') {
-                await loginWithPassword(email, password);
+                const payload = await loginWithPassword(email, password);
+                if (payload.user.role === 'ADMIN') {
+                    redirectToAdminWeb(payload.accessToken, payload.refreshToken);
+                    return;
+                }
             } else {
                 await register(email, password, fullName);
                 navigate('/verify-email', { state: { email, resendIn: 60 } });
@@ -123,15 +140,15 @@ export default function Login() {
     // Show loading spinner while checking authentication status
     if (!initialized) {
         return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
-            <div className="flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+                <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
 
-            <p className="text-sm text-gray-500">
-                Đang kiểm tra đăng nhập...
-            </p>
+                    <p className="text-sm text-gray-500">
+                        Đang kiểm tra đăng nhập...
+                    </p>
+                </div>
             </div>
-        </div>
         );
     }
 
@@ -140,96 +157,96 @@ export default function Login() {
         return <Navigate to={from ? `${from.pathname}${from.search ?? ""}` : "/dashboard"} replace />;
     }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 p-4">
-      <div className="p-8 bg-white shadow-lg rounded-2xl max-w-sm w-full flex flex-col items-center border border-gray-100">
+    return (
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 p-4">
+            <div className="p-8 bg-white shadow-lg rounded-2xl max-w-sm w-full flex flex-col items-center border border-gray-100">
 
-        {/* Logo */}
-        <div className="bg-primary p-3 rounded-xl mb-6">
-          <Library className="w-8 h-8 text-white" />
+                {/* Logo */}
+                <div className="bg-primary p-3 rounded-xl mb-6">
+                    <Library className="w-8 h-8 text-white" />
+                </div>
+
+                {/* Title */}
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">
+                    Chào mừng bạn
+                </h2>
+
+                <p className="text-gray-500 text-sm text-center mb-8">
+                    Đăng nhập để mượn sách, theo dõi lịch sử
+                    và quản lý khoản mượn.
+                </p>
+
+                {/* Google Sign-In */}
+                <div ref={buttonRef} />
+
+                <div className="flex items-center gap-3 w-full my-5">
+                    <div className="flex-1 h-px bg-gray-200" />
+                    <span className="text-xs text-gray-400">hoặc</span>
+                    <div className="flex-1 h-px bg-gray-200" />
+                </div>
+
+                {/* Email/password form */}
+                <form onSubmit={handleSubmit} className="w-full flex flex-col gap-3">
+                    {mode === 'register' && (
+                        <input
+                            type="text"
+                            required
+                            value={fullName}
+                            onChange={e => setFullName(e.target.value)}
+                            placeholder="Họ và tên"
+                            className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        />
+                    )}
+                    <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        placeholder="Email"
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
+                    <input
+                        type="password"
+                        required
+                        minLength={mode === 'register' ? 8 : undefined}
+                        maxLength={mode === 'register' ? 100 : undefined}
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        placeholder="Mật khẩu"
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
+                    {mode === 'register' && <PasswordRequirements value={password} />}
+                    <Button type="submit" variant="brand" className="w-full" disabled={submitting}>
+                        {submitting ? "Đang xử lý..." : mode === 'login' ? "Đăng nhập" : "Đăng ký"}
+                    </Button>
+                </form>
+
+                <button
+                    type="button"
+                    onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(""); }}
+                    className="mt-3 text-sm font-medium text-primary hover:underline"
+                >
+                    {mode === 'login' ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập"}
+                </button>
+
+                {mode === 'login' && (
+                    <a href="/reset-password" className="mt-2 text-xs text-gray-500 hover:text-primary hover:underline">
+                        Quên mật khẩu?
+                    </a>
+                )}
+
+                {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
+
+                {/* Back */}
+                <button
+                    onClick={() => {
+                        window.location.href = "/";
+                    }}
+                    className="mt-6 text-sm text-gray-500 hover:text-primary transition-colors"
+                >
+                    ← Quay lại trang chủ
+                </button>
+            </div>
         </div>
-
-        {/* Title */}
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">
-          Chào mừng bạn
-        </h2>
-
-        <p className="text-gray-500 text-sm text-center mb-8">
-          Đăng nhập để mượn sách, theo dõi lịch sử
-          và quản lý khoản mượn.
-        </p>
-
-        {/* Google Sign-In */}
-        <div ref={buttonRef} />
-
-        <div className="flex items-center gap-3 w-full my-5">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className="text-xs text-gray-400">hoặc</span>
-            <div className="flex-1 h-px bg-gray-200" />
-        </div>
-
-        {/* Email/password form */}
-        <form onSubmit={handleSubmit} className="w-full flex flex-col gap-3">
-            {mode === 'register' && (
-                <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={e => setFullName(e.target.value)}
-                    placeholder="Họ và tên"
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                />
-            )}
-            <input
-                type="email"
-                required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="Email"
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-            />
-            <input
-                type="password"
-                required
-                minLength={mode === 'register' ? 8 : undefined}
-                maxLength={mode === 'register' ? 100 : undefined}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Mật khẩu"
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-            />
-            {mode === 'register' && <PasswordRequirements value={password} />}
-            <Button type="submit" variant="brand" className="w-full" disabled={submitting}>
-                {submitting ? "Đang xử lý..." : mode === 'login' ? "Đăng nhập" : "Đăng ký"}
-            </Button>
-        </form>
-
-        <button
-            type="button"
-            onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(""); }}
-            className="mt-3 text-sm font-medium text-primary hover:underline"
-        >
-            {mode === 'login' ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập"}
-        </button>
-
-        {mode === 'login' && (
-            <a href="/reset-password" className="mt-2 text-xs text-gray-500 hover:text-primary hover:underline">
-                Quên mật khẩu?
-            </a>
-        )}
-
-        {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
-
-        {/* Back */}
-        <button
-          onClick={() => {
-            window.location.href = "/";
-          }}
-          className="mt-6 text-sm text-gray-500 hover:text-primary transition-colors"
-        >
-          ← Quay lại trang chủ
-        </button>
-      </div>
-    </div>
-  );
+    );
 }

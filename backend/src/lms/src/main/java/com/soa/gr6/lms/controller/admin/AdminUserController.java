@@ -33,16 +33,17 @@ public class AdminUserController {
 
     @GetMapping
     public Page<AdminUserResponse> searchUsers(
+            @AuthenticationPrincipal AuthenticatedUser admin,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) UserStatus status,
             @RequestParam(required = false) UserRole role,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
-        return adminUserService.searchUsers(q, status, role, pageable);
+        return adminUserService.searchUsers(q, status, role, pageable, admin.id());
     }
 
     @GetMapping("/{userId}")
-    public AdminUserResponse getUser(@PathVariable UUID userId) {
-        return adminUserService.getUser(userId);
+    public AdminUserResponse getUser(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID userId) {
+        return adminUserService.getUser(admin.id(), userId);
     }
 
     /**
@@ -59,11 +60,11 @@ public class AdminUserController {
         if (request.status() != null) {
             result = request.status() == UserStatus.SUSPENDED
                     ? adminUserService.suspendUser(admin.id(), userId)
-                    : adminUserService.reactivateUser(userId);
+                    : adminUserService.reactivateUser(admin.id(), userId);
         }
         if (request.role() != null) {
             result = request.role() == UserRole.ADMIN
-                    ? adminUserService.promoteToAdmin(userId)
+                    ? adminUserService.promoteToAdmin(admin.id(), userId)
                     : adminUserService.demoteToUser(admin.id(), userId);
         }
         return result;

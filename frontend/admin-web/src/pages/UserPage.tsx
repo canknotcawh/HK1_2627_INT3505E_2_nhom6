@@ -7,8 +7,10 @@ import { listErrorMessage } from "../lib/http-errors";
 import type { Page } from "../lib/page";
 import {
   actionNotice,
+  adminActionReason,
   confirmMessage,
   formatDate,
+  isAdminActionBlocked,
   runUserAction,
   userActionErrorMessage,
   type ManagedUser,
@@ -246,6 +248,15 @@ export default function UserPage() {
               ) : users.map((item) => {
                 const isWorking = workingUserIds.has(item.id);
                 const isCurrentAdmin = item.id === currentUser?.id;
+                const actionBlocked = isAdminActionBlocked(item, isCurrentAdmin);
+                const adminBlockedOnly = item.role === "ADMIN" && !item.canManage && !isCurrentAdmin;
+                const suspendTitle =
+                  adminActionReason(item, isCurrentAdmin, "Không thể tự khóa tài khoản đang dùng") ?? "Tạm khóa tài khoản";
+                const reactivateTitle = adminBlockedOnly
+                  ? adminActionReason(item, false, "")
+                  : "Mở khóa tài khoản";
+                const demoteTitle =
+                  adminActionReason(item, isCurrentAdmin, "Không thể tự thu hồi vai trò tài khoản đang dùng") ?? "Thu hồi vai trò";
 
                 return (
                   <tr key={item.id} className={`hover:bg-neutral-50/70 ${loading ? "opacity-60" : ""}`}>
@@ -263,15 +274,19 @@ export default function UserPage() {
                           {item.status === "ACTIVE" ? (
                             <RowActionMenuItem
                               destructive
-                              disabled={isWorking || isCurrentAdmin}
-                              title={isCurrentAdmin ? "Không thể tự khóa tài khoản đang dùng" : "Tạm khóa tài khoản"}
+                              disabled={isWorking || actionBlocked}
+                              title={suspendTitle}
                               onClick={() => void performAction(item, "suspend")}
                             >
                               {isWorking ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Ban aria-hidden="true" className="size-4" />}
                               Tạm khóa
                             </RowActionMenuItem>
                           ) : (
-                            <RowActionMenuItem disabled={isWorking} onClick={() => void performAction(item, "reactivate")}>
+                            <RowActionMenuItem
+                              disabled={isWorking || adminBlockedOnly}
+                              title={reactivateTitle}
+                              onClick={() => void performAction(item, "reactivate")}
+                            >
                               {isWorking ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Check aria-hidden="true" className="size-4" />}
                               Mở khóa
                             </RowActionMenuItem>
@@ -279,11 +294,11 @@ export default function UserPage() {
                           {item.role === "ADMIN" ? (
                             <RowActionMenuItem
                               destructive
-                              disabled={isWorking || isCurrentAdmin}
-                              title={isCurrentAdmin ? "Không thể tự hạ quyền tài khoản đang dùng" : "Hạ quyền admin"}
+                              disabled={isWorking || actionBlocked}
+                              title={demoteTitle}
                               onClick={() => void performAction(item, "demote")}
                             >
-                              <ShieldOff aria-hidden="true" className="size-4" />Hạ quyền
+                              <ShieldOff aria-hidden="true" className="size-4" />Thu hồi vai trò
                             </RowActionMenuItem>
                           ) : (
                             <RowActionMenuItem disabled={isWorking} onClick={() => void performAction(item, "promote")}>

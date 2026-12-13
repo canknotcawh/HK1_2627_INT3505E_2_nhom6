@@ -9432,7 +9432,7 @@
             }
           },
           "403": {
-            "description": "Bị từ chối. Mã: `ACCOUNT_DISABLED`, `FORBIDDEN`.",
+            "description": "Bị từ chối. Mã: `ADMIN_HIERARCHY_FORBIDDEN`, `ACCOUNT_DISABLED`, `FORBIDDEN`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9457,6 +9457,15 @@
                       "code": "FORBIDDEN",
                       "message": "access denied",
                       "timestamp": "2026-12-06T16:06:50.585958Z"
+                    }
+                  },
+                  "ADMIN_HIERARCHY_FORBIDDEN": {
+                    "summary": "Minh họa, chưa gọi thật — ADMIN_HIERARCHY_FORBIDDEN",
+                    "value": {
+                      "status": 403,
+                      "code": "ADMIN_HIERARCHY_FORBIDDEN",
+                      "message": "you do not have permission to manage this admin account",
+                      "timestamp": "2026-11-30T06:00:00Z"
                     }
                   }
                 }
@@ -17328,8 +17337,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 8,
-            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
-            "format": "password"
+            "format": "password",
+            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
           }
         },
         "required": [
@@ -18112,8 +18121,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 8,
-            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
-            "format": "password"
+            "format": "password",
+            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
           },
           "fullName": {
             "type": "string",
@@ -18199,8 +18208,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 8,
-            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
-            "format": "password"
+            "format": "password",
+            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
           }
         },
         "required": [
@@ -19408,6 +19417,22 @@
             "type": "string",
             "format": "date-time",
             "description": "Thời điểm cập nhật gần nhất (UTC)."
+          },
+          "promotedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "ID (UUID) của admin đã cấp quyền; `null` nếu là user thường hoặc admin gốc."
+          },
+          "rootAdmin": {
+            "type": "boolean",
+            "description": "`true` nếu là admin gốc được cấp qua bootstrap config."
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "`true` nếu admin đang đăng nhập đủ quyền phân cấp để thao tác trên tài khoản này."
           }
         },
         "required": [
@@ -19417,7 +19442,10 @@
           "role",
           "status",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "promotedBy",
+          "rootAdmin",
+          "canManage"
         ],
         "description": "Thông tin tài khoản cho quản trị."
       },
@@ -21375,204 +21403,6 @@
         },
         "description": "Một trang kết quả `CanaryGroupSummary` theo định dạng phân trang của Spring."
       },
-      "PageAlignment": {
-        "type": "object",
-        "properties": {
-          "alignedImagePng": {
-            "type": "string",
-            "description": "Ảnh đã căn về khung trang chuẩn (PNG, base64)."
-          },
-          "validMaskPng": {
-            "type": "string",
-            "description": "Mặt nạ vùng ảnh có dữ liệu hợp lệ sau căn chỉnh (PNG, base64)."
-          },
-          "sourceToCanonical": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number",
-                "format": "double"
-              }
-            },
-            "description": "Ma trận biến đổi từ ảnh gửi lên sang trang chuẩn."
-          },
-          "visibleBounds": {
-            "$ref": "#/components/schemas/Bounds",
-            "description": "Vùng trang chuẩn nhìn thấy trong ảnh."
-          },
-          "validFraction": {
-            "type": "number",
-            "format": "double",
-            "description": "Tỷ lệ diện tích trang có dữ liệu hợp lệ (0–1)."
-          },
-          "dwtGrid": {
-            "$ref": "#/components/schemas/DwtGrid",
-            "description": "Lưới khối dùng để đọc dấu vô hình."
-          },
-          "rotationDegrees": {
-            "type": "number",
-            "format": "double",
-            "description": "Góc xoay ước lượng (độ)."
-          },
-          "scaleX": {
-            "type": "number",
-            "format": "double",
-            "description": "Tỷ lệ co giãn theo trục ngang."
-          },
-          "scaleY": {
-            "type": "number",
-            "format": "double",
-            "description": "Tỷ lệ co giãn theo trục dọc."
-          },
-          "medianError": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Sai số trung vị của các điểm khớp (pixel); `null` nếu không tính được."
-          },
-          "inlierRatio": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Tỷ lệ điểm khớp hợp lệ (0–1); `null` nếu không tính được."
-          }
-        },
-        "required": [
-          "alignedImagePng",
-          "validMaskPng",
-          "sourceToCanonical",
-          "visibleBounds",
-          "validFraction",
-          "dwtGrid",
-          "rotationDegrees",
-          "scaleX",
-          "scaleY",
-          "medianError",
-          "inlierRatio"
-        ],
-        "description": "Kết quả căn chỉnh ảnh về trang chuẩn."
-      },
-      "GridCell": {
-        "type": "object",
-        "required": [
-          "row",
-          "column",
-          "x",
-          "y"
-        ],
-        "properties": {
-          "row": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Chỉ số hàng trong lưới."
-          },
-          "column": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Chỉ số cột trong lưới."
-          },
-          "x": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Tọa độ ngang của ô trên ảnh (pixel)."
-          },
-          "y": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Tọa độ dọc của ô trên ảnh (pixel)."
-          }
-        },
-        "description": "Ô trong lưới khối DWT, kèm tọa độ pixel."
-      },
-      "Alignment": {
-        "type": "object",
-        "required": [
-          "pageNumber",
-          "x",
-          "y"
-        ],
-        "properties": {
-          "pageNumber": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Trang của phiên đọc thử khớp với ảnh."
-          },
-          "x": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Độ lệch ngang so với trang gốc (pixel)."
-          },
-          "y": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Độ lệch dọc so với trang gốc (pixel)."
-          }
-        },
-        "description": "Độ lệch giữa ảnh rò và trang gốc của phiên đọc thử."
-      },
-      "PageMatchResult": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "description": "Kết quả nhận diện; `matched` là tìm được trang."
-          },
-          "documentId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "ID tài liệu (64 ký tự hex); `null` khi không khớp."
-          },
-          "documentName": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Tên tài liệu; `null` khi không khớp."
-          },
-          "pageNumber": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "description": "Trang khớp; `null` khi không khớp."
-          },
-          "method": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Phương pháp nhận diện đã dùng."
-          },
-          "canonicalImageUrl": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Đường dẫn ảnh trang chuẩn trong API này; `null` khi không khớp."
-          },
-          "alignment": {
-            "$ref": "#/components/schemas/PageAlignment",
-            "description": "Kết quả căn chỉnh; chỉ có ở `/alignments` khi khớp."
-          }
-        },
-        "required": [
-          "status",
-          "documentId",
-          "documentName",
-          "pageNumber",
-          "method",
-          "canonicalImageUrl"
-        ],
-        "description": "Kết quả nhận diện trang của Page-Matching."
-      },
       "LeakAnalysisResponse": {
         "type": "object",
         "description": "Kết quả xếp hạng nghi vấn, nguyên văn từ ai-leak-predictor (snake_case).",
@@ -21780,6 +21610,204 @@
         },
         "description": "Một người đọc trong bảng xếp hạng nghi vấn rò rỉ."
       },
+      "PageAlignment": {
+        "type": "object",
+        "properties": {
+          "alignedImagePng": {
+            "type": "string",
+            "description": "Ảnh đã căn về khung trang chuẩn (PNG, base64)."
+          },
+          "validMaskPng": {
+            "type": "string",
+            "description": "Mặt nạ vùng ảnh có dữ liệu hợp lệ sau căn chỉnh (PNG, base64)."
+          },
+          "sourceToCanonical": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "Ma trận biến đổi từ ảnh gửi lên sang trang chuẩn."
+          },
+          "visibleBounds": {
+            "$ref": "#/components/schemas/Bounds",
+            "description": "Vùng trang chuẩn nhìn thấy trong ảnh."
+          },
+          "validFraction": {
+            "type": "number",
+            "format": "double",
+            "description": "Tỷ lệ diện tích trang có dữ liệu hợp lệ (0–1)."
+          },
+          "dwtGrid": {
+            "$ref": "#/components/schemas/DwtGrid",
+            "description": "Lưới khối dùng để đọc dấu vô hình."
+          },
+          "rotationDegrees": {
+            "type": "number",
+            "format": "double",
+            "description": "Góc xoay ước lượng (độ)."
+          },
+          "scaleX": {
+            "type": "number",
+            "format": "double",
+            "description": "Tỷ lệ co giãn theo trục ngang."
+          },
+          "scaleY": {
+            "type": "number",
+            "format": "double",
+            "description": "Tỷ lệ co giãn theo trục dọc."
+          },
+          "medianError": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Sai số trung vị của các điểm khớp (pixel); `null` nếu không tính được."
+          },
+          "inlierRatio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Tỷ lệ điểm khớp hợp lệ (0–1); `null` nếu không tính được."
+          }
+        },
+        "required": [
+          "alignedImagePng",
+          "validMaskPng",
+          "sourceToCanonical",
+          "visibleBounds",
+          "validFraction",
+          "dwtGrid",
+          "rotationDegrees",
+          "scaleX",
+          "scaleY",
+          "medianError",
+          "inlierRatio"
+        ],
+        "description": "Kết quả căn chỉnh ảnh về trang chuẩn."
+      },
+      "GridCell": {
+        "type": "object",
+        "required": [
+          "row",
+          "column",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Chỉ số hàng trong lưới."
+          },
+          "column": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Chỉ số cột trong lưới."
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Tọa độ ngang của ô trên ảnh (pixel)."
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Tọa độ dọc của ô trên ảnh (pixel)."
+          }
+        },
+        "description": "Ô trong lưới khối DWT, kèm tọa độ pixel."
+      },
+      "Alignment": {
+        "type": "object",
+        "required": [
+          "pageNumber",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Trang của phiên đọc thử khớp với ảnh."
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Độ lệch ngang so với trang gốc (pixel)."
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Độ lệch dọc so với trang gốc (pixel)."
+          }
+        },
+        "description": "Độ lệch giữa ảnh rò và trang gốc của phiên đọc thử."
+      },
+      "PageMatchResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Kết quả nhận diện; `matched` là tìm được trang."
+          },
+          "documentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID tài liệu (64 ký tự hex); `null` khi không khớp."
+          },
+          "documentName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tên tài liệu; `null` khi không khớp."
+          },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Trang khớp; `null` khi không khớp."
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phương pháp nhận diện đã dùng."
+          },
+          "canonicalImageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Đường dẫn ảnh trang chuẩn trong API này; `null` khi không khớp."
+          },
+          "alignment": {
+            "$ref": "#/components/schemas/PageAlignment",
+            "description": "Kết quả căn chỉnh; chỉ có ở `/alignments` khi khớp."
+          }
+        },
+        "required": [
+          "status",
+          "documentId",
+          "documentName",
+          "pageNumber",
+          "method",
+          "canonicalImageUrl"
+        ],
+        "description": "Kết quả nhận diện trang của Page-Matching."
+      },
       "ApiError": {
         "type": "object",
         "description": "Cấu trúc lỗi của lỗi nghiệp vụ, validation và xác thực.",
@@ -21799,6 +21827,7 @@
             "type": "string",
             "enum": [
               "ACCOUNT_DISABLED",
+              "ADMIN_HIERARCHY_FORBIDDEN",
               "AI_ANALYSIS_UNAVAILABLE",
               "AI_SERVICE_AUTH_FAILED",
               "AI_SERVICE_ERROR",

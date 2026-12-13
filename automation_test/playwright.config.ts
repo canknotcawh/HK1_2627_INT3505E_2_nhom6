@@ -19,6 +19,7 @@ export default defineConfig({
         : '**/*.ui.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
+        ...(process.env.E2E_BROWSER_CHANNEL ? { channel: process.env.E2E_BROWSER_CHANNEL } : {}),
         screenshot: staging ? 'off' : 'on',
         trace: staging ? 'off' : 'retain-on-failure',
       },
