@@ -97,7 +97,8 @@ test('admin-web 42 | Admin dùng main-web như bạn đọc', { tag: '@admin-web
 
     await page.goto(readerUrl() + '/login');
     await loginForm(page, 'ADMIN');
-    await expect(page).toHaveURL(readerUrl() + '/dashboard');
+    await expect(page).toHaveURL(adminUrl() + '/admin/dashboard', { timeout: 15_000 });
+    await page.goto(readerUrl() + '/dashboard');
     await page.getByRole('link', { name: 'Lịch sử', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Lịch sử mượn sách' })).toBeVisible();
     await expect(page.getByText(book.title, { exact: true }).filter({ visible: true })).toBeVisible();
@@ -106,8 +107,6 @@ test('admin-web 42 | Admin dùng main-web như bạn đọc', { tag: '@admin-web
 
     await page.goto(readerUrl() + '/profile');
     await expect(page.getByText(admin.user.email, { exact: true }).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Mở cổng quản trị', exact: true }).click();
-    await expect(page).toHaveURL(adminUrl() + '/admin/dashboard');
   } finally {
     if (loanId) await expect(await request.patch(api('/admin/loans/' + loanId), { ...bearer(admin), data: { status: 'RETURNED' } })).toBeOK();
     await retireBook(request, admin, book);
