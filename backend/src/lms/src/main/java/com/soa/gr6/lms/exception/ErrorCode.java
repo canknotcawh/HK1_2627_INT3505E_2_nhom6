@@ -9,6 +9,7 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "not authenticated or invalid token"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "user not found"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "access denied"),
+    ADMIN_HIERARCHY_FORBIDDEN(HttpStatus.FORBIDDEN, "you do not have permission to manage this admin account"),
     PREVIEW_UNAVAILABLE(HttpStatus.NOT_FOUND, "Sách chưa có bản đọc thử PDF."),
     PREVIEW_PDF_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể đọc bản PDF xem trước."),
     PREVIEW_ANALYSIS_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "Hệ thống đang phân tích ảnh. Vui lòng thử lại."),

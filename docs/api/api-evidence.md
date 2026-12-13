@@ -3,7 +3,7 @@
 Thu lúc 2026-12-06T16:06:53Z từ backend chạy với database tạm. File này được sinh tự động bởi `.tools/enrich_openapi.py`, không sửa tay.
 
 - Số API: **103**; có ca thành công đã gọi thật: **66**.
-- Số ca (HTTP status + mã lỗi): **579**; đã gọi thật: **482**; chưa tái hiện được: **97**.
+- Số ca (HTTP status + mã lỗi): **580**; đã gọi thật: **482**; chưa tái hiện được: **98**.
 - Token và mật khẩu đã được che; danh sách rút còn 2 phần tử. Phản hồi đầy đủ nằm trong `examples.json` và Swagger UI.
 
 ## Xác thực công khai
@@ -727,6 +727,7 @@ Khóa/mở khóa tài khoản hoặc đổi vai trò
 | 400 | VALIDATION_FAILED | Không gửi trường nào | `PATCH /api/v1/admin/users/4b76534f-5f84-4a8e-9315-59cd526ed651` | token ADMIN | `{"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-12-06T16:06:47.673004300Z"}` |
 | 401 | UNAUTHORIZED | Không gửi token | `PATCH /api/v1/admin/users/b05f0dac-6f68-4143-a5dd-057cdd526355` | không gửi token | `{"status": 401, "code": "UNAUTHORIZED", "message": "not authenticated or invalid token", "timestamp": "2026-12-06T16:06:50.529523600Z"}` |
 | 403 | ACCOUNT_DISABLED | Tài khoản đã bị khóa | `PATCH /api/v1/admin/users/b05f0dac-6f68-4143-a5dd-057cdd526355` | token tài khoản bị khóa | `{"status": 403, "code": "ACCOUNT_DISABLED", "message": "account is disabled", "timestamp": "2026-12-06T16:06:50.556844700Z"}` |
+| 403 | ADMIN_HIERARCHY_FORBIDDEN | chưa tái hiện được | — | — | — |
 | 403 | FORBIDDEN | Token không có quyền ADMIN | `PATCH /api/v1/admin/users/b05f0dac-6f68-4143-a5dd-057cdd526355` | token bạn đọc | `{"status": 403, "code": "FORBIDDEN", "message": "access denied", "timestamp": "2026-12-06T16:06:50.585958Z"}` |
 | 404 | USER_NOT_FOUND | Người dùng không tồn tại | `PATCH /api/v1/admin/users/00000000-0000-0000-0000-000000000000` | token ADMIN | `{"status": 404, "code": "USER_NOT_FOUND", "message": "user not found", "timestamp": "2026-12-06T16:06:47.891817200Z"}` |
 | 422 | CANNOT_DEMOTE_LAST_ACTIVE_ADMIN | chưa tái hiện được | — | — | — |

@@ -21,21 +21,8 @@ import { Button } from "@/components/ui/button";
 import { PASSWORD_RULES, isPasswordTooLong, isStrongPassword } from "@/lib/password-policy";
 import { listMyLoans } from "@/lib/loans";
 import type { LoanDto } from "@/lib/loans";
-import { getAccessToken, getRefreshToken } from "@/lib/auth-tokens";
 
 type Tab = "info" | "security";
-
-function openAdminWeb() {
-    const adminUrl = new URL(import.meta.env.VITE_ADMIN_WEB_URL || window.location.origin);
-    if (!import.meta.env.VITE_ADMIN_WEB_URL) adminUrl.port = "5175";
-    adminUrl.pathname = "/admin";
-    const accessToken = getAccessToken();
-    const refreshToken = getRefreshToken();
-    if (accessToken && refreshToken) {
-        adminUrl.hash = new URLSearchParams({ access_token: accessToken, refresh_token: refreshToken }).toString();
-    }
-    window.location.assign(adminUrl.toString());
-}
 
 function profileErrorMessage(error: unknown): string {
     if (!isAxiosError<{ code?: string }>(error)) {
@@ -211,8 +198,7 @@ export default function Profile() {
     const nameChanged = fullName.trim() !== user.fullName.trim();
     const readOnlyField = "flex h-11 items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm text-gray-600";
     const tabClass = (active: boolean) =>
-        `flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors lg:flex-none lg:justify-start ${
-            active ? "bg-gray-100 text-gray-900" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"
+        `flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors lg:flex-none lg:justify-start ${active ? "bg-gray-100 text-gray-900" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"
         }`;
 
     return (
@@ -226,9 +212,8 @@ export default function Profile() {
                     </div>
                     <h1 className="mt-3 break-words text-xl font-bold text-gray-900">{user.fullName}</h1>
                     <p className="mt-0.5 break-all text-sm text-gray-500">{user.email}</p>
-                    <span className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                        isAdmin ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-700"
-                    }`}>
+                    <span className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${isAdmin ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-700"
+                        }`}>
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         {isAdmin ? "Quản trị viên" : "Độc giả"}
                     </span>
@@ -244,13 +229,6 @@ export default function Profile() {
                             </div>
                         ))}
                     </div>
-
-                    {isAdmin && (
-                        <Button type="button" variant="outline" onClick={openAdminWeb} className="mt-5 w-full">
-                            <ShieldCheck aria-hidden="true" />
-                            Mở cổng quản trị
-                        </Button>
-                    )}
 
                     <button
                         type="button"

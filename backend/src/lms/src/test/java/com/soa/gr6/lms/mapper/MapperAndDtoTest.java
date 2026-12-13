@@ -56,7 +56,13 @@ class MapperAndDtoTest {
     @Test
     void userDtos() {
         User user = new User("s", "a@b.com", "A B");
+        java.util.UUID promoterId = java.util.UUID.randomUUID();
         assertThat(UserResponse.from(user).role()).isEqualTo(UserRole.USER);
         assertThat(AdminUserResponse.from(user).email()).isEqualTo("a@b.com");
+        user.promoteToAdmin(promoterId);
+        AdminUserResponse adminDto = AdminUserResponse.from(user, true);
+        assertThat(adminDto.promotedBy()).isEqualTo(promoterId);
+        assertThat(adminDto.rootAdmin()).isFalse();
+        assertThat(adminDto.canManage()).isTrue();
     }
 }

@@ -14,13 +14,16 @@ export type ManagedUser = {
   status: UserStatus;
   createdAt: string;
   updatedAt: string;
+  promotedBy: string | null;
+  rootAdmin: boolean;
+  canManage: boolean;
 };
 
 const ACTION_VERBS: Record<UserAction, string> = {
   suspend: "tạm khóa",
   reactivate: "mở khóa",
   promote: "cấp quyền admin cho",
-  demote: "hạ quyền admin của",
+  demote: "thu hồi vai trò admin của",
 };
 
 export function confirmMessage(action: UserAction, target: Pick<ManagedUser, "email">): string {
@@ -35,7 +38,7 @@ export function actionNotice(action: UserAction, target: Pick<ManagedUser, "emai
     suspend: "Đã tạm khóa",
     reactivate: "Đã mở khóa",
     promote: "Đã cấp quyền admin cho",
-    demote: "Đã hạ quyền admin của",
+    demote: "Đã thu hồi vai trò admin của",
   };
   return `${done[action]} ${target.email}.`;
 }
@@ -44,10 +47,13 @@ export function userActionErrorMessage(error: unknown): string {
   if (isAxiosError<{ code?: string }>(error)) {
     const code = error.response?.data?.code;
     if (code === "CANNOT_SUSPEND_SELF" || code === "CANNOT_DEMOTE_SELF") {
-      return "Bạn không thể tự khóa hoặc tự hạ quyền tài khoản đang đăng nhập.";
+      return "Bạn không thể tự khóa hoặc tự thu hồi vai trò tài khoản đang đăng nhập.";
     }
     if (code === "CANNOT_SUSPEND_LAST_ACTIVE_ADMIN" || code === "CANNOT_DEMOTE_LAST_ACTIVE_ADMIN") {
       return "Cần giữ lại ít nhất một admin đang hoạt động.";
+    }
+    if (code === "ADMIN_HIERARCHY_FORBIDDEN") {
+      return "Bạn không có quyền quản lý tài khoản quản trị viên này.";
     }
     if (error.response?.status === 404) {
       return "Tài khoản không còn tồn tại.";
@@ -71,6 +77,28 @@ const USER_ACTION_PATCHES: Record<UserAction, { status?: UserStatus; role?: User
 export async function runUserAction(userId: string, action: UserAction): Promise<ManagedUser> {
   const response = await apiClient.patch<ManagedUser>(`/admin/users/${userId}`, USER_ACTION_PATCHES[action]);
   return response.data;
+}
+
+export function isAdminActionBlocked(
+  target: Pick<ManagedUser, "role" | "canManage">,
+  isSelf: boolean,
+): boolean {
+  return isSelf || (target.role === "ADMIN" && !target.canManage);
+}
+
+export function adminActionReason(
+  target: Pick<ManagedUser, "role" | "rootAdmin" | "canManage">,
+  isSelf: boolean,
+  selfReason: string,
+): string | undefined {
+  if (isSelf) return selfReason;
+  if (target.role === "ADMIN" && target.rootAdmin) {
+    return "Admin gốc không thể bị thay đổi qua ứng dụng.";
+  }
+  if (target.role === "ADMIN" && !target.canManage) {
+    return "Chỉ quản trị viên cấp trên đã cấp quyền mới có thể thao tác.";
+  }
+  return undefined;
 }
 
 export function formatDate(iso: string): string {

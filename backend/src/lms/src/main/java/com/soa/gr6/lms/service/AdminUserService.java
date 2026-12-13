@@ -11,15 +11,16 @@ import com.soa.gr6.lms.dto.AdminUserResponse;
 
 public interface AdminUserService {
     /** Lists users; every filter is optional. {@code keyword} matches email or full name, case-insensitively. */
-    Page<AdminUserResponse> searchUsers(String keyword, UserStatus status, UserRole role, Pageable pageable);
+    Page<AdminUserResponse> searchUsers(
+            String keyword, UserStatus status, UserRole role, Pageable pageable, UUID actorId);
 
-    AdminUserResponse getUser(UUID userId);
+    AdminUserResponse getUser(UUID actorId, UUID userId);
 
     AdminUserResponse suspendUser(UUID adminId, UUID userId);
 
-    AdminUserResponse reactivateUser(UUID userId);
+    AdminUserResponse reactivateUser(UUID adminId, UUID userId);
 
-    AdminUserResponse promoteToAdmin(UUID userId);
+    AdminUserResponse promoteToAdmin(UUID adminId, UUID userId);
 
     AdminUserResponse demoteToUser(UUID adminId, UUID userId);
 }

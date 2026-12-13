@@ -29,6 +29,8 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     Optional<User> findByGoogleSubject(String googleSubject);
 
+    List<User> findAllByRole(UserRole role);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.role = :role order by u.id")
     List<User> lockAllByRole(@Param("role") UserRole role);

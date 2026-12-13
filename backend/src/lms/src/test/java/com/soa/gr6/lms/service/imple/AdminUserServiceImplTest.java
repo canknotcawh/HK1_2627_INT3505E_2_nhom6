@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.soa.gr6.lms.domain.User;
 import com.soa.gr6.lms.domain.enums.UserRole;
@@ -32,21 +33,28 @@ class AdminUserServiceImplTest {
 
     @Test
     void suspendThenReactivate() {
+        ReflectionTestUtils.setField(user, "id", userId);
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
         assertThat(service.suspendUser(adminId, userId).status()).isEqualTo(UserStatus.SUSPENDED);
         verify(refreshSessionService).revokeAll(userId);
-        assertThat(service.reactivateUser(userId).status()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(service.reactivateUser(adminId, userId).status()).isEqualTo(UserStatus.ACTIVE);
     }
 
     @Test
     void promoteThenDemote() {
-        User anotherActiveAdmin = new User("sub-2", "other-admin@b.com", "Other Admin");
-        anotherActiveAdmin.promoteToAdmin();
+        User actor = new User("sub-2", "other-admin@b.com", "Other Admin");
+        ReflectionTestUtils.setField(actor, "id", adminId);
+        ReflectionTestUtils.setField(user, "id", userId);
+        actor.promoteToAdmin();
+        actor.markBootstrapAdminGranted();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(userRepository.lockAllByRole(UserRole.ADMIN)).thenReturn(List.of(user, anotherActiveAdmin));
+        when(userRepository.lockAllByRole(UserRole.ADMIN)).thenReturn(List.of(user, actor));
 
-        assertThat(service.promoteToAdmin(userId).role()).isEqualTo(UserRole.ADMIN);
+        var promoted = service.promoteToAdmin(adminId, userId);
+        assertThat(promoted.role()).isEqualTo(UserRole.ADMIN);
+        assertThat(promoted.promotedBy()).isEqualTo(adminId);
+        assertThat(promoted.canManage()).isTrue();
         assertThat(service.demoteToUser(adminId, userId).role()).isEqualTo(UserRole.USER);
     }
 
@@ -64,7 +72,7 @@ class AdminUserServiceImplTest {
     void unknownUserIsNotFound() {
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getUser(userId))
+        assertThatThrownBy(() -> service.getUser(adminId, userId))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
     }

@@ -3,6 +3,8 @@ package com.soa.gr6.lms.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
 import com.soa.gr6.lms.domain.enums.UserRole;
@@ -32,6 +34,25 @@ class UserDomainTest {
         assertThat(user.getRole()).isEqualTo(UserRole.ADMIN);
         user.demoteToUser();
         assertThat(user.getRole()).isEqualTo(UserRole.USER);
+    }
+
+    @Test
+    void demotedRootLosesRootFlagAndDoesNotRegainItWhenRePromoted() {
+        User user = new User("sub", "root@b.com", "Root User");
+        UUID promoterId = UUID.randomUUID();
+        user.promoteToAdmin();
+        user.markBootstrapAdminGranted();
+        assertThat(user.isRootAdmin()).isTrue();
+
+        user.demoteToUser();
+        assertThat(user.getRole()).isEqualTo(UserRole.USER);
+        assertThat(user.isRootAdmin()).isFalse();
+        assertThat(user.getPromotedBy()).isNull();
+
+        user.promoteToAdmin(promoterId);
+        assertThat(user.getRole()).isEqualTo(UserRole.ADMIN);
+        assertThat(user.isRootAdmin()).isFalse();
+        assertThat(user.getPromotedBy()).isEqualTo(promoterId);
     }
 
     @Test
