@@ -22,6 +22,10 @@ jobs:
       E2E_READER_EMAIL: reader@example.test
       E2E_ADMIN_EMAIL: admin@example.test
       E2E_TARGET_EMAIL: target@example.test
+      E2E_ROOT2_EMAIL: e2e-root-peer@example.test
+      E2E_CHILD_EMAIL: e2e-child@example.test
+      E2E_GRANDCHILD_EMAIL: e2e-grandchild@example.test
+      E2E_BRANCH_B_EMAIL: e2e-branch-b@example.test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -72,15 +76,39 @@ jobs:
           done
           docker compose exec -T postgres psql -U lms -d lms -v ON_ERROR_STOP=1 \
             -v password="$password" -v reader_email="$E2E_READER_EMAIL" \
-            -v admin_email="$E2E_ADMIN_EMAIL" -v target_email="$E2E_TARGET_EMAIL" <<'SQL'
+            -v admin_email="$E2E_ADMIN_EMAIL" -v target_email="$E2E_TARGET_EMAIL" \
+            -v root2_email="$E2E_ROOT2_EMAIL" -v child_email="$E2E_CHILD_EMAIL" \
+            -v grandchild_email="$E2E_GRANDCHILD_EMAIL" -v branch_b_email="$E2E_BRANCH_B_EMAIL" <<'SQL'
           CREATE EXTENSION pgcrypto;
-          INSERT INTO app_user (id, email, full_name, role, password_hash, email_verified)
-          SELECT gen_random_uuid(), email, full_name, role, crypt(:'password', gen_salt('bf', 10)), TRUE
+          INSERT INTO app_user (id, email, full_name, role, password_hash, email_verified, bootstrap_admin_granted)
+          SELECT gen_random_uuid(), email, full_name, role, crypt(:'password', gen_salt('bf', 10)), TRUE,
+                 email IN (:'admin_email', :'root2_email')
           FROM (VALUES
             (:'reader_email', 'Playwright Reader', 'USER'),
             (:'admin_email', 'Playwright Admin', 'ADMIN'),
-            (:'target_email', 'Playwright Target', 'USER')
+            (:'target_email', 'Playwright Target', 'USER'),
+            (:'root2_email', 'Playwright Root 2', 'ADMIN'),
+            (:'child_email', 'Playwright Child', 'USER'),
+            (:'grandchild_email', 'Playwright Grandchild', 'USER'),
+            (:'branch_b_email', 'Playwright Branch B', 'USER')
           ) AS accounts(email, full_name, role);
+
+          -- The hierarchy tests promote the other users themselves.
+          SELECT count(*) = 7 AS accounts_ready
+          FROM app_user
+          WHERE email IN (:'reader_email', :'admin_email', :'target_email', :'root2_email',
+                          :'child_email', :'grandchild_email', :'branch_b_email')
+            AND status = 'ACTIVE' AND email_verified AND promoted_by IS NULL
+            AND password_hash = crypt(:'password', password_hash)
+            AND CASE WHEN email IN (:'admin_email', :'root2_email')
+                     THEN role = 'ADMIN' AND bootstrap_admin_granted
+                     ELSE role = 'USER' AND NOT bootstrap_admin_granted END
+          \gset
+          \if :accounts_ready
+            \echo 'Verified two root admins and five users for Playwright.'
+          \else
+            DO $$ BEGIN RAISE EXCEPTION 'Invalid Playwright accounts. Check credentials, roles and admin hierarchy.'; END $$;
+          \endif
           SQL
 
       - name: Start frontends
