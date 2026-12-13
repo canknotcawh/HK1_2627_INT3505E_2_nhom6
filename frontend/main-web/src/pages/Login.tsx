@@ -36,14 +36,6 @@ function authErrorMessage(error: unknown): string {
     return "Có lỗi xảy ra. Vui lòng thử lại.";
 }
 
-function redirectToAdminWeb(accessToken: string, refreshToken: string) {
-    const adminUrl = new URL(import.meta.env.VITE_ADMIN_WEB_URL || window.location.origin);
-    if (!import.meta.env.VITE_ADMIN_WEB_URL) adminUrl.port = "5175";
-    adminUrl.pathname = "/admin";
-    adminUrl.hash = `access_token=${accessToken}&refresh_token=${refreshToken}`;
-    window.location.replace(adminUrl.toString());
-}
-
 export default function Login() {
     const { loginWithGoogleToken, loginWithPassword, register, role, initialized } = useAuth();
     const location = useLocation();
@@ -77,11 +69,6 @@ export default function Login() {
                     client_id: googleClientId,
                     callback: (response) => {
                         loginWithGoogleToken(response.credential)
-                            .then((payload) => {
-                                if (payload.user.role === 'ADMIN') {
-                                    redirectToAdminWeb(payload.accessToken, payload.refreshToken);
-                                }
-                            })
                             .catch((e) => {
                                 setError(authErrorMessage(e));
                             });
@@ -111,11 +98,7 @@ export default function Login() {
         setSubmitting(true);
         try {
             if (mode === 'login') {
-                const payload = await loginWithPassword(email, password);
-                if (payload.user.role === 'ADMIN') {
-                    redirectToAdminWeb(payload.accessToken, payload.refreshToken);
-                    return;
-                }
+                await loginWithPassword(email, password);
             } else {
                 await register(email, password, fullName);
                 navigate('/verify-email', { state: { email, resendIn: 60 } });

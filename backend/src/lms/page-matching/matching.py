@@ -163,7 +163,7 @@ def visual_candidates(pages, descriptors):
     return [page for page, votes in votes.most_common(RETRIEVAL_TOP_K) if votes >= 4]
 
 
-def text_candidates(db, lines):
+def text_candidates(db, lines, document=None):
     terms = Counter(token for line in lines for token in tokens(line) if 2 <= len(token) <= 50)
     if len(terms) < 4:
         return []
@@ -171,10 +171,10 @@ def text_candidates(db, lines):
     return [key(row) for row in db.execute("""
         SELECT document_id, page_number
         FROM page_matching_page CROSS JOIN to_tsquery('simple', %s) AS search(query)
-        WHERE search_vector @@ query
+        WHERE search_vector @@ query AND (%s::text IS NULL OR document_id=%s)
         ORDER BY ts_rank_cd(search_vector, query, 32) DESC, document_id, page_number
         LIMIT %s
-    """, (query, RETRIEVAL_TOP_K))]
+    """, (query, document, document, RETRIEVAL_TOP_K))]
 
 
 def key(row):
@@ -256,12 +256,16 @@ def identify(db, image, models, *, alignment_source=None, preview=False, selecti
         return monotonic()
 
     started = begin("INDEX_METADATA")
-    where = "WHERE document_id = %s AND page_number = %s" if selection else ""
+    document = selection[0] if selection else None
+    selection = selection if selection and selection[1] is not None else None
+    where = "WHERE document_id = %s" if document else ""
+    if selection:
+        where += " AND page_number = %s"
     pages = {key(row): row for row in db.execute("""
         SELECT document_id, page_number, canonical_w, canonical_h, block_size, canonical_image_path,
                sift_feature_path, doc.display_name FROM page_matching_page page
         JOIN page_matching_document doc USING (document_id)
-    """ + where + " ORDER BY document_id, page_number", selection or ())}
+    """ + where + " ORDER BY document_id, page_number", selection or ((document,) if document else ()))}
     report("INDEX_METADATA", started, indexed=len(pages), manual=selection is not None)
     if not pages:
         return {"status": "invalid_selection" if selection else "empty_index"}
@@ -286,7 +290,7 @@ def identify(db, image, models, *, alignment_source=None, preview=False, selecti
         report("OCR", started, cold=cold, size=ocr_image.size, tokens=sum(len(tokens(line)) for line in lines),
                characters=sum(map(len, lines)))
         started = begin("TEXT_RETRIEVAL")
-        candidates = text_candidates(db, lines)
+        candidates = text_candidates(db, lines, document)
         report("TEXT_RETRIEVAL", started, candidates=len(candidates))
     started = begin("SIFT_EXTRACTION")
     query = sift(cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY))

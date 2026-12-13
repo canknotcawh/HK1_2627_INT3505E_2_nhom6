@@ -73,7 +73,8 @@ function formatLanguage(code: string | null): string {
 
 export default function BookDetail() {
     const { id } = useParams<{ id: string }>();
-    const { role } = useAuth();
+    const { role, user } = useAuth();
+    const readerId = user?.id;
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -86,8 +87,9 @@ export default function BookDetail() {
     const [openPreview, setOpenPreview] = useState<OpenPreview>();
     const [previewCheck, setPreviewCheck] = useState(0);
     const [previewSource, setPreviewSource] = useState<{ bookId: string; check: number; source: PreviewSource }>();
-    const [readingAccessResult, setReadingAccess] = useState<{ bookId: string; access: ReadingAccess } | null>(null);
-    const readingAccess = readingAccessResult?.bookId === id && role !== "guest" ? readingAccessResult?.access : null;
+    const [readingAccessResult, setReadingAccess] = useState<{ bookId: string; readerId: string; access: ReadingAccess }>();
+    const readingAccess = readerId && readingAccessResult?.readerId === readerId && readingAccessResult.bookId === id
+        ? readingAccessResult.access : null;
     const [readerLink, setReaderLink] = useState<CanaryLink | null>(null);
     const [readerError, setReaderError] = useState<string | null>(null);
     const [openingReader, setOpeningReader] = useState(false);
@@ -121,7 +123,8 @@ export default function BookDetail() {
     const googleId = book?.ggId ?? null;
     const isbn13 = book?.isbn13;
     const publicSource = previewSource?.bookId === id && previewSource?.check === previewCheck ? previewSource.source : undefined;
-    const source = readingAccess?.canPreview && readingAccess.hasPreviewFile ? "pdf" : publicSource;
+    const hasManagedPreview = bookId === id && book?.hasPreviewFile;
+    const source = hasManagedPreview ? "pdf" : publicSource;
     useEffect(() => {
         if (!book || !book.categories || book.categories.length === 0) return;
         let cancelled = false;
@@ -146,7 +149,7 @@ export default function BookDetail() {
     }, [bookId]);
 
     useEffect(() => {
-        if (!bookId || bookId !== id) return;
+        if (!bookId || bookId !== id || hasManagedPreview) return;
         const request = new AbortController();
         const { signal } = request;
         const recordSource = (source: PreviewSource) => {
@@ -164,7 +167,7 @@ export default function BookDetail() {
             })
             .catch(() => recordSource("error"));
         return () => request.abort();
-    }, [bookId, googleId, id, isbn13, previewCheck]);
+    }, [bookId, googleId, hasManagedPreview, id, isbn13, previewCheck]);
 
     function closePreview() {
         if (openPreview?.kind === "pdf") openPreview.request.abort();
@@ -202,16 +205,13 @@ export default function BookDetail() {
     }, [loading, location.hash]);
 
     useEffect(() => {
-        if (!book || role === 'guest') {
-            setReadingAccess(null);
-            return;
-        }
+        if (!id || !readerId) return;
         let cancelled = false;
-        getReadingAccess(book.id)
-            .then(access => { if (!cancelled) setReadingAccess({ bookId: book.id, access }); })
-            .catch(() => { if (!cancelled) setReadingAccess(null); });
+        getReadingAccess(id)
+            .then(access => { if (!cancelled) setReadingAccess({ bookId: id, readerId, access }); })
+            .catch(() => { if (!cancelled) setReadingAccess(undefined); });
         return () => { cancelled = true; };
-    }, [book, role]);
+    }, [id, readerId]);
 
     /** Xin link đọc có canary token; token chỉ nằm trong state, đóng dialog là mất. */
     const openReader = async () => {

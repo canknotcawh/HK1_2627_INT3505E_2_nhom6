@@ -118,11 +118,21 @@ def calibrate(reference, mark, target, pilot_signal):
     for bias in (-2, 0, 1, 2, 3, 4, 5):
         texture = np.exp(np.float32(bias) * detail)
         texture /= np.sqrt(np.mean(texture**2))
+        carrier = mark * texture + pilot_signal
+        image = np.empty_like(reference)
         low, high = 0., 8.
         for _ in range(13):
             amplitude = (low + high) / 2
-            image = encode(reference, mark, amplitude, texture, pilot_signal)
-            psnr = 10*np.log10(255**2/max(float(np.mean((image-reference)**2)), 1e-12))
+            # Reuse one raster across the binary search. Saturating round-to-even is
+            # the same operation as encode(); the published page still uses encode().
+            np.multiply(carrier, amplitude, out=image)
+            np.add(image, reference, out=image)
+            np.clip(image, 0, 255, out=image)
+            np.rint(image, out=image)
+            mse = cv2.norm(image, reference, cv2.NORM_L2SQR) / image.size
+            psnr = 10*np.log10(255**2/max(mse, 1e-12))
+            if abs(psnr - target[0]) < 1e-4:
+                psnr = 10*np.log10(255**2/max(float(np.mean((image-reference)**2)), 1e-12))
             if psnr > target[0]:
                 low = amplitude
             else:
@@ -159,12 +169,16 @@ def adjust_detector(transform, residual, mask, reference, pilot_signal, amplitud
     return lambda v: translation(transform(v), dx, dy), dict(cosine=confidence, dx=dx, dy=dy)
 
 
-def models(reference, observed, mask):
+def models(reference, observed, mask, *, reuse_buffers=False):
     start = perf_counter()
     model = fit_camera(reference, observed, mask)
     global_ms = (perf_counter() - start) * 1000
     global_camera = lambda image: apply_camera(image, model)
     coords = maps(fit_geometry(reference, observed, mask, model, local=True), reference.shape)
     blur, light = fit_regions(reference, observed, mask, model, coords)
-    local_camera = lambda image: camera(image, model, coords, blur, light)
+    if reuse_buffers:
+        from v6_fingerprint_buffers import CameraBuffers
+        local_camera = CameraBuffers(reference.shape, model, coords, blur, light, mask)
+    else:
+        local_camera = lambda image: camera(image, model, coords, blur, light)
     return dict(global_=(global_camera, global_ms), local=(local_camera, (perf_counter()-start)*1000))

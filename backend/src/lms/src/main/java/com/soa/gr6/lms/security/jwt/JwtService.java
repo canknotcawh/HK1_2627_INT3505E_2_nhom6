@@ -7,6 +7,7 @@ import java.util.Date;
 import java.util.UUID;
 
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,6 @@ import com.soa.gr6.lms.exception.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 
 @Component
 public class JwtService {
@@ -34,7 +34,7 @@ public class JwtService {
     public JwtService(@Value("${app.jwt.secret}") String secret,
                       @Value("${app.jwt.access-token-ttl}") Duration accessTokenTtl,
                       @Value("${app.jwt.refresh-token-ttl}") Duration refreshTokenTtl) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         this.accessTokenTtl = accessTokenTtl;
         this.refreshTokenTtl = refreshTokenTtl;
     }
@@ -95,7 +95,7 @@ public class JwtService {
         if (tokenId != null) {
             builder.id(tokenId.toString());
         }
-        return builder.signWith(key).compact();
+        return builder.signWith(key, Jwts.SIG.HS256).compact();
     }
 
     private Claims parse(String token) {

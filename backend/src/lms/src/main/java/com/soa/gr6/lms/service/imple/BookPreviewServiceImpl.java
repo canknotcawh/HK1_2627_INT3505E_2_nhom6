@@ -44,7 +44,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -99,6 +101,9 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     private final DevV6PreviewService v6;
     private final Semaphore analysisSlots = new Semaphore(2);
     private final LinkedHashMap<PageKey, CachedPage> pages = new LinkedHashMap<>(16, 0.75f, true);
+    private final List<Object> pageLocks = java.util.stream.IntStream.range(0, 16)
+            .mapToObj(index -> new Object()).toList();
+    private final TransactionTemplate pageTransaction;
     private int cachedBytes;
 
     private CanaryTokenService canary;
@@ -120,6 +125,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     @Autowired
     public BookPreviewServiceImpl(BookRepository books, BookPreviewSessionRepository sessions, UserRepository users,
                                   BookPreviewForensicsStore storage, DevV6PreviewService v6,
+                                  PlatformTransactionManager transactionManager,
                                   @Value("${app.book-preview.directory:}") String directory) {
         this.books = books;
         this.sessions = sessions;
@@ -127,6 +133,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         this.directory = directory.isBlank() ? null : Path.of(directory).toAbsolutePath().normalize();
         this.storage = storage;
         this.v6 = v6;
+        this.pageTransaction = new TransactionTemplate(transactionManager);
     }
 
     @Override
@@ -138,6 +145,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     @Override
     @Transactional
     public BookPreviewSessionResponse start(UUID bookId, UUID userId) {
+        long startedAt = System.nanoTime();
         Book book = requireActiveBook(bookId);
         var reader = userId == null ? Optional.<User>empty() : users.findById(userId);
         var managedFile = userId == null || bookFiles == null ? Optional.<BookFile>empty()
@@ -150,16 +158,9 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         try {
             var issued = link == null ? null : canaryTokens.findById(link.tokenId()).orElseThrow();
             if (issued != null) canaryCode = issued.getTokenPrefix();
-            if (issued == null || pdfPath(bookId) != null) {
-                masterVersion = storage.snapshotMaster(requirePdfPath(bookId));
-            } else {
-                try (var source = files.open(issued.getFile().getStorageKey())) {
-                    masterVersion = storage.snapshotMaster(source);
-                }
-            }
-            try (PDDocument pdf = Loader.loadPDF(storage.masterPath(masterVersion).toFile())) {
-                pageCount = pdf.getNumberOfPages();
-            }
+            var master = resolveMaster(bookId, issued == null ? null : issued.getFile());
+            masterVersion = master.sha();
+            pageCount = master.pageCount();
         } catch (IOException | IllegalArgumentException error) {
             throw unreadablePdf(bookId, error);
         }
@@ -187,6 +188,7 @@ public class BookPreviewServiceImpl implements BookPreviewService {
                 ? "%s • %s • %s".formatted(reader.map(User::getEmail).orElse("Khách"),
                         fingerprint, WATERMARK_TIME.format(now))
                 : link.watermarkText();
+        log.info("Created preview session in {} ms", (System.nanoTime() - startedAt) / 1_000_000);
         return new BookPreviewSessionResponse(HEX.formatHex(token), pageCount, expiresAt, null, fingerprint, canaryCode,
                 watermarkText);
     }
@@ -242,8 +244,24 @@ public class BookPreviewServiceImpl implements BookPreviewService {
     }
 
     @Override
-    @Transactional
     public byte[] page(UUID bookId, int pageNumber, String token) {
+        var session = pageTransaction.execute(status -> authorizePage(bookId, pageNumber, token));
+        try {
+            if (session.getMasterVersion() == null) {
+                byte[] png = BookPreviewImages.distribute(renderLegacy(bookId, pageNumber), session.getFingerprint(), pageNumber);
+                pageTransaction.executeWithoutResult(status -> authorizePage(bookId, pageNumber, token));
+                return png;
+            }
+            int lockIndex = Math.floorMod(Objects.hash(session.getFingerprint(), pageNumber), pageLocks.size());
+            synchronized (pageLocks.get(lockIndex)) {
+                return managedPage(bookId, pageNumber, token, session);
+            }
+        } catch (IOException | IllegalArgumentException error) {
+            throw unreadablePdf(bookId, error);
+        }
+    }
+
+    private BookPreviewSession authorizePage(UUID bookId, int pageNumber, String token) {
         var session = requireSession(bookId, token);
         requireUnexpired(session);
         if (session.getCanaryTokenId() != null) {
@@ -256,37 +274,36 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         }
         requirePageNumber(session, pageNumber);
         requireActiveBook(bookId);
-        try {
-            if (session.getMasterVersion() == null) {
-                byte[] png = BookPreviewImages.distribute(renderLegacy(bookId, pageNumber), session.getFingerprint(), pageNumber);
-                requireUnexpired(session);
-                return png;
-            }
-            String sessionConfig = session.getEmbeddingConfig();
-            boolean v6Session = DevV6PreviewService.CONFIG.equals(sessionConfig);
-            if (!v6Session && !QR_CONFIG.equals(sessionConfig)) throw new ApiException(ErrorCode.FORBIDDEN);
-            var canonical = canonicalPage(session, pageNumber);
-            var cacheKey = new PageKey(session.getFingerprint(), pageNumber, canonical.id(), sessionConfig);
-            byte[] cached = cachedPage(cacheKey);
-            if (cached != null) {
-                requireUnexpired(session);
-                return cached;
-            }
-            byte[] png = v6Session
-                    ? v6.issuePage(new Selection(
-                            bookId, session.getMasterVersion(), pageNumber), canonical, session.getFingerprint())
-                    : BookPreviewImages.distribute(storage.image(canonical), session.getFingerprint(), pageNumber,
-                            BookPreviewQrMarks.Density.DENSE);
-            requireUnexpired(session);
-            String algorithm = v6Session ? BookPreviewQrMarks.DENSE_VERSION + "+DCT_SPREAD_SPECTRUM:V6"
-                    : BookPreviewQrMarks.DENSE_VERSION;
+        return session;
+    }
+
+    private byte[] managedPage(UUID bookId, int pageNumber, String token, BookPreviewSession session)
+            throws IOException {
+        requireUnexpired(session);
+        String sessionConfig = session.getEmbeddingConfig();
+        boolean v6Session = DevV6PreviewService.CONFIG.equals(sessionConfig);
+        if (!v6Session && !QR_CONFIG.equals(sessionConfig)) throw new ApiException(ErrorCode.FORBIDDEN);
+        var canonical = canonicalPage(session, pageNumber);
+        var cacheKey = new PageKey(session.getFingerprint(), pageNumber, canonical.id(), sessionConfig);
+        byte[] cached = cachedPage(cacheKey);
+        if (cached != null) {
+            pageTransaction.executeWithoutResult(status -> authorizePage(bookId, pageNumber, token));
+            return cached;
+        }
+        byte[] png = v6Session
+                ? v6.issuePage(new Selection(bookId, session.getMasterVersion(), pageNumber), canonical,
+                        session.getFingerprint())
+                : BookPreviewImages.distribute(storage.image(canonical), session.getFingerprint(), pageNumber,
+                        BookPreviewQrMarks.Density.DENSE);
+        String algorithm = v6Session ? BookPreviewQrMarks.DENSE_VERSION + "+DCT_SPREAD_SPECTRUM:V6"
+                : BookPreviewQrMarks.DENSE_VERSION;
+        pageTransaction.executeWithoutResult(status -> {
+            authorizePage(bookId, pageNumber, token);
             storage.recordDistribution(session.getFingerprint(), pageNumber, canonical, algorithm, sessionConfig);
             requireUnexpired(session);
-            cachePage(cacheKey, new CachedPage(png, session.getExpiresAt()));
-            return png;
-        } catch (IOException | IllegalArgumentException error) {
-            throw unreadablePdf(bookId, error);
-        }
+        });
+        cachePage(cacheKey, new CachedPage(png, session.getExpiresAt()));
+        return png;
     }
 
     private synchronized byte[] cachedPage(PageKey key) {
@@ -305,7 +322,6 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         }
     }
 
-    @Scheduled(fixedDelay = 60_000)
     synchronized void evictExpiredPages() {
         Instant now = Instant.now();
         var entries = pages.values().iterator();
@@ -593,6 +609,41 @@ public class BookPreviewServiceImpl implements BookPreviewService {
         }
         Path pdf = directory.resolve(bookId + ".pdf");
         return Files.notExists(pdf, LinkOption.NOFOLLOW_LINKS) ? null : pdf;
+    }
+
+    BookPreviewForensicsStore.Master resolveMaster(UUID bookId, BookFile file) throws IOException {
+        if (pdfPath(bookId) != null || file == null) {
+            Path path = requirePdfPath(bookId);
+            String stamp = sourceStamp(path);
+            var existing = storage.legacyMaster(path, stamp);
+            if (existing.isPresent()) return existing.get();
+            String version = storage.snapshotMaster(path);
+            var master = readMaster(version);
+            if (!stamp.equals(sourceStamp(path))) throw new IOException("Preview PDF changed while reading");
+            storage.rememberMaster(path, stamp, master);
+            return master;
+        }
+        String version = file.getSha256();
+        if (version == null || !Files.isRegularFile(storage.masterPath(version))) {
+            try (var stream = files.open(file.getStorageKey())) {
+                String actual = storage.snapshotMaster(stream);
+                if (version != null && !version.equals(actual)) throw new IOException("Preview SHA-256 mismatch");
+                version = actual;
+            }
+        }
+        return file.getPageCount() == null || file.getPageCount() < 1 ? readMaster(version)
+                : new BookPreviewForensicsStore.Master(version, file.getPageCount());
+    }
+
+    private static String sourceStamp(Path path) throws IOException {
+        var stat = Files.readAttributes(path, java.nio.file.attribute.BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        return stat.fileKey() + "|" + stat.creationTime() + "|" + stat.lastModifiedTime() + "|" + stat.size();
+    }
+
+    private BookPreviewForensicsStore.Master readMaster(String version) throws IOException {
+        try (PDDocument pdf = Loader.loadPDF(storage.masterPath(version).toFile())) {
+            return new BookPreviewForensicsStore.Master(version, pdf.getNumberOfPages());
+        }
     }
 
     private Path requirePdfPath(UUID bookId) throws IOException {
