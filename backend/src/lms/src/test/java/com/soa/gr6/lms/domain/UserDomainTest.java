@@ -3,9 +3,12 @@ package com.soa.gr6.lms.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.soa.gr6.lms.domain.enums.UserRole;
 import com.soa.gr6.lms.domain.enums.UserStatus;
@@ -88,6 +91,73 @@ class UserDomainTest {
     void googleSignupHasNoPassword() {
         User user = new User("sub", "a@b.com", "A B");
         assertThat(user.hasPassword()).isFalse();
+    }
+
+    private static User legacyKeycloakAccount() {
+        User user = new User("sub", "old@b.com", "Old Account");
+        // A migrated account keeps only the old Keycloak id: no Google subject, no password.
+        ReflectionTestUtils.setField(user, "keycloakSubject", "kc-legacy-1");
+        ReflectionTestUtils.setField(user, "googleSubject", null);
+        ReflectionTestUtils.setField(user, "passwordHash", null);
+        return user;
+    }
+
+    @Test
+    void unlinkedLegacyAccountCanBeLinkedToGoogle() {
+        User user = legacyKeycloakAccount();
+        assertThat(user.isUnlinkedLegacyKeycloakAccount()).isTrue();
+
+        user.linkGoogleIdentity("google-sub-1");
+
+        assertThat(user.getGoogleSubject()).isEqualTo("google-sub-1");
+        assertThat(user.isUnlinkedLegacyKeycloakAccount()).isFalse();
+    }
+
+    @Test
+    void accountThatIsNotAnUnlinkedLegacyAccountCannotBeLinked() {
+        User withGoogle = new User("google-sub-1", "a@b.com", "A B");
+        assertThat(withGoogle.isUnlinkedLegacyKeycloakAccount()).isFalse();
+        assertThatThrownBy(() -> withGoogle.linkGoogleIdentity("google-sub-2"))
+                .isInstanceOf(InvalidDomainStateException.class);
+
+        User withPassword = User.withPassword("a@b.com", "A B", "hashed");
+        assertThatThrownBy(() -> withPassword.linkGoogleIdentity("google-sub-2"))
+                .isInstanceOf(InvalidDomainStateException.class);
+    }
+
+    @Test
+    void aLegacyAccountCanOnlyBeLinkedOnce() {
+        User user = legacyKeycloakAccount();
+        user.linkGoogleIdentity("google-sub-1");
+
+        assertThatThrownBy(() -> user.linkGoogleIdentity("google-sub-2"))
+                .isInstanceOf(InvalidDomainStateException.class);
+        assertThat(user.getGoogleSubject()).isEqualTo("google-sub-1");
+    }
+
+    @Test
+    void linkingRejectsABlankGoogleSubject() {
+        User user = legacyKeycloakAccount();
+
+        assertThatThrownBy(() -> user.linkGoogleIdentity("   "))
+                .isInstanceOf(InvalidDomainStateException.class);
+        assertThat(user.isUnlinkedLegacyKeycloakAccount()).isTrue();
+    }
+
+    @Test
+    void passwordResetIsAllowedUntilOneMinuteHasPassed() {
+        User user = new User("sub", "a@b.com", "A B");
+        Instant requestedAt = Instant.parse("2026-11-24T08:00:00Z");
+
+        assertThat(user.canRequestPasswordReset(requestedAt)).isTrue();
+
+        user.markPasswordResetRequested(requestedAt);
+        assertThat(user.getPasswordResetRequestedAt()).isEqualTo(requestedAt);
+        assertThat(user.canRequestPasswordReset(requestedAt)).isFalse();
+        assertThat(user.canRequestPasswordReset(requestedAt.plus(59, ChronoUnit.SECONDS))).isFalse();
+        // Exactly 60 seconds is still inside the cooldown.
+        assertThat(user.canRequestPasswordReset(requestedAt.plus(60, ChronoUnit.SECONDS))).isFalse();
+        assertThat(user.canRequestPasswordReset(requestedAt.plus(61, ChronoUnit.SECONDS))).isTrue();
     }
 
     @Test
