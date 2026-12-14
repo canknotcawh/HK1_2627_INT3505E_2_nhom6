@@ -5,13 +5,12 @@ Workflow: [ci-cd.yml](../../.github/workflows/ci-cd.yml).
 Mọi push và pull request chạy bốn nhóm kiểm tra song song:
 
 - Java 25: `mvnw clean verify`, bật integration test với PostgreSQL 16 riêng trên runner.
-- Hai web: `npm ci`, `npm run lint`, `npm run build`.
+- Hai web: `npm ci`, `npm run build`.
 - Python: test AI, page matching/V6 và script deploy.
 - Playwright: reader/admin/API trên các dịch vụ local của runner.
 
-Chỉ push vào `main`, sau khi **tất cả nhóm đạt**, mới deploy ba dịch vụ backend
-qua Tailscale/SSH. PR và nhánh khác không nhận secret deploy. Hai web hiện được
-host trên Vercel; workflow này kiểm tra chúng và không thay đổi cấu hình deploy Vercel.
+Sau khi CI đạt trên push vào `main`, CD kiểm tra Neon, triển khai backend qua
+Tailscale và SSH rồi cập nhật hai dự án Vercel staging.
 Test AI gọi Gemini thật, k6 và các phép đo staging vẫn chạy riêng; live AI local
 chạy bằng `workflow_dispatch` của workflow Playwright, cần `GEMINI_API_KEY`.
 
@@ -28,57 +27,28 @@ Thêm environment secrets:
 | `TS_OAUTH_SECRET` | OAuth secret có quyền ghi `auth_keys`, được cấp `tag:ci` |
 | `STAGING_SSH_PRIVATE_KEY` | Private key riêng của CI, không dùng lại key cá nhân |
 | `STAGING_SSH_KNOWN_HOSTS` | Dòng host key đã xác minh trực tiếp trên server cho IP Tailscale |
+| `NEON_STAGING_API_KEY` | Khóa riêng cho dự án Neon lms-staging |
+| `VERCEL_MAIN_TOKEN` | Token riêng cho lms-staging-main-web |
+| `VERCEL_ADMIN_TOKEN` | Token riêng cho lms-staging-admin-web |
 
-Environment variables tùy chọn: `STAGING_HOST` (mặc định `100.100.248.100`),
-`STAGING_USER` (mặc định `mitkl`). Tailscale ACL cần cho `tag:ci` kết nối TCP 22
-đến server staging. Không cần mở SSH ra Internet.
-
-Lấy host public key trên server qua phiên SSH đã tin cậy:
-
-```bash
-printf '100.100.248.100 '
-cat /etc/ssh/ssh_host_ed25519_key.pub
-```
-
-Đưa public key riêng của CI vào `~mitkl/.ssh/authorized_keys`, thêm tiền tố
-`restrict` để tắt forwarding/PTY. Bảo vệ `main` bằng PR và required checks để chỉ
-code đã duyệt có thể nhận quyền deploy.
-
-## Cài helper trên server một lần
-
-Từ checkout chứa thay đổi này trên server, chạy bằng tài khoản có sudo:
-
-```bash
-sudo install -d -m 755 /var/lib/lms-staging-deploy
-sudo install -d -o mitkl -g mitkl -m 700 /var/lib/lms-staging-deploy/incoming
-sudo install -d -m 755 /usr/local/lib/lms-staging-deploy
-sudo install -o root -g root -m 755 deployment/home-server/deploy-staging.sh /usr/local/sbin/lms-deploy-staging
-sudo install -o root -g root -m 644 deployment/home-server/validate-release.py /usr/local/lib/lms-staging-deploy/validate-release.py
-printf '%s\n' 'mitkl ALL=(root) NOPASSWD: /usr/local/sbin/lms-deploy-staging' | sudo tee /etc/sudoers.d/lms-staging-deploy >/dev/null
-sudo chmod 440 /etc/sudoers.d/lms-staging-deploy
-sudo visudo -cf /etc/sudoers.d/lms-staging-deploy
-```
-
-Helper nhận đúng một SHA 40 ký tự. Không cấp sudo toàn bộ hoặc lưu mật khẩu sudo
-trong GitHub. Quyền deploy cho phép chạy code backend trên server; giữ key riêng,
-giới hạn environment và thu hồi key khi không dùng.
-
-Helper mặc định dùng compose đang chạy tại
-`/srv/home-server/apps/lms-preview-v31/deployment/home-server/compose.yaml`, project
-`lms-home`. Nếu chuyển server/path, quản trị viên cần sửa và cài lại helper.
-Docker Compose, Python 3, `flock`, `timeout`, `curl`, dung lượng build và ba dịch vụ
-đang chạy là điều kiện bắt buộc.
+Cho phép `tag:ci` kết nối TCP 22 tới `STAGING_HOST` (mặc định `100.100.248.100`).
+Tài khoản `lms-ci` dùng SSH gateway đã cài trên server để kiểm tra GitHub OIDC,
+SHA và mã băm của gói deploy. Không cấp sudo hoặc quyền Docker cho tài khoản này.
 
 ## Deploy và khôi phục
 
-1. Runner kiểm tra SHA vẫn là đầu nhánh `main`, đóng gói chính SHA đã test.
-2. Server khóa deploy, kiểm tra archive, build image có tag SHA trong release riêng.
-   Build lỗi sẽ giữ nguyên các container đang chạy.
-3. Ghi lại image ID cũ, thay ba container bằng image mới. Không chạy migration,
-   không sửa `.env`, dữ liệu sách, volume hay cấu hình V6 1 GiB hiện tại.
-4. Kiểm tra API public books, AI `/health` và HTTP của page matching. Nếu thay
-   container hoặc health check lỗi, chạy lại image ID cũ và báo job thất bại.
-5. Thành công ghi SHA vào `/var/lib/lms-staging-deploy/revision`.
+1. Runner kiểm tra SHA rồi dùng Flyway trong JAR đã qua CI để xác minh schema.
+   Khi có migration chờ chạy, runner tạo nhánh Neon dự phòng
+   `before-<run_id>-<attempt>` có hạn 48 giờ và chờ nhánh sẵn sàng.
+   Migration lỗi sẽ dừng deploy trước khi thay container.
+2. Server xác minh gói, build image và kiểm tra sức khỏe ba dịch vụ. Khi khởi
+   động thất bại, server khôi phục image trước. Migration phải tương thích với
+   phiên bản trước vì rollback container không hoàn tác thay đổi database.
+3. Sau khi API công khai trả về JSON, runner build và phát hành lần lượt
+   `main-web` và `admin-web` từ cùng SHA. Mỗi dự án dùng biến môi trường Production
+   của dự án staging tương ứng. Runner kiểm tra trang và JavaScript công khai.
+4. Nếu Vercel lỗi, các dịch vụ đã phát hành vẫn giữ phiên bản vừa triển khai.
+   Sửa cấu hình và chạy lại job deploy của commit mới nhất trên `main`.
 
 Đây là restart Compose, có khoảng gián đoạn ngắn. Health check chỉ xác nhận dịch vụ
 khởi động; không thay thế phép đo V6/AI thật. Rollback không đảo ngược dữ liệu DB.
