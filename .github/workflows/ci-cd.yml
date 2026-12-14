@@ -40,6 +40,13 @@ jobs:
       - run: sh mvnw -B clean verify
         working-directory: backend/src/lms
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: staging-backend
+          path: backend/src/lms/target/*.jar
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: backend-test-reports
@@ -107,6 +114,8 @@ jobs:
           "$RUNNER_TEMP/page-tests/bin/python" -m pytest -q -o 'python_files=test_*.py'
       - name: Deployment script checks
         run: |
+          bash -n .github/scripts/deploy-web.sh
+          shellcheck .github/scripts/deploy-web.sh
           bash -n deployment/home-server/deploy-staging.sh
           shellcheck deployment/home-server/deploy-staging.sh
           python -m unittest discover -s deployment/home-server/tests -v
@@ -121,7 +130,7 @@ jobs:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: [backend, frontend, python, e2e]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     environment: staging
     concurrency:
       group: staging-deploy
@@ -139,12 +148,32 @@ jobs:
           else
             echo 'A newer main commit exists; this run will not deploy.' >> "$GITHUB_STEP_SUMMARY"
           fi
+      - uses: actions/setup-java@v6
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/download-artifact@v8
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          name: staging-backend
+          path: ${{ runner.temp }}/backend
+      - name: Prepare Flyway from the verified backend
+        if: steps.current.outputs.deploy == 'true'
+        run: |
+          unzip -q "$RUNNER_TEMP"/backend/*.jar 'BOOT-INF/lib/*' -d "$RUNNER_TEMP/backend"
+          echo "MIGRATION_LIBS=$RUNNER_TEMP/backend/BOOT-INF/lib" >> "$GITHUB_ENV"
       - uses: tailscale/github-action@v4
         if: steps.current.outputs.deploy == 'true'
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+      - name: Validate, back up and migrate staging
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          NEON_STAGING_API_KEY: ${{ secrets.NEON_STAGING_API_KEY }}
+        run: python3 .github/scripts/migrate_staging.py
       - name: Deploy the tested commit
         if: steps.current.outputs.deploy == 'true'
         env:
@@ -170,3 +199,23 @@ jobs:
             -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "lms-ci@$STAGING_HOST" \
             "deploy $GITHUB_SHA"
           echo "Staging deployed: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check public staging API
+        if: steps.current.outputs.deploy == 'true'
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 15 'https://api.lms-staging.workers.dev/api/v1/public/books?size=1' | jq -e 'type == "object"' >/dev/null
+      - uses: actions/setup-node@v7
+        if: steps.current.outputs.deploy == 'true'
+        with:
+          node-version: '22'
+      - name: Install Vercel CLI
+        if: steps.current.outputs.deploy == 'true'
+        run: npm install --prefix "$RUNNER_TEMP/vercel" vercel@68.6.0
+      - name: Deploy reader UI
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_MAIN_TOKEN }}
+        run: bash .github/scripts/deploy-web.sh main-web
+      - name: Deploy admin UI
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_ADMIN_TOKEN }}
+        run: bash .github/scripts/deploy-web.sh admin-web
