@@ -15,7 +15,7 @@ git archive "$GITHUB_SHA:frontend/$app" | tar -x -C "$work"
 cd "$work"
 test -s package.json && test -s src/main.tsx && test -s vercel.json || exit 1
 base="https://lms-staging-$app.vercel.app"
-args=(--prod --skip-domain --yes --non-interactive --json --meta "revision=$GITHUB_SHA")
+args=(--prod --skip-domain --yes --non-interactive --json --scope "$VERCEL_ORG_ID" --meta "revision=$GITHUB_SHA")
 if [[ $app == admin-web ]]; then
   args+=(--build-env VITE_SHOW_WATERMARK_READER=false)
 fi
@@ -23,9 +23,24 @@ result=$("$cli" deploy "${args[@]}" --token "$VERCEL_TOKEN")
 id=$(jq -er '
   .deployment | select(.readyState == "READY" and .target == "production") | .id
 ' <<<"$result")
-"$cli" inspect "$id" --json --token "$VERCEL_TOKEN" |
-  jq -e --arg name "lms-staging-$app" '.name == $name' >/dev/null
-"$cli" promote "$id" --yes --non-interactive --token "$VERCEL_TOKEN"
+# Team tokens can read the deployment directly without a CLI user lookup.
+api() {
+  curl -fsS --max-time 30 -X "$1" -H "Authorization: Bearer $VERCEL_TOKEN" "${@:3}" \
+    "https://api.vercel.com/$2?teamId=$VERCEL_ORG_ID"
+}
+echo "Checking $app deployment $id before promotion"
+api GET "v13/deployments/$id" |
+  jq -e --arg project "$project" --arg sha "$GITHUB_SHA" '
+    .projectId == $project and .meta.revision == $sha and
+    .readyState == "READY" and .target == "production"
+  ' >/dev/null
+api POST "v10/projects/$project/promote/$id" --json '{}' >/dev/null
+for attempt in {1..30}; do
+  current=$(api GET "v9/projects/$project" | jq -r '.targets.production.id')
+  if [[ $current == "$id" ]]; then break; fi
+  if [[ $attempt == 30 ]]; then echo "::error::Promotion timed out for $app"; exit 1; fi
+  sleep 4
+done
 curl -fsS --retry 4 --max-time 20 "$base/$route" -o index-check.html
 asset=$(grep -oE '/assets/index-[a-zA-Z0-9_-]+\.js' index-check.html | head -1)
 curl -fsS --retry 4 --max-time 20 "$base$asset" -o bundle-check.js
