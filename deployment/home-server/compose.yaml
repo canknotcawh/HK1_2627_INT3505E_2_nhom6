@@ -1,0 +1,60 @@
+name: lms-home
+
+services:
+  lms-api:
+    build: ../../backend/src/lms
+    restart: unless-stopped
+    mem_limit: 2560m
+    user: "${LMS_UID:-1000}:${LMS_GID:-1000}"
+    env_file:
+      - path: .env.lms-api
+        format: raw
+    environment:
+      AI_LEAK_BASE_URL: http://ai-leak:6767
+      SPRING_FLYWAY_ENABLED: "${LMS_FLYWAY_ENABLED:-false}"
+      APP_PAGE_MATCHING_URL: http://page-matching:8092
+      STORAGE_ROOT: /data/books
+      APP_BOOK_PREVIEW_STORAGE_DIRECTORY: /data/preview-forensics
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ${LMS_DATA_DIR:-/srv/home-server/data/lms}
+        target: /data
+        bind:
+          create_host_path: false
+    depends_on:
+      ai-leak:
+        condition: service_healthy
+
+  ai-leak:
+    build: ../../backend/src/ai-leak-predictor
+    restart: unless-stopped
+    mem_limit: 512m
+    user: "${LMS_UID:-1000}:${LMS_GID:-1000}"
+    env_file:
+      - path: .env.ai-leak
+        format: raw
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:6767/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  page-matching:
+    build: ../../backend/src/lms/page-matching
+    restart: unless-stopped
+    env_file:
+      - path: .env.page-matching
+        format: raw
+    volumes:
+      - page-matching-data:/data
+      - page-matching-models:/models
+
+volumes:
+  page-matching-data:
+  page-matching-models:

@@ -42,8 +42,9 @@ def identify_image():
     document = request.args.get("documentId")
     page = request.args.get("pageNumber", type=int)
     if (document is not None or "pageNumber" in request.args) and (
-            request.path != "/align-preview" or not document
-            or not re.fullmatch("[0-9a-f]{64}", document) or not page or not 0 < page < 2**31):
+            request.path not in ("/identify", "/align-preview") or not document
+            or not re.fullmatch("[0-9a-f]{64}", document) or (request.path == "/identify" and "pageNumber" in request.args)
+            or (request.path == "/align-preview" and (not page or not 0 < page < 2**31))):
         abort(422)
     selection = (document, page) if document else None
     return supervise(align_image, (request.path, request.mimetype, request.get_data(), selection), matching_limit_ms)

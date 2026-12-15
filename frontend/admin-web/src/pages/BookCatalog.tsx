@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Archive, ChevronLeft, ChevronRight, FileText, LoaderCircle, Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
 import apiClient from "../lib/api-client";
@@ -90,14 +90,18 @@ export default function BookCatalog() {
   const [newCategory, setNewCategory] = useState("");
   const [filesBook, setFilesBook] = useState<Book | null>(null);
   const navigate = useNavigate();
+  // Chỉ request mới nhất được cập nhật bảng, tránh kết quả cũ về sau ghi đè kết quả tìm kiếm.
+  const latestRequest = useRef(0);
 
   const loadBooks = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
       const response = await apiClient.get<Page<Book>>("/admin/books", {
         params: { page, size: PAGE_SIZE, ...(query.trim() ? { q: query.trim() } : {}) },
       });
+      if (requestId !== latestRequest.current) return;
       setBooks(response.data.content);
       setTotalPages(response.data.totalPages);
       setTotalElements(response.data.totalElements);
@@ -105,9 +109,10 @@ export default function BookCatalog() {
         setPage(response.data.totalPages - 1);
       }
     } catch (requestError) {
+      if (requestId !== latestRequest.current) return;
       setError(listErrorMessage(requestError));
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }, [page, query]);
 

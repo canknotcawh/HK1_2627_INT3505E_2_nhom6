@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Chay: cd e2e && npm test
  * Can he thong dang chay (.\run-all.ps1): main-web 5173, backend 8080, Mailpit 8025.
- * Dung Chrome co san tren may nen khong can tai them trinh duyet.
+ * Dung Chrome co san, hoac dat LMS_BROWSER_CHANNEL=msedge de dung Edge.
  */
 export default defineConfig({
   testDir: "./tests",
@@ -20,6 +20,6 @@ export default defineConfig({
     locale: "vi-VN",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1280, height: 800 } } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.LMS_BROWSER_CHANNEL ?? "chrome", viewport: { width: 1280, height: 800 } } },
   ],
 });

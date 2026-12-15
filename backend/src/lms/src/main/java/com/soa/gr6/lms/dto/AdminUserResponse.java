@@ -14,9 +14,16 @@ public record AdminUserResponse(
         UserRole role,
         UserStatus status,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        UUID promotedBy,
+        boolean rootAdmin,
+        boolean canManage) {
 
     public static AdminUserResponse from(User user) {
+        return from(user, false);
+    }
+
+    public static AdminUserResponse from(User user, boolean canManage) {
         return new AdminUserResponse(
                 user.getId(),
                 user.getEmail(),
@@ -24,6 +31,9 @@ public record AdminUserResponse(
                 user.getRole(),
                 user.getStatus(),
                 user.getCreatedAt(),
-                user.getUpdatedAt());
+                user.getUpdatedAt(),
+                user.getPromotedBy(),
+                user.isRootAdmin(),
+                canManage);
     }
 }

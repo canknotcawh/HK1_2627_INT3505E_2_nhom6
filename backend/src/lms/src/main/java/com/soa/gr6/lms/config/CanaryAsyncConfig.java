@@ -20,6 +20,15 @@ public class CanaryAsyncConfig {
 
     public static final String LOCATION_EXECUTOR = "canaryLocationExecutor";
 
+    @Bean(name = "previewPreparationExecutor")
+    public Executor previewPreparationExecutor() {
+        var executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setThreadNamePrefix("preview-prepare-");
+        return executor;
+    }
+
     @Bean(name = LOCATION_EXECUTOR)
     public Executor canaryLocationExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

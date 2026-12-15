@@ -264,10 +264,23 @@ docker compose --profile page-matching run --rm \
   page-matching python index_pdf.py /input/document.pdf --name "Giáo trình Kiểm thử Phần mềm"
 ```
 
-Bản giáo trình dùng cho bộ ảnh cục bộ là bản 340 trang tại
-`.cache/lms-dev/previews/58869ca5-a37f-44f3-8938-678730ccd876.pdf`, tính từ thư
-mục gốc của repo. Bản master cùng SHA-256 cũng dùng được. Lệnh lập chỉ mục in
-`document_id` để đối chiếu. Số trang trong Dev tính từ trang đầu của PDF.
+Bản giáo trình kiểm thử có 340 trang tại
+`backend/src/lms/samples/giao-trinh-kiem-thu-phan-mem.pdf`. Từ thư mục gốc của
+repo, chạy lệnh dưới đây để chuẩn bị cả preview V6 và chỉ mục nhận dạng. Dùng
+UUID của sách đã có bản preview trùng SHA-256 trong môi trường đang chạy.
+
+```bash
+python3 dev/index_preview.py BOOK_UUID backend/src/lms/samples/giao-trinh-kiem-thu-phan-mem.pdf \
+  --local-jar backend/src/lms/target/lms-0.0.1-SNAPSHOT.jar
+```
+
+Chạy với cấu hình Java, Spring và Python của backend local sau khi PostgreSQL
+và Flyway sẵn sàng. Lệnh chuẩn bị trang 1 trước và tiếp tục theo thứ tự trang.
+Sau khi khởi động lại, chạy lại cùng lệnh để kiểm tra checksum và bổ sung
+trang thiếu. Khi dữ liệu còn nguyên, kết quả cuối là `prepared=0` và
+`pages=340 rebuilt=0`. Giữ volume của page-matching và thư mục
+`APP_BOOK_PREVIEW_STORAGE_DIRECTORY` cùng với PostgreSQL. Số trang trong Dev
+tính từ trang đầu của PDF.
 
 Đăng nhập admin và vào **Dev** để tải JPEG hoặc PNG tối đa 10 MiB. Khi tìm được
 trang, Dev hiển thị ảnh gốc cạnh ảnh nghi vấn. Ảnh chụp bị cắt quá sát hoặc có

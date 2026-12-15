@@ -63,6 +63,9 @@ public class User {
     @Column(name = "bootstrap_admin_granted", nullable = false)
     private boolean bootstrapAdminGranted;
 
+    @Column(name = "promoted_by")
+    private UUID promotedBy;
+
     @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default false")
     private boolean emailVerified;
 
@@ -159,8 +162,23 @@ public class User {
         role = UserRole.ADMIN;
     }
 
+    public void promoteToAdmin(UUID promoterId) {
+        role = UserRole.ADMIN;
+        promotedBy = promoterId;
+    }
+
     public void demoteToUser() {
         role = UserRole.USER;
+        promotedBy = null;
+        bootstrapAdminGranted = false;
+    }
+
+    public void assignPromotedBy(UUID promotedBy) {
+        this.promotedBy = promotedBy;
+    }
+
+    public boolean isRootAdmin() {
+        return bootstrapAdminGranted;
     }
 
     public void markBootstrapAdminGranted() {

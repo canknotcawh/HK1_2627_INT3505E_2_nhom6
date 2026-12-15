@@ -33,6 +33,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -87,7 +88,7 @@ class BookPreviewServiceImplTest {
             com.soa.gr6.lms.dto.PreviewPageSelection.Selection selection = call.getArgument(0);
             return BookPreviewImages.distribute(storage.image(call.getArgument(1)), call.getArgument(2), selection.pageNumber());
         });
-        service = new BookPreviewServiceImpl(books, sessions, users, storage, v6, directory.toString());
+        service = new BookPreviewServiceImpl(books, sessions, users, storage, v6, mock(PlatformTransactionManager.class), directory.toString());
         when(storage.snapshotMaster(pdfPath())).thenReturn("0".repeat(64));
         when(storage.masterPath("0".repeat(64))).thenReturn(pdfPath());
         when(storage.canonical(any(), anyInt())).thenAnswer(call -> {
@@ -162,6 +163,19 @@ class BookPreviewServiceImplTest {
         assertThat(event.getValue().getDetail()).isEqualTo("save-shortcut");
         when(token.status(any())).thenReturn(com.soa.gr6.lms.domain.enums.CanaryTokenStatus.REVOKED);
         assertThatThrownBy(() -> service.page(bookId, 1, result.token())).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void rejectsPageIfSessionDisappearsWhileImageIsGenerated() throws IOException {
+        writePreview();
+        var result = service.start(bookId, null);
+        var saved = ArgumentCaptor.forClass(BookPreviewSession.class);
+        verify(sessions).save(saved.capture());
+        when(sessions.findByTokenHashAndBookId(saved.getValue().getTokenHash(), bookId))
+                .thenReturn(Optional.of(saved.getValue()), Optional.empty());
+
+        assertThatThrownBy(() -> service.page(bookId, 1, result.token())).isInstanceOf(ApiException.class);
+        verify(storage, times(0)).recordDistribution(any(), anyInt(), any(), any(), any());
     }
 
     @Test

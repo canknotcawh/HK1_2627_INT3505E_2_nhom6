@@ -39,6 +39,7 @@ ERRORS = {
     "UNAUTHORIZED": (401, "not authenticated or invalid token"),
     "ACCOUNT_DISABLED": (403, "account is disabled"),
     "FORBIDDEN": (403, "access denied"),
+    "ADMIN_HIERARCHY_FORBIDDEN": (403, "you do not have permission to manage this admin account"),
     "EMAIL_NOT_VERIFIED": (403, "verify your email before signing in"),
     "LOAN_REQUIRED": (403, "an active loan is required to read this book"),
     "CANARY_ACCESS_FORBIDDEN": (403, "you are no longer allowed to read this book"),
@@ -294,8 +295,8 @@ OPERATIONS = {
     ("get", f"{ADM}/users"): (13, "Tìm kiếm người dùng (lọc trạng thái, vai trò)", [], None),
     ("get", f"{ADM}/users/{{userId}}"): (13, "Chi tiết người dùng", USER_404, None),
     ("patch", f"{ADM}/users/{{userId}}"): (13, "Khóa/mở khóa tài khoản hoặc đổi vai trò",
-        USER_404 + ["CANNOT_SUSPEND_SELF", "CANNOT_SUSPEND_LAST_ACTIVE_ADMIN", "CANNOT_DEMOTE_SELF",
-                    "CANNOT_DEMOTE_LAST_ACTIVE_ADMIN", "VALIDATION_FAILED"],
+        USER_404 + ["ADMIN_HIERARCHY_FORBIDDEN", "CANNOT_SUSPEND_SELF", "CANNOT_SUSPEND_LAST_ACTIVE_ADMIN",
+                    "CANNOT_DEMOTE_SELF", "CANNOT_DEMOTE_LAST_ACTIVE_ADMIN", "VALIDATION_FAILED"],
         "Body có ít nhất một trong hai trường. `status`: `SUSPENDED` khóa tài khoản (đồng thời thu hồi mọi phiên), "
         "`ACTIVE` mở khóa. `role`: `ADMIN` cấp quyền, `USER` hạ quyền. Gửi cả hai thì trạng thái được áp trước."),
 
@@ -627,6 +628,7 @@ NULLABLE = {
     "BookPreviewLogResponse": "readerName confidencePercent canaryTokenId canaryCode",
     "BookPreviewAnalysisResponse": "session alignment coverage diagnostics",
     "Region": "fingerprint pageNumber correctedCodewords cell original",
+    "AdminUserResponse": "promotedBy",
 }
 REVOKE_REASONS = ["RETURNED", "LOST", "SUSPENDED", "ADMIN", "PASSWORD_CHANGED"]
 READ_EVENTS = ["OPEN", "CLOSE", "RELOAD", "SUSPICIOUS", "PAGE_VIEW"]

@@ -11,6 +11,8 @@ import { useImageLookup } from "./leak/useImageLookup";
 import { WatermarkReader } from "./leak/WatermarkReader";
 import { fetchComplaintImage } from "../lib/complaints";
 
+const showWatermarkReader = import.meta.env.VITE_SHOW_WATERMARK_READER === "true";
+
 /** Truy vết rò rỉ: từ ảnh bị lộ (QR, V6 hoặc mã CNR) đến người đọc và hồ sơ hành vi của họ. */
 export default function PreviewLogsPage() {
   const [query] = useSearchParams();
@@ -58,7 +60,7 @@ export default function PreviewLogsPage() {
             <Link to="/admin/complaints" className="font-semibold underline">quay lại khiếu nại</Link> để phản hồi.
           </p>
         )}
-        {lookup.staged && <WatermarkReader image={lookup.staged} />}
+        {showWatermarkReader && lookup.staged && <WatermarkReader image={lookup.staged} />}
         <CanaryCodeLookup />
         {leak && <LeakTraceResult result={leak.result} uploadedImage={leak.uploadedImage} />}
         {match && <LegacyTraceResult log={match} />}

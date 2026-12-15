@@ -35,30 +35,46 @@ def sift(gray):
     return coordinates, descriptors
 
 
-def index_pdf(pdf_path, name):
-    with pdf_path.open("rb") as source:
-        document_id = hashlib.file_digest(source, "sha256").hexdigest()
+RENDERER = "pymupdf-144-sift3000-v1"
 
-    with connect() as db:
-        db.execute("SELECT pg_advisory_xact_lock(%s)", (int(document_id[:15], 16),))
-        if db.execute("SELECT 1 FROM page_matching_document WHERE document_id = %s",
-                      (document_id,)).fetchone():
-            return document_id
 
-        # Each attempt has its own directory, so an interrupted attempt cannot overwrite published files.
-        artifact_dir = ROOT / document_id / uuid.uuid4().hex
-        artifact_dir.mkdir(parents=True)
-        try:
-            db.execute("INSERT INTO page_matching_document VALUES (%s, %s)", (document_id, name))
-            with pymupdf.open(pdf_path) as pdf:
-                if not pdf.is_pdf or pdf.needs_pass or not pdf.page_count:
-                    raise ValueError("PDF must contain readable pages")
-                for number, page in enumerate(pdf, 1):
-                    index_page(db, page, document_id, number, artifact_dir)
-        except Exception:
-            shutil.rmtree(artifact_dir)
-            raise
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
+
+def index_pdf(pdf_path, name, expected=None):
+    document_id = digest(pdf_path)
+    if expected and document_id != expected:
+        raise ValueError("PDF SHA-256 differs from the active preview")
+    rebuilt = 0
+    with pymupdf.open(pdf_path) as pdf, connect() as db:
+        if not pdf.is_pdf or pdf.needs_pass or not pdf.page_count:
+            raise ValueError("PDF must contain readable pages")
+        db.execute("INSERT INTO page_matching_document VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                   (document_id, name))
+        db.commit()
+        for number, page in enumerate(pdf, 1):
+            with db.transaction():
+                db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, %s))", (document_id, number))
+                row = db.execute("""SELECT canonical_image_path, sift_feature_path, renderer,
+                                    png_sha256, sift_sha256 FROM page_matching_page
+                                    WHERE document_id=%s AND page_number=%s""", (document_id, number)).fetchone()
+                if row and row["renderer"] == RENDERER:
+                    png, sift_file = ROOT / row["canonical_image_path"], ROOT / row["sift_feature_path"]
+                    if (png.is_file() and sift_file.is_file() and digest(png) == row["png_sha256"]
+                            and digest(sift_file) == row["sift_sha256"]):
+                        continue
+                # A unique generation is invisible to readers until this page transaction commits.
+                directory = ROOT / document_id / uuid.uuid4().hex
+                directory.mkdir(parents=True)
+                try:
+                    index_page(db, page, document_id, number, directory)
+                except Exception:
+                    shutil.rmtree(directory)
+                    raise
+                rebuilt += 1
+        print(f"pages={pdf.page_count} rebuilt={rebuilt}", flush=True)
     return document_id
 
 
@@ -81,18 +97,26 @@ def index_page(db, page, document_id, number, directory):
     db.execute("""
         INSERT INTO page_matching_page (
             document_id, page_number, canonical_w, canonical_h, block_size,
-            canonical_image_path, page_text, sift_feature_path, search_vector
+            canonical_image_path, page_text, sift_feature_path, search_vector, renderer, png_sha256, sift_sha256
         ) VALUES (
             %(document_id)s, %(page_number)s, %(canonical_w)s, %(canonical_h)s, %(block_size)s,
             %(canonical_image_path)s, %(page_text)s, %(sift_feature_path)s,
-            to_tsvector('simple', %(search_text)s)
+            to_tsvector('simple', %(search_text)s), %(renderer)s, %(png_sha)s, %(sift_sha)s
         )
-    """, {**metadata, "search_text": " ".join(tokens(metadata["page_text"]))})
+        ON CONFLICT (document_id,page_number) DO UPDATE SET
+            (canonical_w,canonical_h,block_size,canonical_image_path,page_text,sift_feature_path,
+             search_vector,renderer,png_sha256,sift_sha256) =
+            (EXCLUDED.canonical_w,EXCLUDED.canonical_h,EXCLUDED.block_size,EXCLUDED.canonical_image_path,
+             EXCLUDED.page_text,EXCLUDED.sift_feature_path,EXCLUDED.search_vector,EXCLUDED.renderer,
+             EXCLUDED.png_sha256,EXCLUDED.sift_sha256)
+    """, {**metadata, "search_text": " ".join(tokens(metadata["page_text"])), "renderer": RENDERER,
+          "png_sha": digest(png), "sift_sha": digest(features)})
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--name")
+    parser.add_argument("--expected-sha256")
     args = parser.parse_args()
-    print(index_pdf(args.pdf, args.name or args.pdf.stem))
+    print(index_pdf(args.pdf, args.name or args.pdf.stem, args.expected_sha256))

@@ -114,39 +114,39 @@ export default function Login() {
           </div>
         ) : (
           <>
-          <form onSubmit={handlePasswordLogin} className="mt-7 flex flex-col gap-3">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="Email"
-              className="h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:border-neutral-500"
-            />
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Mật khẩu"
-              className="h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:border-neutral-500"
-            />
-            <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
-            </Button>
-            {passwordError && <p className="mt-1 text-sm text-red-600" role="alert">{passwordError}</p>}
-            <a
-              href={(() => {
-                const url = new URL(import.meta.env.VITE_MAIN_WEB_URL || window.location.origin);
-                if (!import.meta.env.VITE_MAIN_WEB_URL) url.port = "5173";
-                url.pathname = "/reset-password";
-                return url.toString();
-              })()}
-              className="self-center text-xs text-neutral-500 hover:underline"
-            >
-              Quên mật khẩu?
-            </a>
-          </form>
+            <form onSubmit={handlePasswordLogin} className="mt-7 flex flex-col gap-3">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Email"
+                className="h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:border-neutral-500"
+              />
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Mật khẩu"
+                className="h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none focus:border-neutral-500"
+              />
+              <Button type="submit" disabled={submitting} className="w-full">
+                {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
+              </Button>
+              {passwordError && <p className="mt-1 text-sm text-red-600" role="alert">{passwordError}</p>}
+              <a
+                href={(() => {
+                  const url = new URL(import.meta.env.VITE_MAIN_WEB_URL || window.location.origin);
+                  if (!import.meta.env.VITE_MAIN_WEB_URL) url.port = "5173";
+                  url.pathname = "/reset-password";
+                  return url.toString();
+                })()}
+                className="self-center text-xs text-neutral-500 hover:underline"
+              >
+                Quên mật khẩu?
+              </a>
+            </form>
           </>
         )}
       </section>

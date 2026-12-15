@@ -133,7 +133,9 @@ class ControllersWebTest {
     }
 
     private AdminUserResponse adminUser() {
-        return new AdminUserResponse(userId, "a@b.com", "A", UserRole.USER, UserStatus.ACTIVE, Instant.now(), Instant.now());
+        return new AdminUserResponse(
+                userId, "a@b.com", "A", UserRole.USER, UserStatus.ACTIVE,
+                Instant.now(), Instant.now(), null, false, true);
     }
 
     private static final String BOOK_JSON = "{\"title\":\"Clean Code\",\"totalCopies\":3}";
@@ -319,11 +321,11 @@ class ControllersWebTest {
 
     @Test
     void adminUserManagement() throws Exception {
-        when(adminUserService.searchUsers(any(), any(), any(), any())).thenReturn(paged(adminUser()));
-        when(adminUserService.getUser(userId)).thenReturn(adminUser());
+        when(adminUserService.searchUsers(any(), any(), any(), any(), eq(userId))).thenReturn(paged(adminUser()));
+        when(adminUserService.getUser(userId, userId)).thenReturn(adminUser());
         when(adminUserService.suspendUser(userId, userId)).thenReturn(adminUser());
-        when(adminUserService.reactivateUser(userId)).thenReturn(adminUser());
-        when(adminUserService.promoteToAdmin(userId)).thenReturn(adminUser());
+        when(adminUserService.reactivateUser(userId, userId)).thenReturn(adminUser());
+        when(adminUserService.promoteToAdmin(userId, userId)).thenReturn(adminUser());
         when(adminUserService.demoteToUser(userId, userId)).thenReturn(adminUser());
 
         mvc.perform(get("/api/v1/admin/users").param("q", "a").param("status", "ACTIVE").param("role", "USER"))
@@ -339,11 +341,20 @@ class ControllersWebTest {
         mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"USER\"}"))
                 .andExpect(status().isOk());
         verify(adminUserService).suspendUser(userId, userId);
-        verify(adminUserService).reactivateUser(userId);
-        verify(adminUserService).promoteToAdmin(userId);
+        verify(adminUserService).reactivateUser(userId, userId);
+        verify(adminUserService).promoteToAdmin(userId, userId);
         verify(adminUserService).demoteToUser(userId, userId);
         mvc.perform(patch("/api/v1/admin/users/{id}", userId).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
+
+        UUID otherId = UUID.randomUUID();
+        when(adminUserService.demoteToUser(userId, otherId))
+                .thenThrow(new ApiException(ErrorCode.ADMIN_HIERARCHY_FORBIDDEN));
+        mvc.perform(patch("/api/v1/admin/users/{id}", otherId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"USER\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_HIERARCHY_FORBIDDEN"));
     }
 
     // ---- current user ----

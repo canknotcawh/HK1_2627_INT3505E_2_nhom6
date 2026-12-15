@@ -6,8 +6,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { listErrorMessage } from "../lib/http-errors";
 import {
   actionNotice,
+  adminActionReason,
   confirmMessage,
   formatDateTime,
+  isAdminActionBlocked,
   isNotFound,
   runUserAction,
   userActionErrorMessage,
@@ -122,6 +124,9 @@ export default function UserDetailPage() {
 
   const isSelf = user.id === currentUser?.id;
   const busy = working !== null;
+  const actionBlocked = isAdminActionBlocked(user, isSelf);
+  const adminBlockedOnly = user.role === "ADMIN" && !user.canManage && !isSelf;
+  const hierarchyReason = adminActionReason(user, isSelf, "Đây là tài khoản bạn đang đăng nhập, nên không thể tự khóa hoặc tự thu hồi vai trò.");
 
   return (
     <section className="space-y-5">
@@ -149,30 +154,41 @@ export default function UserDetailPage() {
           <Field label="Ngày tạo">{formatDateTime(user.createdAt)}</Field>
           <Field label="Cập nhật gần nhất">{formatDateTime(user.updatedAt)}</Field>
           <Field label="Mã tài khoản"><code className="break-all text-xs text-neutral-600">{user.id}</code></Field>
+          {user.role === "ADMIN" && (
+            <Field label="Cấp quản trị">
+              {user.rootAdmin ? (
+                "Admin gốc"
+              ) : user.promotedBy ? (
+                <span>Được cấp quyền bởi <code className="break-all text-xs text-neutral-600">{user.promotedBy}</code></span>
+              ) : (
+                "Admin (chưa ghi nhận người cấp)"
+              )}
+            </Field>
+          )}
         </dl>
       </div>
 
       <div className="rounded-xl border bg-white p-5">
         <h3 className="text-sm font-semibold">Quản lý truy cập</h3>
-        {isSelf && (
-          <p className="mt-2 text-sm text-neutral-500">Đây là tài khoản bạn đang đăng nhập, nên không thể tự khóa hoặc tự hạ quyền.</p>
+        {hierarchyReason && (
+          <p className="mt-2 text-sm text-neutral-500">{hierarchyReason}</p>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
           {user.status === "ACTIVE" ? (
-            <button type="button" disabled={busy || isSelf} onClick={() => void performAction("suspend")} className={actionButtonClass}>
+            <button type="button" disabled={busy || actionBlocked} title={hierarchyReason} onClick={() => void performAction("suspend")} className={actionButtonClass}>
               {working === "suspend" ? <LoaderCircle className="size-4 animate-spin" /> : <Ban className="size-4" />}
               Tạm khóa
             </button>
           ) : (
-            <button type="button" disabled={busy} onClick={() => void performAction("reactivate")} className={actionButtonClass}>
+            <button type="button" disabled={busy || adminBlockedOnly} title={adminBlockedOnly ? hierarchyReason : undefined} onClick={() => void performAction("reactivate")} className={actionButtonClass}>
               {working === "reactivate" ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}
               Mở khóa
             </button>
           )}
           {user.role === "ADMIN" ? (
-            <button type="button" disabled={busy || isSelf} onClick={() => void performAction("demote")} className={actionButtonClass}>
+            <button type="button" disabled={busy || actionBlocked} title={hierarchyReason} onClick={() => void performAction("demote")} className={actionButtonClass}>
               {working === "demote" ? <LoaderCircle className="size-4 animate-spin" /> : <ShieldOff className="size-4" />}
-              Hạ quyền admin
+              Thu hồi vai trò
             </button>
           ) : (
             <button type="button" disabled={busy} onClick={() => void performAction("promote")} className={actionButtonClass}>

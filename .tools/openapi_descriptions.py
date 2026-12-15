@@ -538,7 +538,10 @@ PROPERTIES = {
     "MarkSeenRequest": {"unread": "Chỉ nhận `false` (đánh dấu đã xem)."},
     "AdminUserPatchRequest": {"status": f"{USER_STATUS} Khóa tài khoản thì mọi phiên bị thu hồi.",
                               "role": "Vai trò mới: `USER` hoặc `ADMIN`."},
-    "AdminUserResponse": {"id": "ID (UUID) của người dùng.", "status": USER_STATUS},
+    "AdminUserResponse": {"id": "ID (UUID) của người dùng.", "status": USER_STATUS,
+                          "promotedBy": "ID (UUID) của admin đã cấp quyền; `null` nếu là user thường hoặc admin gốc.",
+                          "rootAdmin": "`true` nếu là admin gốc được cấp qua bootstrap config.",
+                          "canManage": "`true` nếu admin đang đăng nhập đủ quyền phân cấp để thao tác trên tài khoản này."},
     "ReviewModerationRequest": {"status": "`HIDDEN_BY_ADMIN` để ẩn, `VISIBLE` để khôi phục."},
     "LoanStatusRequest": {"status": "`RETURNED` xác nhận đã nhận sách (hoặc thu hồi sách đã mất), `LOST` báo mất. "
                                     "Giá trị khác trả `400`."},
