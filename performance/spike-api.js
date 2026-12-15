@@ -12,41 +12,29 @@ const phaseMs = {
   recovery: new Trend('recovery_ms', true),
 };
 
+function phaseScenario(startTime, startRate, stages, preAllocatedVUs) {
+  return {
+    executor: 'ramping-arrival-rate',
+    startTime,
+    startRate,
+    timeUnit: '1s',
+    preAllocatedVUs,
+    maxVUs: 500,
+    stages,
+  };
+}
+
 export const options = {
   scenarios: {
-    baseline: {
-      executor: 'ramping-arrival-rate',
-      startTime: '0s',
-      startRate: 5,
-      timeUnit: '1s',
-      preAllocatedVUs: 50,
-      maxVUs: 500,
-      stages: [{ target: 5, duration: '30s' }],
-    },
-    peak: {
-      executor: 'ramping-arrival-rate',
-      startTime: '30s',
-      startRate: 5,
-      timeUnit: '1s',
-      preAllocatedVUs: 100,
-      maxVUs: 500,
-      stages: [
-        { target: 200, duration: '5s' },
-        { target: 200, duration: '45s' },
-      ],
-    },
-    recovery: {
-      executor: 'ramping-arrival-rate',
-      startTime: '80s',
-      startRate: 200,
-      timeUnit: '1s',
-      preAllocatedVUs: 100,
-      maxVUs: 500,
-      stages: [
-        { target: 5, duration: '5s' },
-        { target: 5, duration: '45s' },
-      ],
-    },
+    baseline: phaseScenario('0s', 5, [{ target: 5, duration: '30s' }], 50),
+    peak: phaseScenario('30s', 5, [
+      { target: 200, duration: '5s' },
+      { target: 200, duration: '45s' },
+    ], 100),
+    recovery: phaseScenario('80s', 200, [
+      { target: 5, duration: '5s' },
+      { target: 5, duration: '45s' },
+    ], 100),
   },
   thresholds,
   summaryTrendStats: statistics,
