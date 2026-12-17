@@ -70,6 +70,20 @@ class Settings(BaseSettings):
     db_user: str = Field(default="lms")
     db_password: str = Field(default="lms")
 
+    cloudflare_account_id: str = Field(default="", pattern=r"^(?:[a-fA-F0-9]{32})?$")
+    cloudflare_api_token: str = Field(default="", repr=False)
+    cloudflare_model: str = "@cf/openai/gpt-oss-20b"
+    cloudflare_fallback_model: str = "@cf/openai/gpt-oss-120b"
+    assessment_timeout_seconds: float = Field(default=35, gt=0)
+
+    @property
+    def assessment_models(self) -> tuple[str, ...]:
+        if not self.cloudflare_api_token.strip():
+            return self.gemini_model_candidates
+        primary = self.cloudflare_model.strip()
+        fallback = self.cloudflare_fallback_model.strip()
+        return (primary, fallback) if fallback and fallback != primary else (primary,)
+
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-3.1-flash-lite")
     gemini_fallback_models: str = Field(default="gemini-3.8-flash,gemini-3.5-flash-lite")

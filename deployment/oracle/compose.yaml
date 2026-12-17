@@ -1,0 +1,118 @@
+name: lms-oracle
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_PROPAGATORS: tracecontext
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: otlp
+  OTEL_LOGS_EXPORTER: otlp
+  OTEL_METRIC_EXPORT_INTERVAL: "30000"
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
+  OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION: "true"
+  OTEL_PYTHON_ASGI_EXCLUDE_SPANS: send,receive
+  LMS_OTEL_ENABLED: "true"
+
+services:
+  collector:
+    <<: *common
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    mem_limit: 384m
+    cpus: 0.5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./collector.yaml:/etc/otelcol/collector.yaml:ro
+    networks: [default, signoz]
+    ports: ["127.0.0.1:13133:13133"]
+
+  lms-api:
+    <<: *common
+    image: lms-api-check:jl2xokfj
+    user: "1001:1001"
+    mem_limit: 2560m
+    env_file:
+      - path: ../config/.env.lms-api
+        format: raw
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: lms-api
+      OTEL_TRACES_SAMPLER: always_on
+      OTEL_INSTRUMENTATION_LOGBACK_APPENDER_ENABLED: "true"
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=40 -XX:+ExitOnOutOfMemoryError -javaagent:/opt/otel/agent.jar
+      AI_LEAK_BASE_URL: http://ai-leak:6767
+      APP_PAGE_MATCHING_URL: http://page-matching:8092
+      SPRING_FLYWAY_ENABLED: "false"
+      STORAGE_ROOT: /data/books
+      APP_BOOK_PREVIEW_STORAGE_DIRECTORY: /data/preview-forensics
+    volumes:
+      - ../data:/data
+      - ./opentelemetry-javaagent-2.34.0.jar:/opt/otel/agent.jar:ro
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on:
+      ai-leak:
+        condition: service_healthy
+      page-matching:
+        condition: service_healthy
+      collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/v1/public/books',timeout=8).close()"]
+      start_period: 120s
+      interval: 30s
+      timeout: 10s
+
+  ai-leak:
+    <<: *common
+    image: lms-ai-check:jl2xokfj
+    user: "1001:1001"
+    mem_limit: 512m
+    env_file:
+      - path: ../config/.env.ai-leak
+        format: raw
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: ai-leak
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6767/health',timeout=4).close()"]
+      interval: 30s
+      start_interval: 3s
+      start_period: 30s
+
+  page-matching:
+    <<: *common
+    image: lms-arm-check:vy0m36vo
+    user: "10001:10001"
+    mem_limit: 4g
+    cpus: 1.0
+    env_file:
+      - path: ../config/.env.page-matching
+        format: raw
+    environment:
+      <<: *otel
+      HOME: /models
+      OTEL_SERVICE_NAME: page-matching
+    volumes:
+      - ../index:/data
+      - ../models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client, os; c=http.client.HTTPConnection('localhost',8092,timeout=4); c.request('GET','/',headers={'X-Page-Matching-Token':os.environ['PAGE_MATCHING_TOKEN']}); assert c.getresponse().status==404"]
+      interval: 30s
+      start_interval: 3s
+      start_period: 45s
+
+networks:
+  signoz:
+    external: true
+    name: signoz-network

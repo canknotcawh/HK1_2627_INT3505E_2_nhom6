@@ -1,7 +1,8 @@
 # Deploy LMS on Home Server
 
-For automatic deployment after CI passes on `main`, follow [CI/CD staging](CI-CD.md).
-That helper targets the active `/srv/home-server/apps/lms-preview-v31` checkout.
+Staging runs on [Oracle](../oracle/README.md). Keep the home server checkout
+at `/srv/home-server/apps/lms-preview-v31` for rollback. The steps below
+describe the previous home server installation.
 
 Use a checkout under `/srv/home-server/apps/lms`. Run Compose from
 `deployment/home-server`. The stack uses the existing Neon PostgreSQL database.

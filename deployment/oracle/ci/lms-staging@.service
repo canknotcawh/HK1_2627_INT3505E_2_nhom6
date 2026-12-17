@@ -1,0 +1,17 @@
+[Unit]
+Description=Deploy LMS staging
+Requires=docker.service
+After=docker.service
+
+[Service]
+ExecStart=/usr/local/lib/lms-staging-deploy/receive-staging.sh
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=46min
+MemoryMax=1G
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lms-staging-deploy
+ProtectHome=yes
+NoNewPrivileges=yes

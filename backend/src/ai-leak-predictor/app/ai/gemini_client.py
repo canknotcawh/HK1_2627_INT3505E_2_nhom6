@@ -3,11 +3,15 @@ import logging
 import re
 from collections.abc import Callable
 from datetime import datetime
+from time import monotonic
 from typing import Any
 
 from google import genai
+from opentelemetry import metrics, trace
+from opentelemetry.trace import StatusCode
 from pydantic import ValidationError
 
+from app.ai.workers_ai import AssessmentError, assess
 from app.ai.schemas import (
     RISK_LEVEL_ORDER,
     AiLeakAssessmentOutput,
@@ -51,6 +55,10 @@ Quy tắc bắt buộc:
 _MAX_SESSIONS_PER_USER_IN_PROMPT = 5
 
 logger = logging.getLogger(__name__)
+tracer = trace.get_tracer(__name__)
+meter = metrics.get_meter(__name__)
+gemini_duration = meter.create_histogram("lms.ai_leak.gemini.duration", unit="s")
+gemini_fallbacks = meter.create_counter("lms.ai_leak.gemini.fallbacks")
 
 
 class GeminiConfigurationError(RuntimeError):
@@ -237,7 +245,7 @@ class GeminiLeakAnalyzer:
             return LeakAnalysisResponse(
                 window=window,
                 total_candidates_evaluated=aggregation.total_candidates_evaluated,
-                model=self._settings.gemini_model,
+                model=self._settings.assessment_models[0],
                 summary="Không có tài khoản đã xác thực nào đọc sách trong khoảng thời gian đã chọn.",
                 consistency=aggregation.consistency,
                 image_signals=_image_signals(aggregation),
@@ -249,7 +257,7 @@ class GeminiLeakAnalyzer:
             return LeakAnalysisResponse(
                 window=window,
                 total_candidates_evaluated=aggregation.total_candidates_evaluated,
-                model=self._settings.gemini_model,
+                model=self._settings.assessment_models[0],
                 summary="Không phát hiện hành vi đáng ngờ nào của tài khoản đã xác thực trong khoảng thời gian đã chọn.",
                 consistency=aggregation.consistency,
                 image_signals=_image_signals(aggregation),
@@ -259,7 +267,10 @@ class GeminiLeakAnalyzer:
                 ),
             )
 
-        if not self._settings.gemini_api_key.strip():
+        if self._settings.cloudflare_api_token.strip():
+            if not self._settings.cloudflare_account_id:
+                raise GeminiConfigurationError("CLOUDFLARE_ACCOUNT_ID is not configured.")
+        elif not self._settings.gemini_api_key.strip():
             raise GeminiConfigurationError("GEMINI_API_KEY is not configured.")
 
         prompt = build_analysis_prompt(
@@ -269,7 +280,14 @@ class GeminiLeakAnalyzer:
             aggregation=aggregation,
             settings=self._settings,
         )
-        ai_output, used_model = self._invoke_gemini(prompt)
+        if self._settings.cloudflare_api_token.strip():
+            try:
+                aliases = {user_alias(i) for i in range(len(aggregation.candidates))}
+                ai_output, used_model = assess(self._settings, SYSTEM_INSTRUCTION, prompt, aliases)
+            except AssessmentError as exc:
+                raise GeminiServiceError(str(exc)) from None
+        else:
+            ai_output, used_model = self._invoke_gemini(prompt)
         ranked_suspects = _merge_judgments(aggregation.candidates, ai_output, self._settings)
         by_alias = _alias_map(aggregation.candidates)
         return LeakAnalysisResponse(
@@ -283,12 +301,13 @@ class GeminiLeakAnalyzer:
             ranked_suspects=ranked_suspects,
         )
 
+    @tracer.start_as_current_span("Gemini assessment", record_exception=False, set_status_on_exception=False)
     def _invoke_gemini(self, prompt: str) -> tuple[AiLeakAssessmentOutput, str]:
         schema = AiLeakAssessmentOutput.model_json_schema()
         models = self._settings.gemini_model_candidates
         last_error: Exception | None = None
 
-        for model_name in models:
+        for index, model_name in enumerate(models):
             request_kwargs: dict[str, Any] = {
                 "model": model_name,
                 "input": prompt,
@@ -300,6 +319,8 @@ class GeminiLeakAnalyzer:
                 },
                 "store": False,
             }
+            started = monotonic()
+            outcome = "error"
             try:
                 if self._interaction_caller is not None:
                     interaction = self._interaction_caller(**request_kwargs)
@@ -319,7 +340,9 @@ class GeminiLeakAnalyzer:
                 output_text = getattr(interaction, "output_text", None)
                 if not output_text:
                     raise GeminiServiceError("Gemini returned an empty output_text.")
-                return AiLeakAssessmentOutput.model_validate_json(output_text), model_name
+                assessment = AiLeakAssessmentOutput.model_validate_json(output_text)
+                outcome = "ok"
+                return assessment, model_name
             except ValidationError as exc:
                 last_error = GeminiServiceError(f"Gemini output did not match JSON schema: {exc}")
                 break
@@ -328,12 +351,22 @@ class GeminiLeakAnalyzer:
                 break
             except Exception as exc:
                 last_error = GeminiServiceError(f"Gemini API request failed ({model_name}): {exc}")
-                if not _is_retryable_model_error(exc):
+                if not _is_retryable_model_error(exc) or index + 1 == len(models):
                     break
-                # Transient overload (e.g. 503 "high demand") or rate limit: try the next model.
-                logger.warning("Gemini model %s unavailable, trying next fallback: %s", model_name, exc)
+                outcome = "fallback"
+                gemini_fallbacks.add(1)
+                logger.warning(
+                    "Gemini model %s unavailable, trying next fallback: %s",
+                    model_name,
+                    exc,
+                    extra={"lms.event": "gemini_fallback"},
+                )
+            finally:
+                gemini_duration.record(monotonic() - started, {"lms.outcome": outcome})
 
         assert last_error is not None
+        trace.get_current_span().set_status(StatusCode.ERROR)
+        logger.error("Gemini assessment failed", extra={"lms.event": "gemini_failed"})
         raise last_error
 
 

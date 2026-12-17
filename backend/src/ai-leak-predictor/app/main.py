@@ -1,3 +1,10 @@
+import os
+
+if os.getenv("LMS_OTEL_ENABLED") == "true":
+    from opentelemetry.instrumentation.auto_instrumentation import initialize
+
+    initialize()
+
 from fastapi import FastAPI
 import uvicorn
 
@@ -29,8 +36,8 @@ def create_app(
             "status": "ok",
             "service": "ai-leak-predictor",
             "port": resolved.app_port,
-            "model": resolved.gemini_model,
-            "fallback_models": list(resolved.gemini_model_candidates[1:]),
+            "model": resolved.assessment_models[0],
+            "fallback_models": list(resolved.assessment_models[1:]),
             "gemini_configured": bool(resolved.gemini_api_key.strip()),
             "internal_api_key_configured": bool(resolved.internal_api_key.strip()),
         }

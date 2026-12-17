@@ -1,13 +1,22 @@
 import hmac
 import io
+import logging
 import os
 import re
+from time import monotonic
 from uuid import uuid4
 from threading import Lock
+
+if os.getenv("LMS_OTEL_ENABLED") == "true":
+    from opentelemetry.instrumentation.auto_instrumentation import initialize
+
+    initialize()
 
 import cv2
 import numpy as np
 from flask import Flask, abort, jsonify, request, send_file
+from opentelemetry import metrics, trace
+from opentelemetry.trace import StatusCode
 from PIL import Image, UnidentifiedImageError
 
 from index_pdf import ROOT, connect
@@ -24,6 +33,9 @@ if not secret:
 inference = Lock()
 supervisor = Supervisor(inference)
 matching_limit_ms = int(os.getenv("PAGE_MATCHING_DEADLINE_MS", "100000"))
+logger = logging.getLogger(__name__)
+tracer = trace.get_tracer(__name__)
+job_duration = metrics.get_meter(__name__).create_histogram("lms.page_matching.job.duration", unit="s")
 
 
 @app.before_request
@@ -57,7 +69,15 @@ def supervise(operation, args, limit_ms):
     budget = request.headers.get("X-Analysis-Budget-Ms", str(limit_ms))
     if not budget.isdecimal() or len(budget) > 8:
         abort(422)
-    status, result = supervisor.run(analysis_id, min(int(budget), limit_ms) / 1000, operation, args)
+    started = monotonic()
+    with tracer.start_as_current_span("page-matching job", record_exception=False, set_status_on_exception=False) as span:
+        status, result = supervisor.run(analysis_id, min(int(budget), limit_ms) / 1000, operation, args)
+        attributes = {"http.response.status_code": status}
+        span.set_attributes(attributes)
+        job_duration.record(monotonic() - started, attributes)
+        if status >= 500:
+            span.set_status(StatusCode.ERROR)
+            logger.error("Page matching job failed", extra={"lms.event": "page_matching_job_failed"})
     return jsonify(result), status
 
 

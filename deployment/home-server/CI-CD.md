@@ -10,7 +10,7 @@ Mọi push và pull request chạy bốn nhóm kiểm tra song song:
 - Playwright: reader/admin/API trên các dịch vụ local của runner.
 
 Sau khi CI đạt trên push vào `main`, CD kiểm tra Neon, triển khai backend qua
-Tailscale và SSH rồi cập nhật hai dự án Vercel staging.
+SSH trực tiếp tới Oracle rồi cập nhật hai dự án Vercel staging.
 Test AI gọi Gemini thật, k6 và các phép đo staging vẫn chạy riêng; live AI local
 chạy bằng `workflow_dispatch` của workflow Playwright, cần `GEMINI_API_KEY`.
 
@@ -23,15 +23,15 @@ Thêm environment secrets:
 
 | Secret | Nội dung |
 | --- | --- |
-| `TS_OAUTH_CLIENT_ID` | Tailscale OAuth client ID |
-| `TS_OAUTH_SECRET` | OAuth secret có quyền ghi `auth_keys`, được cấp `tag:ci` |
 | `STAGING_SSH_PRIVATE_KEY` | Private key riêng của CI, không dùng lại key cá nhân |
-| `STAGING_SSH_KNOWN_HOSTS` | Dòng host key đã xác minh trực tiếp trên server cho IP Tailscale |
 | `NEON_STAGING_API_KEY` | Khóa riêng cho dự án Neon lms-staging |
 | `VERCEL_MAIN_TOKEN` | Token riêng cho lms-staging-main-web |
 | `VERCEL_ADMIN_TOKEN` | Token riêng cho lms-staging-admin-web |
 
-Cho phép `tag:ci` kết nối TCP 22 tới `STAGING_HOST` (mặc định `100.100.248.100`).
+Workflow kết nối SSH trực tiếp tới Oracle qua TCP 22. Địa chỉ và khóa
+host Ed25519 được ghim trong job deploy. Khi đổi máy, xác minh lại khóa
+qua console Oracle trước khi cập nhật hai giá trị này.
+Xem [hướng dẫn Oracle](../oracle/README.md) để cấu hình gateway.
 Tài khoản `lms-ci` dùng SSH gateway đã cài trên server để kiểm tra GitHub OIDC,
 SHA và mã băm của gói deploy. Không cấp sudo hoặc quyền Docker cho tài khoản này.
 

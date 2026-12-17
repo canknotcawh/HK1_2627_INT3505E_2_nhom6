@@ -1,0 +1,10 @@
+[Socket]
+ListenStream=/run/lms-staging.sock
+SocketUser=root
+SocketGroup=lms-ci
+SocketMode=0660
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

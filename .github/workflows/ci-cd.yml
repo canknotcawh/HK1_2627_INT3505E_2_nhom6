@@ -136,7 +136,7 @@ jobs:
       group: staging-deploy
       cancel-in-progress: false
     env:
-      STAGING_HOST: ${{ vars.STAGING_HOST || '100.100.248.100' }}
+      STAGING_HOST: '168.107.94.74'
     steps:
       - uses: actions/checkout@v7
       - name: Ignore an outdated main run
@@ -163,12 +163,6 @@ jobs:
         run: |
           unzip -q "$RUNNER_TEMP"/backend/*.jar 'BOOT-INF/lib/*' -d "$RUNNER_TEMP/backend"
           echo "MIGRATION_LIBS=$RUNNER_TEMP/backend/BOOT-INF/lib" >> "$GITHUB_ENV"
-      - uses: tailscale/github-action@v4
-        if: steps.current.outputs.deploy == 'true'
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
       - name: Validate, back up and migrate staging
         if: steps.current.outputs.deploy == 'true'
         env:
@@ -178,7 +172,7 @@ jobs:
         if: steps.current.outputs.deploy == 'true'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+          SSH_KNOWN_HOSTS: '168.107.94.74 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINmfeNKuqa4KYN4fO7DwqEG1v4RW0IFiQK+oTIMIUL6k'
         run: |
           test -n "$SSH_PRIVATE_KEY" && test -n "$SSH_KNOWN_HOSTS"
           install -m 700 -d ~/.ssh
@@ -195,7 +189,7 @@ jobs:
           echo "::add-mask::$token"
           set -o pipefail
           { printf '%s\n' "$token"; cat "$archive"; } | \
-          ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+          ssh -T -o IdentitiesOnly=yes -o ClearAllForwardings=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
             -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "lms-ci@$STAGING_HOST" \
             "deploy $GITHUB_SHA"
           echo "Staging deployed: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -7,6 +7,6 @@
   "preview_urls": false,
   "vars": { "DOCS_WORKER": "true" },
   "vpc_services": [
-    { "binding": "LMS_API", "service_id": "01a25ed3-821f-7511-86a6-37c5dab38434" }
+    { "binding": "LMS_API", "service_id": "01a284b7-bd5b-7882-a0c9-3c03b5db3060" }
   ]
 }
