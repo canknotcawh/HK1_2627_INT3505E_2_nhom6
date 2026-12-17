@@ -20,7 +20,9 @@ processors:
       - not IsMatch(resource.attributes["service.name"], "^(lms-api|ai-leak|page-matching)$")
     metric_conditions:
       - not IsMatch(resource.attributes["service.name"], "^(lms-api|ai-leak|page-matching)$")
-      - metric.name != "http.server.request.duration" and not (resource.attributes["service.name"] == "ai-leak" and IsMatch(metric.name, "^lms[.]ai_leak[.]gemini[.](duration|fallbacks)$")) and not (resource.attributes["service.name"] == "page-matching" and metric.name == "lms.page_matching.job.duration")
+      - >-
+        not (resource.attributes["service.name"] == "lms-api" and IsMatch(metric.name, "^(jvm[.](memory[.](used|committed|limit)|gc[.]duration|cpu[.](time|recent_utilization)|thread[.]count)|db[.]client[.]connections?[.].*|hikaricp[.].*)$"))
+        and metric.name != "http.server.request.duration" and not (resource.attributes["service.name"] == "ai-leak" and IsMatch(metric.name, "^lms[.]ai_leak[.]gemini[.](duration|fallbacks)$")) and not (resource.attributes["service.name"] == "page-matching" and metric.name == "lms.page_matching.job.duration")
     log_conditions:
       - not IsMatch(resource.attributes["service.name"], "^(lms-api|ai-leak|page-matching)$") or log.severity_number < SEVERITY_NUMBER_WARN
   transform/sanitize:
@@ -47,7 +49,7 @@ processors:
       - set(scope.name, resource.attributes["service.name"])
       - set(scope.version, "")
       - set(metric.description, "Inbound HTTP request duration") where metric.name == "http.server.request.duration"
-      - keep_keys(datapoint.attributes, ["http.request.method", "http.response.status_code", "lms.outcome"])
+      - keep_keys(datapoint.attributes, ["http.request.method", "http.response.status_code", "lms.outcome", "jvm.memory.type", "jvm.memory.pool.name", "jvm.gc.name", "jvm.thread.state", "db.client.connection.state", "state", "jvm.thread.daemon", "jvm.gc.action"])
       - delete_key(datapoint.attributes, "http.response.status_code") where not IsInt(datapoint.attributes["http.response.status_code"])
       - set(datapoint.attributes["http.request.method"], "_OTHER") where datapoint.attributes["http.request.method"] != nil and not IsMatch(datapoint.attributes["http.request.method"], "^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH)$")
       - delete_key(datapoint.attributes, "lms.outcome") where datapoint.attributes["lms.outcome"] != nil and not IsMatch(datapoint.attributes["lms.outcome"], "^(ok|error|fallback)$")

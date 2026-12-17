@@ -1,0 +1,23 @@
+[Unit]
+Description=Collect Oracle host and container metrics for SigNoz
+After=docker.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+RuntimeDirectory=lms-infra
+RuntimeDirectoryPreserve=yes
+ExecStartPre=+/usr/bin/python3 -I /usr/local/lib/lms-infra/collect.py metadata
+ExecStart=/usr/bin/python3 -I /usr/local/lib/lms-infra/collect.py
+TimeoutStartSec=14s
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+LockPersonality=yes
