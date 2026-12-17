@@ -36,8 +36,9 @@ cryptography. Gateway kiểm tra chữ ký GitHub OIDC, repository, workflow,
 environment, sự kiện push lên main, SHA và SHA-256 của gói. Token chỉ dùng
 một lần. Cài hai unit vào `/etc/systemd/system` và bật `lms-staging.socket`.
 Worker dùng tài khoản hệ thống `lms-unpack` để giải nén mà không cần quyền root.
-Tạo thư mục `incoming` và `used` thuộc root với quyền 0700 trong
-`/var/lib/lms-staging-deploy`. Ba Dockerfile đã duyệt được lưu tại
+Tạo các thư mục `incoming`, `used` và `docker` thuộc root với quyền 0700 trong
+`/var/lib/lms-staging-deploy`. Docker CLI ghi cấu hình vào thư mục `docker`
+vì systemd chặn truy cập vào `/root`. Ba Dockerfile đã duyệt được lưu tại
 `/srv/lms/deployment/{lms-api,ai-leak,page-matching}.Dockerfile`. Khi Dockerfile
 thay đổi, cần kiểm tra và cập nhật bản đã duyệt trên Oracle trước khi deploy.
 

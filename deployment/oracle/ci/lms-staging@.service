@@ -4,6 +4,8 @@ Requires=docker.service
 After=docker.service
 
 [Service]
+Environment=HOME=/var/lib/lms-staging-deploy
+Environment=DOCKER_CONFIG=/var/lib/lms-staging-deploy/docker
 ExecStart=/usr/local/lib/lms-staging-deploy/receive-staging.sh
 StandardInput=socket
 StandardOutput=socket
