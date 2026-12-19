@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -110,6 +111,23 @@ class BookFileServiceImplTest {
 
         assertThat(previous.getStatus()).isEqualTo(BookFileStatus.ARCHIVED);
         assertThat(previous.getArchivedAt()).isNotNull();
+    }
+
+    @Test
+    void uploadFlushesArchivedFileBeforeSavingReplacement() throws Exception {
+        givenBook();
+        var previous = new BookFile(UUID.randomUUID(), new Book(bookId, "Clean Code"), BookFileKind.FULL,
+                "books/x/old.pdf", "old.pdf", "application/pdf", 10, "a".repeat(64), 1, null);
+        when(bookFileRepository.findByBookIdAndKindAndStatus(bookId, BookFileKind.FULL, BookFileStatus.ACTIVE))
+                .thenReturn(Optional.of(previous));
+        when(bookFileRepository.save(any(BookFile.class))).thenAnswer(call -> call.getArgument(0));
+
+        service.upload(bookId, BookFileKind.FULL, pdfFile(pdf(1)), null);
+
+        var order = inOrder(bookFileRepository);
+        order.verify(bookFileRepository).flush();
+        order.verify(bookFileRepository).save(any(BookFile.class));
+        assertThat(previous.getStatus()).isEqualTo(BookFileStatus.ARCHIVED);
     }
 
     @Test

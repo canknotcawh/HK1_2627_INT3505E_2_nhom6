@@ -166,6 +166,24 @@ class CanaryTokenServiceImplTest {
     }
 
     @Test
+    void issueWithoutLoanAndWithoutFileReportsLoanErrorFirst() {
+        // F-03 (fixed): the loan is checked before the file, so a book with no PDF and no loan
+        // returns LOAN_REQUIRED (403) instead of BOOK_FILE_NOT_AVAILABLE (409).
+        when(loans.findFirstByUserIdAndBookIdAndStatusInOrderByBorrowedAtDesc(any(), any(), any()))
+                .thenReturn(Optional.empty());
+        when(files.findByBookIdAndKindAndStatus(bookId, BookFileKind.FULL, BookFileStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.issue(userId, bookId, CanaryPurpose.READ, null))
+                .isInstanceOf(ApiException.class)
+                .extracting(e -> ((ApiException) e).getErrorCode()
+                )
+                .isEqualTo(ErrorCode.LOAN_REQUIRED);
+        org.mockito.Mockito.verify(files, org.mockito.Mockito.never())
+                .findByBookIdAndKindAndStatus(any(), any(), any());
+    }
+
+    @Test
     void openStreamsPdfAndRecordsAccess() {
         CanaryToken active = token(Instant.now().plus(Duration.ofMinutes(10)), CanaryPurpose.READ, loan);
         when(tokens.findByTokenHash(any())).thenReturn(Optional.of(active));

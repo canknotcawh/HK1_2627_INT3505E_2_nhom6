@@ -1,0 +1,165 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.35cm,top=1.5cm,bottom=1.35cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Noto Sans}
+\setsansfont{Noto Sans}
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\usepackage{xcolor}
+\definecolor{teal}{HTML}{0E6B68}
+\definecolor{navy}{HTML}{192832}
+\definecolor{pale}{HTML}{EAF4F3}
+\definecolor{gray}{HTML}{52616B}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlist[itemize]{leftmargin=*,itemsep=1pt,topsep=1pt}
+\titleformat{\section}{\large\bfseries\color{teal}}{\thesection}{.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{\thesubsection}{.5em}{}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}BÁO CÁO KIỂM THỬ • LMS}
+\fancyhead[R]{\small\color{gray}Nhóm 6}
+\fancyfoot[C]{\small\color{gray}\thepage}
+\begin{document}
+\begin{center}
+{\Large\bfseries\color{teal} BÁO CÁO LUỒNG KIỂM THỬ}\par
+\vspace{4pt}
+{\LARGE\bfseries Kiểm thử hệ thống thư viện điện tử}\par
+\vspace{6pt}
+{\color{gray}Cách tạo ca test • Phạm vi từng bộ • Cách đọc kết quả}\par
+\end{center}
+\vspace{5pt}
+\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Mục đích.} Giải thích rõ từng lớp kiểm thử của dự án và điều mỗi con số chứng minh. Một bộ test chỉ chứng minh phần nằm trong phạm vi nó thực sự chạy.}}
+
+\section{Bản đồ kiểm thử}
+\begin{center}
+\fcolorbox{teal}{pale}{\parbox{.92\linewidth}{\centering
+Yêu cầu / chức năng\\[2pt]
+\textbf{\textcolor{teal}{v}}\\[2pt]
+\begin{tabular}{c c c}
+JUnit (Java) & pytest (Python) & Playwright API\\
+logic và service & scoring / API AI & HTTP + quyền + dữ liệu
+\end{tabular}\\[4pt]
+\textbf{\textcolor{teal}{v}}\\[2pt]
+Playwright UI (trình duyệt) \quad • \quad API QA (server thật) \quad • \quad k6 (tải và độ trễ)\\[4pt]
+Kết quả: PASS / FAIL / SKIP + log, ảnh, trace hoặc chỉ số
+}}
+\end{center}
+
+\section{Ca kiểm thử được tạo như thế nào?}
+Một ca test là một tình huống có đầu vào, hành động và kết quả mong đợi. Người phát triển hoặc QA viết tình huống đó trong mã kiểm thử; công cụ chạy lại một cách tự động.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{Chọn yêu cầu:} ví dụ email chưa xác thực không được đăng nhập.
+\item \textbf{Chuẩn bị dữ liệu:} tạo user, sách hoặc fixture; đôi khi dùng dữ liệu ngẫu nhiên để tránh trùng.
+\item \textbf{Thực hiện hành động:} gọi hàm, gửi HTTP request hoặc thao tác trình duyệt.
+\item \textbf{So kết quả:} status, nội dung, trạng thái database, token hoặc giao diện có khớp kỳ vọng không.
+\item \textbf{Ghi bằng chứng:} pass/fail, log, ảnh chụp, trace hay số đo hiệu năng.
+\end{enumerate}
+\textbf{Phân biệt:} số test case, số bộ dữ liệu tham số hóa, số assertion và số request API là các đơn vị khác nhau; không cộng gộp nếu chưa thống nhất cách đếm.
+
+\section{Các bộ test của dự án}
+\subsection{JUnit — backend Java}
+Các file Java trong \texttt{backend/src/lms/src/test} mô tả tình huống, gọi domain/service/controller rồi kiểm tra kết quả. Phạm vi gồm quy tắc mượn trả, xác thực, JWT, phân quyền, validation, giới hạn tần suất, canary và xử lý lỗi.
+
+\textbf{Ví dụ:} đăng nhập với mật khẩu sai → kỳ vọng bị từ chối, không cấp token. Một ví dụ khác là SMTP lỗi khi đăng ký → transaction rollback, không để lại user/challenge dở dang.
+
+\textbf{Cách đọc số:} hồ sơ QA ngày 01/12/2026 ghi Maven có 279 test, 0 failure, 0 error, 7 skip ở lần chạy mặc định. Một số test tích hợp cần PostgreSQL hoặc cấu hình riêng; test atomicity được chạy riêng với \texttt{LMS\_IT=true}.
+
+\subsection{pytest — dịch vụ phân tích Python}
+Các test nằm trong \texttt{backend/src/ai-leak-predictor/tests}; pytest tìm hàm \texttt{test\_*}. Chúng kiểm tra API/health, đọc watermark, ánh xạ sự kiện, gom sự kiện lặp, tính điểm rủi ro, repository và xử lý Gemini.
+
+\textbf{Ví dụ:} một nhóm dữ liệu đầu vào kiểm tra nhiều kiểu sự kiện (chụp màn hình, in, copy); sự kiện cùng nhóm sát nhau có thể được khử trùng lặp để không phóng đại điểm. Vì vậy một hàm test có thể tạo nhiều trường hợp dữ liệu.
+
+\subsection{Playwright API — kiểm tra hợp đồng và quyền qua HTTP}
+Playwright gửi request tới backend đang chạy, kiểm tra status, JSON, token và tác động dữ liệu. Ví dụ luồng phiên:
+\begin{center}
+\small Đăng nhập sai → 401 \quad|\quad đăng nhập đúng → token \quad|\quad refresh → token mới\\
+dùng lại refresh cũ → 401 \quad|\quad logout → refresh tiếp theo bị từ chối
+\end{center}
+Các test khác kiểm tra USER không gọi API admin, khóa/mở tài khoản, mượn sách, báo cáo, PDF và tra cứu sự kiện. Thường cần môi trường thử nghiệm có backend, database và tài khoản được cấu hình.
+
+\subsection{Playwright UI — thao tác như người dùng}
+Playwright mở Chromium, đi qua trang đăng nhập/quản trị, nhập liệu và nhấn nút, sau đó xác nhận trang, thông báo hoặc kết quả hiển thị. Có test xác thực email, mượn sách, quản lý catalog và điều tra rò rỉ.
+
+Một số ca UI giả lập phản hồi API để ép giao diện đi qua nhánh cụ thể. Điều đó chứng minh UI xử lý phản hồi đúng; nó \textbf{không tự chứng minh} dịch vụ thật hoặc thuật toán ảnh thật cho cùng kết quả.
+
+\textbf{Ví dụ ba nhánh dò ảnh:}
+\begin{itemize}
+\item QR khớp: hiển thị đúng sách và phiên đọc.
+\item QR không khớp, fingerprint V6 vượt ngưỡng: hiển thị kết quả V6.
+\item Ảnh không khớp: không xác nhận phiên đọc.
+\end{itemize}
+
+\subsection{API QA — rà soát operation trên server thật}
+Script \texttt{docs/qa/tools/api\_qa.sh} gửi HTTP request qua ứng dụng thật đến PostgreSQL và ghi assertion. Nó bao phủ nhánh thành công và lỗi cho xác thực, mượn trả, đánh giá, PDF/canary, catalog và quản trị.
+
+Báo cáo ngày 01/12 ghi 75 operation API được gọi; 181 PASS, 0 FAIL, 2 INFO (183 dòng). Đây là số assertion trong lần chạy đó, không phải số test JUnit.
+
+\subsection{k6 — tải, thông lượng và độ trễ}
+k6 chạy kịch bản HTTP hoặc browser với số người dùng ảo (VU), thời lượng và vòng lặp cấu hình trước. Nó đo latency, tỷ lệ check thành công, số vòng hoàn thành; kịch bản staging còn có thể tạo dữ liệu fixture riêng rồi dọn/ngừng lưu hành sau chạy.
+
+Trong repo có kịch bản catalog, mượn/trả, spike và fingerprint V6. Kịch bản V6 lấy trang preview, tạo ảnh đầy đủ/cắt và gọi API dò nhiều lần. Muốn diễn giải kết quả phải xem VU, thời lượng, ngưỡng và log; chữ “20 kịch bản” không có nghĩa là 20 người dùng đồng thời.
+
+\section{Dòng đời một lần chạy}
+\begin{center}
+\fcolorbox{gray}{white}{\parbox{.92\linewidth}{\centering
+Chuẩn bị môi trường + dữ liệu thử\\
+\textbf{\textcolor{teal}{v}}\\
+Chạy test suite phù hợp (Java / Python / API / UI / tải)\\
+\textbf{\textcolor{teal}{v}}\\
+Đối chiếu kết quả thực tế với kỳ vọng\\
+\textbf{\textcolor{teal}{v}}\\
+Lưu báo cáo, log, trace và bằng chứng lỗi\\
+\textbf{\textcolor{teal}{v}}\\
+Sửa lỗi - chạy regression test - cập nhật báo cáo
+}}
+\end{center}
+
+\section{Cách hiểu đúng số liệu trên slide}
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}p{2.6cm} X X}
+\toprule
+Số trên slide & Ý nghĩa có thể trình bày & Cần kiểm tra trước khi khẳng định\\
+\midrule
+356 ca JUnit & Số ca Java được slide tổng hợp ở một lần chạy/revision. & QA report trong repo ghi 279 Maven test ngày 01/12; cần xác định lần chạy và cách đếm của 356.\\
+150 ca pytest & Số ca Python được slide thống kê. & Xác nhận output pytest, số parametrized cases và revision tương ứng.\\
+72/74 Playwright & 74 ca được thống kê, 72 đạt. & Báo cáo gốc để phân loại 2 ca còn lại: fail, skip hay không chạy.\\
+20 kịch bản k6 & Số kịch bản/cấu hình tải mà slide báo cáo. & Xem cấu hình từng scenario, VU, duration, workload và ngưỡng. Không suy ra 20 VU.\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+Số liệu QA API ngày 01/12 là một đợt khác: 75 operation, 181 PASS, 0 FAIL, 2 INFO; Maven 279 test, 7 skip. Không nên cộng các số này với số slide vì khác loại phép đo và có thể khác revision.
+
+\section{Giới hạn và cách nói khi bảo vệ}
+\begin{itemize}
+\item Test giả lập xác nhận cách xử lý ở nhánh đã mô phỏng, không phải bằng chứng tích hợp thật.
+\item Test tuần tự ít request không chứng minh hệ thống chịu tải cao; cần load test có mục tiêu SLA.
+\item Kết quả chỉ áp dụng cho mã nguồn, cấu hình, dữ liệu và môi trường tại lần chạy được ghi lại.
+\item Ảnh chụp bằng thiết bị khác không thể được trình duyệt ghi nhận trực tiếp; ảnh cắt/mờ có thể không đạt ngưỡng fingerprint.
+\end{itemize}
+\textbf{Câu trả lời mẫu:} “Nhóm dùng kiểm thử nhiều tầng. JUnit và pytest kiểm tra logic; Playwright API kiểm tra hợp đồng và quyền; Playwright UI thao tác qua trình duyệt; API QA rà endpoint trên server thật; k6 đo tải. Mỗi kết quả gắn với một phạm vi và môi trường cụ thể, nên chúng tôi không xem một con số đơn lẻ là bằng chứng cho toàn bộ chất lượng.”
+
+\clearpage
+\section{Đường dẫn bằng chứng trong repository}
+\begin{itemize}
+\item \texttt{docs/qa/FINAL\_QA\_REPORT.md} và \texttt{docs/qa/API\_QUALITY\_SCORECARD.md}
+\item \texttt{docs/qa/API\_TRACEABILITY\_MATRIX.md}, \texttt{docs/qa/tools/api\_qa.sh}
+\item \texttt{backend/src/lms/src/test/java/...}
+\item \texttt{backend/src/ai-leak-predictor/tests/...}
+\item \texttt{automation\_test/tests/...}, \texttt{automation\_test/README.md}
+\item \texttt{performance/*.js}, \texttt{performance/results/...}
+\end{itemize}
+
+\end{document}

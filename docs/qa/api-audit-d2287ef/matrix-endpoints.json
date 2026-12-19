@@ -1,0 +1,1143 @@
+{
+  "source": "runtime /v3/api-docs vs docs/api/openapi.json (103 operations matched)",
+  "counts": {
+    "LIVE": 31,
+    "TEST_REF_ONLY": 42,
+    "NOT_COVERED": 30
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/books",
+      "operationId": "listBooks",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E10"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/books",
+      "operationId": "createBook",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E08",
+        "E09"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/books/{bookId}",
+      "operationId": "updateStatus",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/books/{bookId}",
+      "operationId": "updateBook",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/books/{bookId}/copies",
+      "operationId": "updateCopyCounts",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/security/SecurityHandlersTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/books/{bookId}/files",
+      "operationId": "list_1",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookFileControllerWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/books/{bookId}/files",
+      "operationId": "upload",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookFileControllerWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/admin/books/{bookId}/files/{fileId}",
+      "operationId": "archive",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookFileControllerWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/books/{bookId}/files/{fileId}/content",
+      "operationId": "content",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookFileControllerWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/books/{bookId}/pdf-versions/{pdfVersion}/pages/{pageNumber}",
+      "operationId": "leakReference",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/canary-token-revocations",
+      "operationId": "revokeForUser",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens",
+      "operationId": "list_5",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens/groups",
+      "operationId": "groups",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens/matches",
+      "operationId": "lookup_1",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/leak.ui.spec.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens/{tokenId}",
+      "operationId": "detail",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/leak.ui.spec.ts",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/canary-tokens/{tokenId}",
+      "operationId": "revoke",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/leak.ui.spec.ts",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens/{tokenId}/accesses",
+      "operationId": "accesses",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens/{tokenId}/events",
+      "operationId": "events",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/canary-tokens/{tokenId}/preview-sessions",
+      "operationId": "byCanary",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/categories",
+      "operationId": "list",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/categories",
+      "operationId": "create",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E05",
+        "E06",
+        "E07"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/admin/categories/{id}",
+      "operationId": "delete",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/categories/{id}",
+      "operationId": "rename",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/category-merges",
+      "operationId": "merge",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/complaints",
+      "operationId": "list_4",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/complaints.ui.spec.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/complaints/{id}",
+      "operationId": "get",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "G01"
+      ],
+      "testReferences": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/complaints/{id}",
+      "operationId": "resolve",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/complaints/{id}/image",
+      "operationId": "image_1",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/dev-v6/pages",
+      "operationId": "pages",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/dev-v6/previews",
+      "operationId": "previews",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/dev-v6/previews",
+      "operationId": "issue",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/dev-v6/previews/{session}",
+      "operationId": "image",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/dev-v6/traces",
+      "operationId": "trace",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/image-analyses",
+      "operationId": "analyzeImage",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/complaints.ui.spec.ts",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/service/imple/BookPreviewForensicsIntegrationTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/leak-investigations",
+      "operationId": "investigations",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/catalog.ui.spec.ts",
+        "automation_test/tests/complaints.ui.spec.ts",
+        "automation_test/tests/leak.ui.spec.ts",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/AdminLeakPredictionControllerWebTest.java"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/leak-investigations",
+      "operationId": "analyze",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/catalog.ui.spec.ts",
+        "automation_test/tests/complaints.ui.spec.ts",
+        "automation_test/tests/leak.ui.spec.ts",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/AdminLeakPredictionControllerWebTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/leak-investigations/{id}",
+      "operationId": "investigation",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/loans",
+      "operationId": "listLoans",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/loans/overdue-scans",
+      "operationId": "scanOverdue",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/loans/{loanId}",
+      "operationId": "getLoan",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E11"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/loans/{loanId}",
+      "operationId": "updateStatus_1",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F06",
+        "F07"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/admin/loans/{loanId}/return-request",
+      "operationId": "rejectReturnRequest",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F04"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/page-matching/alignments",
+      "operationId": "align",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/page-matching/documents/{documentId}/pages/{pageNumber}",
+      "operationId": "page_1",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/page-matching/documents/{documentId}/pages/{pageNumber}/preprocessings",
+      "operationId": "preprocess",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/page-matching/identifications",
+      "operationId": "identify",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/page-matching/qr-decodings",
+      "operationId": "decodeQr",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/preview-session-matches",
+      "operationId": "lookupImage",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/preview-sessions",
+      "operationId": "list_3",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/preview-sessions/{fingerprint}",
+      "operationId": "lookup",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/preview-sessions/{fingerprint}/pages/{pageNumber}",
+      "operationId": "originalPage",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reviews",
+      "operationId": "listAllReviews",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookReviewControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/admin/reviews/{reviewId}",
+      "operationId": "deleteReview_1",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/reviews/{reviewId}",
+      "operationId": "moderate",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/security-events",
+      "operationId": "listEvents",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/SecurityEventControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/stats/overview",
+      "operationId": "overview",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "automation_test/tests/overview.ui.spec.ts",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "operationId": "searchUsers",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E01",
+        "E02"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users/{userId}",
+      "operationId": "getUser",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E03"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/users/{userId}",
+      "operationId": "update",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "E04"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users/{userId}/loans",
+      "operationId": "listUserLoans",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/v6-leak-checks",
+      "operationId": "checkLeak",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/watermark-readings",
+      "operationId": "readWatermark",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/email-verification/confirm",
+      "operationId": "confirm",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "B04",
+        "B05",
+        "D02"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/helpers.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/email-verification/resend",
+      "operationId": "resend",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/google",
+      "operationId": "loginWithGoogle",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/login",
+      "operationId": "login",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "B06",
+        "B07",
+        "D03"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/helpers.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/logout",
+      "operationId": "logout",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "H01"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/password-reset/confirm",
+      "operationId": "confirmPasswordReset",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/password-reset/request",
+      "operationId": "requestPasswordReset",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/refresh",
+      "operationId": "refresh",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "H02"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/auth/register",
+      "operationId": "register",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "B01",
+        "B02",
+        "B03",
+        "D01"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/helpers.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/books",
+      "operationId": "searchBooks",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "A02",
+        "A03",
+        "A03b"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookReviewControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/books/{bookId}",
+      "operationId": "getBook",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "A04",
+        "A05"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/books/{bookId}/preview/events",
+      "operationId": "event",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/books/{bookId}/preview/pages/{pageNumber}",
+      "operationId": "page",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/books/{bookId}/preview/sessions",
+      "operationId": "start",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/books/{bookId}/preview/source",
+      "operationId": "source",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/books/{bookId}/reviews",
+      "operationId": "listReviews",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F11"
+      ],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/books/{bookId}/reviews/stats",
+      "operationId": "getReviewStats",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F12"
+      ],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/categories",
+      "operationId": "getCategories",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "A01"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/public/complaints",
+      "operationId": "submit",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "G02",
+        "G05"
+      ],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/complaints/{code}",
+      "operationId": "status",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "G03",
+        "G04"
+      ],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reader/files/{token}",
+      "operationId": "stream",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/RateLimitControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ReaderFileStreamControllerWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/security/SecurityHandlersTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/service/imple/CanaryTokenServiceImplTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reader/files/{token}/events",
+      "operationId": "recordEvent",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ReaderFileControllerWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/security-events",
+      "operationId": "reportEvent",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/SecurityEventControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me",
+      "operationId": "me",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "C01",
+        "C02"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/users/me",
+      "operationId": "updateProfile",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "C03"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/me/books/{bookId}/external-previews",
+      "operationId": "externalPreview",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me/books/{bookId}/reading-access",
+      "operationId": "readingAccess",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "C09"
+      ],
+      "testReferences": [
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/me/books/{bookId}/reading-links",
+      "operationId": "requestAccess",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F00",
+        "F02b",
+        "F02c"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/RateLimitControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me/books/{bookId}/review-eligibility",
+      "operationId": "checkEligibility",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me/complaints",
+      "operationId": "list_2",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/users/me/complaints",
+      "operationId": "markAllSeen",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me/complaints/unread-count",
+      "operationId": "unread",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me/loans",
+      "operationId": "listMyLoans",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "C04",
+        "C05"
+      ],
+      "testReferences": [
+        "automation_test/tests/journeys.ui.spec.ts",
+        "automation_test/tests/overview.ui.spec.ts",
+        "automation_test/tests/reader.ui.spec.ts",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/me/loans",
+      "operationId": "borrow",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "C06",
+        "C07",
+        "F01",
+        "F02"
+      ],
+      "testReferences": [
+        "automation_test/tests/journeys.ui.spec.ts",
+        "automation_test/tests/overview.ui.spec.ts",
+        "automation_test/tests/reader.ui.spec.ts",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/me/loans/{loanId}/renewals",
+      "operationId": "renew",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/users/me/loans/{loanId}/return-request",
+      "operationId": "requestReturn",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F03",
+        "F05"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/users/me/password",
+      "operationId": "changePassword",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/ControllersWebTest.java",
+        "docs/qa/tools/api_qa.sh",
+        "e2e/tests/api-rest.spec.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users/me/reviews",
+      "operationId": "listMyReviews",
+      "status": "TEST_REF_ONLY",
+      "liveChecks": [],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookReviewControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/me/reviews",
+      "operationId": "createReview",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "F09",
+        "F10"
+      ],
+      "testReferences": [
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/BookReviewControllersWebTest.java",
+        "backend/src/lms/src/test/java/com/soa/gr6/lms/controller/MissingControllerRoutesWebTest.java",
+        "docs/qa/tools/api_qa.sh"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/users/me/reviews/{reviewId}",
+      "operationId": "deleteReview",
+      "status": "COVERED_LIVE",
+      "liveChecks": [
+        "C08"
+      ],
+      "testReferences": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/users/me/reviews/{reviewId}",
+      "operationId": "updateReview",
+      "status": "NOT_COVERED",
+      "liveChecks": [],
+      "testReferences": []
+    }
+  ]
+}

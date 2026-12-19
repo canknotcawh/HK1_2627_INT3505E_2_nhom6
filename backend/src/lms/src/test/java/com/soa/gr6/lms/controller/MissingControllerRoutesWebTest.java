@@ -8,6 +8,7 @@ import com.soa.gr6.lms.controller.identity.AuthController;
 import com.soa.gr6.lms.controller.identity.EmailVerificationController;
 import com.soa.gr6.lms.controller.user.BookReviewController;
 import com.soa.gr6.lms.controller.publicapi.PublicBookController;
+import com.soa.gr6.lms.config.StrictPageableHandlerMethodArgumentResolver;
 import com.soa.gr6.lms.domain.enums.UserRole;
 import com.soa.gr6.lms.dto.AdminStatsResponse;
 import com.soa.gr6.lms.dto.AuthResponse;
@@ -31,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,9 +46,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -90,7 +94,7 @@ class MissingControllerRoutesWebTest {
                         new PublicBookController(bookService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(
-                        new PageableHandlerMethodArgumentResolver(), new AuthenticationPrincipalArgumentResolver())
+                        new StrictPageableHandlerMethodArgumentResolver(), new AuthenticationPrincipalArgumentResolver())
                 .build();
     }
 
@@ -120,6 +124,42 @@ class MissingControllerRoutesWebTest {
         mvc.perform(get("/api/v1/admin/books").param("q", "test"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title").value("Test Book"));
+    }
+
+    @Test
+    void publicBookListRejectsNegativePagination() throws Exception {
+        // Regression pin for audit check A03: OpenAPI declares minimum page=0 and size=1,
+        // so invalid values must return 400 VALIDATION_FAILED instead of being normalized.
+        mvc.perform(get("/api/v1/public/books").param("page", "-1").param("size", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.page").value("must be greater than or equal to 0"))
+                .andExpect(jsonPath("$.fieldErrors.size").value("must be greater than or equal to 1"));
+
+        verify(bookService, never()).searchBooks(isNull(), isNull(), isNull(), any(Pageable.class));
+    }
+
+    @Test
+    void publicBookListRejectsNonNumericPagination() throws Exception {
+        mvc.perform(get("/api/v1/public/books").param("page", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.page").value("invalid value"));
+
+        verify(bookService, never()).searchBooks(isNull(), isNull(), isNull(), any(Pageable.class));
+    }
+
+    @Test
+    void publicBookListAcceptsValidPagination() throws Exception {
+        when(bookService.searchBooks(isNull(), isNull(), isNull(), any(Pageable.class))).thenReturn(page(book()));
+
+        mvc.perform(get("/api/v1/public/books").param("page", "0").param("size", "2"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(bookService).searchBooks(isNull(), isNull(), isNull(), captor.capture());
+        assertThat(captor.getValue().getPageNumber()).isZero();
+        assertThat(captor.getValue().getPageSize()).isEqualTo(2);
     }
 
     @Test

@@ -932,7 +932,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -941,7 +941,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000.
+        description: Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -1034,6 +1034,24 @@ paths:
                       unsorted: true
                     totalElements: 2
                     totalPages: 1
+        '400':
+          description: 'Tham số phân trang không hợp lệ (`page` < 0 hoặc `size` < 1, hoặc không phải số). Mã: `VALIDATION_FAILED`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                VALIDATION_FAILED:
+                  summary: VALIDATION_FAILED — page âm hoặc size nhỏ hơn 1
+                  description: Gọi `GET /api/v1/public/books?page=-1&size=0` · không gửi token, trả HTTP 400
+                  value:
+                    status: 400
+                    code: VALIDATION_FAILED
+                    message: invalid request data
+                    timestamp: '2026-12-19T00:00:00Z'
+                    fieldErrors:
+                      page: must be greater than or equal to 0
+                      size: must be greater than or equal to 1
         '401':
           description: 'Chưa xác thực. Mã: `UNAUTHORIZED`.'
           content:
@@ -1209,7 +1227,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -1218,7 +1236,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -1695,7 +1713,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -1704,7 +1722,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -2980,7 +2998,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -2989,7 +3007,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -3577,7 +3595,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -3586,7 +3604,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -5584,7 +5602,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -5593,7 +5611,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -6251,7 +6269,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -6260,7 +6278,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -6413,7 +6431,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -6422,7 +6440,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -6964,7 +6982,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -6973,7 +6991,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -7121,7 +7139,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -7130,7 +7148,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -7587,7 +7605,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -7596,7 +7614,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -7774,7 +7792,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -7783,7 +7801,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -8149,7 +8167,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -8158,7 +8176,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000.
+        description: Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -8286,7 +8304,7 @@ paths:
       - name: page
         in: query
         required: false
-        description: Số trang, bắt đầu từ 0.
+        description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -8295,7 +8313,7 @@ paths:
       - name: size
         in: query
         required: false
-        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.
+        description: Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.
         schema:
           type: integer
           format: int32
@@ -15080,7 +15098,7 @@ components:
         pageNumber:
           type: integer
           format: int32
-          description: Số trang, bắt đầu từ 0.
+          description: Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.
         pageSize:
           type: integer
           format: int32

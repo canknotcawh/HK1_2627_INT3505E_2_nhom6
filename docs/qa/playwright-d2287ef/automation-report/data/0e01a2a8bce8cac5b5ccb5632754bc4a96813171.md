@@ -1,0 +1,322 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - link "Thư viện điện tử Cổng quản trị" [ref=e6] [cursor=pointer]:
+      - /url: /admin/dashboard
+      - img [ref=e8]
+      - generic [ref=e10]:
+        - generic [ref=e11]: Thư viện điện tử
+        - generic [ref=e12]: Cổng quản trị
+    - navigation [ref=e13]:
+      - link "Bảng điều khiển" [ref=e14] [cursor=pointer]:
+        - /url: /admin/dashboard
+        - generic [ref=e15]: Bảng điều khiển
+      - link "Quản lý người dùng" [ref=e16] [cursor=pointer]:
+        - /url: /admin/users
+        - generic [ref=e17]: Quản lý người dùng
+      - link "Quản lý sách" [ref=e18] [cursor=pointer]:
+        - /url: /admin/books
+        - generic [ref=e19]: Quản lý sách
+      - link "Quản lý đánh giá" [ref=e20] [cursor=pointer]:
+        - /url: /admin/reviews
+        - generic [ref=e21]: Quản lý đánh giá
+      - link "Quản lý danh mục" [ref=e22] [cursor=pointer]:
+        - /url: /admin/categories
+        - generic [ref=e23]: Quản lý danh mục
+      - link "Theo dõi bản đọc" [ref=e24] [cursor=pointer]:
+        - /url: /admin/canary
+        - generic [ref=e25]: Theo dõi bản đọc
+      - link "Quản lý mượn/trả" [ref=e26] [cursor=pointer]:
+        - /url: /admin/loans
+        - generic [ref=e27]: Quản lý mượn/trả
+      - link "Yêu cầu trả sách" [ref=e28] [cursor=pointer]:
+        - /url: /admin/return-requests
+        - generic [ref=e29]: Yêu cầu trả sách
+      - link "Truy vết rò rỉ" [ref=e30] [cursor=pointer]:
+        - /url: /admin/logs
+        - generic [ref=e31]: Truy vết rò rỉ
+      - link "Khiếu nại" [ref=e32] [cursor=pointer]:
+        - /url: /admin/complaints
+        - generic [ref=e33]: Khiếu nại
+  - generic [ref=e34]:
+    - banner [ref=e35]:
+      - heading "Quản lý sách" [level=1] [ref=e36]
+      - generic [ref=e37]:
+        - generic [ref=e38]:
+          - generic [ref=e40]: PA
+          - generic [ref=e41]:
+            - generic [ref=e42]: Playwright Admin
+            - generic [ref=e43]: Quản trị viên
+        - button "Đăng xuất" [ref=e44]:
+          - img [ref=e45]
+          - generic [ref=e48]: Đăng xuất
+    - main [ref=e49]:
+      - generic [ref=e50]:
+        - generic [ref=e51]:
+          - paragraph [ref=e52]: Thêm, cập nhật số lượng và quản lý trạng thái lưu hành của sách.
+          - button "Thêm sách" [ref=e53]:
+            - img [ref=e54]
+            - text: Thêm sách
+        - generic [ref=e55]:
+          - generic [ref=e56]:
+            - img
+            - textbox [ref=e57]:
+              - /placeholder: Tìm kiếm sách
+          - generic [ref=e58]: 28 đầu sách
+        - generic [ref=e59]:
+          - table [ref=e61]:
+            - rowgroup [ref=e69]:
+              - row "Sách ISBN Thể loại Kho Trạng thái Thao tác" [ref=e70]:
+                - columnheader "Sách" [ref=e71]
+                - columnheader "ISBN" [ref=e72]
+                - columnheader "Thể loại" [ref=e73]
+                - columnheader "Kho" [ref=e74]
+                - columnheader "Trạng thái" [ref=e75]
+                - columnheader "Thao tác" [ref=e76]
+            - rowgroup [ref=e77]:
+              - row "Playwright 0ba6d8e9-d391-4044-b191-8df2315726e3 Chưa có tác giả Chưa có PDF — — 2/2còn Ngừng lưu hành Thao tác với sách Playwright 0ba6d8e9-d391-4044-b191-8df2315726e3" [ref=e78]:
+                - cell "Playwright 0ba6d8e9-d391-4044-b191-8df2315726e3 Chưa có tác giả Chưa có PDF" [ref=e79]:
+                  - generic "Playwright 0ba6d8e9-d391-4044-b191-8df2315726e3" [ref=e80]
+                  - generic [ref=e81]:
+                    - generic "Chưa có tác giả" [ref=e82]
+                    - generic [ref=e83]: Chưa có PDF
+                - cell "—" [ref=e84]:
+                  - generic "—" [ref=e85]
+                - cell "—" [ref=e86]:
+                  - generic "—" [ref=e87]
+                - cell "2/2còn" [ref=e88]:
+                  - generic [ref=e89]: 2/2
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e90]:
+                  - generic [ref=e91]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 0ba6d8e9-d391-4044-b191-8df2315726e3" [ref=e92]:
+                  - button "Thao tác với sách Playwright 0ba6d8e9-d391-4044-b191-8df2315726e3" [ref=e94]:
+                    - img [ref=e95]
+              - row "Playwright 22693054-0866-448a-b7e7-b604bd11a307 Chưa có tác giả Chưa có PDF — — 3/3còn Ngừng lưu hành Thao tác với sách Playwright 22693054-0866-448a-b7e7-b604bd11a307" [ref=e99]:
+                - cell "Playwright 22693054-0866-448a-b7e7-b604bd11a307 Chưa có tác giả Chưa có PDF" [ref=e100]:
+                  - generic "Playwright 22693054-0866-448a-b7e7-b604bd11a307" [ref=e101]
+                  - generic [ref=e102]:
+                    - generic "Chưa có tác giả" [ref=e103]
+                    - generic [ref=e104]: Chưa có PDF
+                - cell "—" [ref=e105]:
+                  - generic "—" [ref=e106]
+                - cell "—" [ref=e107]:
+                  - generic "—" [ref=e108]
+                - cell "3/3còn" [ref=e109]:
+                  - generic [ref=e110]: 3/3
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e111]:
+                  - generic [ref=e112]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 22693054-0866-448a-b7e7-b604bd11a307" [ref=e113]:
+                  - button "Thao tác với sách Playwright 22693054-0866-448a-b7e7-b604bd11a307" [ref=e115]:
+                    - img [ref=e116]
+              - row "Playwright 3a12a177-25ef-44ca-bb1d-5a116af6687a Chưa có tác giả Chưa có PDF — — 2/2còn Ngừng lưu hành Thao tác với sách Playwright 3a12a177-25ef-44ca-bb1d-5a116af6687a" [ref=e120]:
+                - cell "Playwright 3a12a177-25ef-44ca-bb1d-5a116af6687a Chưa có tác giả Chưa có PDF" [ref=e121]:
+                  - generic "Playwright 3a12a177-25ef-44ca-bb1d-5a116af6687a" [ref=e122]
+                  - generic [ref=e123]:
+                    - generic "Chưa có tác giả" [ref=e124]
+                    - generic [ref=e125]: Chưa có PDF
+                - cell "—" [ref=e126]:
+                  - generic "—" [ref=e127]
+                - cell "—" [ref=e128]:
+                  - generic "—" [ref=e129]
+                - cell "2/2còn" [ref=e130]:
+                  - generic [ref=e131]: 2/2
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e132]:
+                  - generic [ref=e133]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 3a12a177-25ef-44ca-bb1d-5a116af6687a" [ref=e134]:
+                  - button "Thao tác với sách Playwright 3a12a177-25ef-44ca-bb1d-5a116af6687a" [ref=e136]:
+                    - img [ref=e137]
+              - row "Playwright 3ab67a49-a7fd-45ea-a4a7-9638e568faff Chưa có tác giả Chưa có PDF — — 2/2còn Ngừng lưu hành Thao tác với sách Playwright 3ab67a49-a7fd-45ea-a4a7-9638e568faff" [ref=e141]:
+                - cell "Playwright 3ab67a49-a7fd-45ea-a4a7-9638e568faff Chưa có tác giả Chưa có PDF" [ref=e142]:
+                  - generic "Playwright 3ab67a49-a7fd-45ea-a4a7-9638e568faff" [ref=e143]
+                  - generic [ref=e144]:
+                    - generic "Chưa có tác giả" [ref=e145]
+                    - generic [ref=e146]: Chưa có PDF
+                - cell "—" [ref=e147]:
+                  - generic "—" [ref=e148]
+                - cell "—" [ref=e149]:
+                  - generic "—" [ref=e150]
+                - cell "2/2còn" [ref=e151]:
+                  - generic [ref=e152]: 2/2
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e153]:
+                  - generic [ref=e154]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 3ab67a49-a7fd-45ea-a4a7-9638e568faff" [ref=e155]:
+                  - button "Thao tác với sách Playwright 3ab67a49-a7fd-45ea-a4a7-9638e568faff" [ref=e157]:
+                    - img [ref=e158]
+              - row "Playwright 3be800c9-5fab-49fc-b92c-b7d1fe500902 Chưa có tác giả Chưa có PDF — — 0/0còn Ngừng lưu hành Thao tác với sách Playwright 3be800c9-5fab-49fc-b92c-b7d1fe500902" [ref=e162]:
+                - cell "Playwright 3be800c9-5fab-49fc-b92c-b7d1fe500902 Chưa có tác giả Chưa có PDF" [ref=e163]:
+                  - generic "Playwright 3be800c9-5fab-49fc-b92c-b7d1fe500902" [ref=e164]
+                  - generic [ref=e165]:
+                    - generic "Chưa có tác giả" [ref=e166]
+                    - generic [ref=e167]: Chưa có PDF
+                - cell "—" [ref=e168]:
+                  - generic "—" [ref=e169]
+                - cell "—" [ref=e170]:
+                  - generic "—" [ref=e171]
+                - cell "0/0còn" [ref=e172]:
+                  - generic [ref=e173]: 0/0
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e174]:
+                  - generic [ref=e175]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 3be800c9-5fab-49fc-b92c-b7d1fe500902" [ref=e176]:
+                  - button "Thao tác với sách Playwright 3be800c9-5fab-49fc-b92c-b7d1fe500902" [ref=e178]:
+                    - img [ref=e179]
+              - row "Playwright 3f284acf-dee6-4476-aa9a-a428d5fcc829 Chưa có tác giả Chưa có PDF — Playwright ced340af-863e-4c76-860c-52b46b51883e 1/1còn Ngừng lưu hành Thao tác với sách Playwright 3f284acf-dee6-4476-aa9a-a428d5fcc829" [ref=e183]:
+                - cell "Playwright 3f284acf-dee6-4476-aa9a-a428d5fcc829 Chưa có tác giả Chưa có PDF" [ref=e184]:
+                  - generic "Playwright 3f284acf-dee6-4476-aa9a-a428d5fcc829" [ref=e185]
+                  - generic [ref=e186]:
+                    - generic "Chưa có tác giả" [ref=e187]
+                    - generic [ref=e188]: Chưa có PDF
+                - cell "—" [ref=e189]:
+                  - generic "—" [ref=e190]
+                - cell "Playwright ced340af-863e-4c76-860c-52b46b51883e" [ref=e191]:
+                  - generic "Playwright ced340af-863e-4c76-860c-52b46b51883e" [ref=e192]
+                - cell "1/1còn" [ref=e193]:
+                  - generic [ref=e194]: 1/1
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e195]:
+                  - generic [ref=e196]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 3f284acf-dee6-4476-aa9a-a428d5fcc829" [ref=e197]:
+                  - button "Thao tác với sách Playwright 3f284acf-dee6-4476-aa9a-a428d5fcc829" [ref=e199]:
+                    - img [ref=e200]
+              - row "Playwright 480e2b01-873e-4660-9c5f-d299f2b027e5 Chưa có tác giả Chưa có PDF — — 2/2còn Ngừng lưu hành Thao tác với sách Playwright 480e2b01-873e-4660-9c5f-d299f2b027e5" [ref=e204]:
+                - cell "Playwright 480e2b01-873e-4660-9c5f-d299f2b027e5 Chưa có tác giả Chưa có PDF" [ref=e205]:
+                  - generic "Playwright 480e2b01-873e-4660-9c5f-d299f2b027e5" [ref=e206]
+                  - generic [ref=e207]:
+                    - generic "Chưa có tác giả" [ref=e208]
+                    - generic [ref=e209]: Chưa có PDF
+                - cell "—" [ref=e210]:
+                  - generic "—" [ref=e211]
+                - cell "—" [ref=e212]:
+                  - generic "—" [ref=e213]
+                - cell "2/2còn" [ref=e214]:
+                  - generic [ref=e215]: 2/2
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e216]:
+                  - generic [ref=e217]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 480e2b01-873e-4660-9c5f-d299f2b027e5" [ref=e218]:
+                  - button "Thao tác với sách Playwright 480e2b01-873e-4660-9c5f-d299f2b027e5" [ref=e220]:
+                    - img [ref=e221]
+              - row "Playwright 4ca7e99b-3aa2-41e1-b82d-e66ec62ec59a Chưa có tác giả Chưa có PDF — — 2/2còn Ngừng lưu hành Thao tác với sách Playwright 4ca7e99b-3aa2-41e1-b82d-e66ec62ec59a" [ref=e225]:
+                - cell "Playwright 4ca7e99b-3aa2-41e1-b82d-e66ec62ec59a Chưa có tác giả Chưa có PDF" [ref=e226]:
+                  - generic "Playwright 4ca7e99b-3aa2-41e1-b82d-e66ec62ec59a" [ref=e227]
+                  - generic [ref=e228]:
+                    - generic "Chưa có tác giả" [ref=e229]
+                    - generic [ref=e230]: Chưa có PDF
+                - cell "—" [ref=e231]:
+                  - generic "—" [ref=e232]
+                - cell "—" [ref=e233]:
+                  - generic "—" [ref=e234]
+                - cell "2/2còn" [ref=e235]:
+                  - generic [ref=e236]: 2/2
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e237]:
+                  - generic [ref=e238]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 4ca7e99b-3aa2-41e1-b82d-e66ec62ec59a" [ref=e239]:
+                  - button "Thao tác với sách Playwright 4ca7e99b-3aa2-41e1-b82d-e66ec62ec59a" [ref=e241]:
+                    - img [ref=e242]
+              - row "Playwright 5d1775be-85d9-4475-93ba-88de3ca48ef3 Chưa có tác giả Chưa có PDF — — 2/2còn Ngừng lưu hành Thao tác với sách Playwright 5d1775be-85d9-4475-93ba-88de3ca48ef3" [ref=e246]:
+                - cell "Playwright 5d1775be-85d9-4475-93ba-88de3ca48ef3 Chưa có tác giả Chưa có PDF" [ref=e247]:
+                  - generic "Playwright 5d1775be-85d9-4475-93ba-88de3ca48ef3" [ref=e248]
+                  - generic [ref=e249]:
+                    - generic "Chưa có tác giả" [ref=e250]
+                    - generic [ref=e251]: Chưa có PDF
+                - cell "—" [ref=e252]:
+                  - generic "—" [ref=e253]
+                - cell "—" [ref=e254]:
+                  - generic "—" [ref=e255]
+                - cell "2/2còn" [ref=e256]:
+                  - generic [ref=e257]: 2/2
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e258]:
+                  - generic [ref=e259]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 5d1775be-85d9-4475-93ba-88de3ca48ef3" [ref=e260]:
+                  - button "Thao tác với sách Playwright 5d1775be-85d9-4475-93ba-88de3ca48ef3" [ref=e262]:
+                    - img [ref=e263]
+              - row "Playwright 5ff851e4-4e8b-42ff-b536-420f46971b16 Chưa có tác giả Chưa có PDF — — 1/1còn Ngừng lưu hành Thao tác với sách Playwright 5ff851e4-4e8b-42ff-b536-420f46971b16" [ref=e267]:
+                - cell "Playwright 5ff851e4-4e8b-42ff-b536-420f46971b16 Chưa có tác giả Chưa có PDF" [ref=e268]:
+                  - generic "Playwright 5ff851e4-4e8b-42ff-b536-420f46971b16" [ref=e269]
+                  - generic [ref=e270]:
+                    - generic "Chưa có tác giả" [ref=e271]
+                    - generic [ref=e272]: Chưa có PDF
+                - cell "—" [ref=e273]:
+                  - generic "—" [ref=e274]
+                - cell "—" [ref=e275]:
+                  - generic "—" [ref=e276]
+                - cell "1/1còn" [ref=e277]:
+                  - generic [ref=e278]: 1/1
+                  - text: còn
+                - cell "Ngừng lưu hành" [ref=e279]:
+                  - generic [ref=e280]: Ngừng lưu hành
+                - cell "Thao tác với sách Playwright 5ff851e4-4e8b-42ff-b536-420f46971b16" [ref=e281]:
+                  - button "Thao tác với sách Playwright 5ff851e4-4e8b-42ff-b536-420f46971b16" [ref=e283]:
+                    - img [ref=e284]
+          - generic [ref=e288]:
+            - generic [ref=e289]: Trang 1 / 3
+            - generic [ref=e290]:
+              - button "Trang trước" [disabled] [ref=e291]:
+                - img [ref=e292]
+              - button "Trang sau" [ref=e294]:
+                - img [ref=e295]
+        - dialog "Thêm sách" [ref=e297]:
+          - generic [ref=e298]:
+            - generic [ref=e299]:
+              - generic [ref=e300]:
+                - heading "Thêm sách mới" [level=2] [ref=e301]
+                - paragraph [ref=e302]: Các trường có dấu * là bắt buộc.
+              - button "Đóng biểu mẫu" [ref=e303]:
+                - img [ref=e304]
+            - generic [ref=e307]:
+              - generic [ref=e308]:
+                - text: Tên sách *
+                - textbox "Tên sách *" [active] [ref=e309]
+              - generic [ref=e310]:
+                - text: ISBN-13
+                - textbox "ISBN-13" [ref=e311]:
+                  - /placeholder: "Ví dụ: 9786041234567"
+              - generic [ref=e312]:
+                - text: Ngôn ngữ
+                - textbox "Ngôn ngữ" [ref=e313]:
+                  - /placeholder: vi hoặc en
+              - generic [ref=e314]:
+                - text: Phụ đề
+                - textbox "Phụ đề" [ref=e315]
+              - generic [ref=e316]:
+                - text: Năm xuất bản
+                - spinbutton "Năm xuất bản" [ref=e317]
+              - generic [ref=e318]:
+                - text: Số trang
+                - spinbutton "Số trang" [ref=e319]
+              - generic [ref=e320]:
+                - text: Tổng số bản *
+                - spinbutton "Tổng số bản *" [ref=e321]: "1"
+              - generic [ref=e322]:
+                - text: Số bản có sẵn *
+                - spinbutton "Số bản có sẵn *" [disabled] [ref=e323]: "1"
+              - generic [ref=e324]:
+                - text: Ảnh bìa
+                - textbox "Ảnh bìa" [ref=e325]:
+                  - /placeholder: https://...
+              - generic [ref=e326]:
+                - text: Thể loại
+                - generic [ref=e327]:
+                  - button "Playwright 35a87508-ad4e-44e8-9ef5-06f7ee29b7d5" [ref=e328]
+                  - button "Playwright c8e4ea32-7d12-47eb-a5d0-8518f9aeca06" [ref=e329]
+                  - button "Playwright ced340af-863e-4c76-860c-52b46b51883e" [ref=e330]
+                  - button "Playwright d993fb1a-7034-4c7f-b6d6-28993826cb5e" [ref=e331]
+                  - button "Playwright f59a390d-9147-42b7-8e9e-04c23a53ddaf" [ref=e332]
+                - generic [ref=e333]:
+                  - textbox "Thêm thể loại mới rồi nhấn Enter" [ref=e334]
+                  - button "Thêm" [ref=e335]
+              - generic [ref=e336]:
+                - text: Mô tả
+                - textbox "Mô tả" [ref=e337]
+            - generic [ref=e338]:
+              - button "Hủy" [ref=e339]
+              - button "Thêm sách" [ref=e340]
+```

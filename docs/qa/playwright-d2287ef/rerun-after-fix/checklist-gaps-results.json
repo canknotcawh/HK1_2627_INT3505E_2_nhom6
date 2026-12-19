@@ -1,0 +1,840 @@
+{
+  "config": {
+    "configFile": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/playwright.config.ts",
+    "rootDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.ui.spec.ts"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "api",
+        "name": "api",
+        "testDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.api.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "html"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "checklist-gaps.ui.spec.ts",
+      "file": "checklist-gaps.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Checklist bổ sung: trạng thái lỗi, quyền truy cập và bàn phím",
+          "file": "checklist-gaps.ui.spec.ts",
+          "line": 28,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Google Sign-In | Đăng nhập Google trong cấu hình test hợp lệ",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: không có Google OAuth client ID và ID token Google hợp lệ cho môi trường test; không đánh dấu PASS khi chưa chạy được luồng thật.",
+                      "location": {
+                        "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/checklist-gaps.ui.spec.ts",
+                        "line": 30,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 3,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:51.647Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: không có Google OAuth client ID và ID token Google hợp lệ cho môi trường test; không đánh dấu PASS khi chưa chạy được luồng thật.",
+                          "location": {
+                            "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/checklist-gaps.ui.spec.ts",
+                            "line": 30,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-d8ed37e2f83c088c4d48",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 29,
+              "column": 7
+            },
+            {
+              "title": "Google Sign-In | Thiếu cấu hình VITE_GOOGLE_CLIENT_ID hiển thị thông báo lỗi rõ ràng",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 578,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:51.667Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-2d4d8-n-thị-thông-báo-lỗi-rõ-ràng-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-5504a7edf86f28b58584",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 33,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Đăng nhập bạn đọc khi mất kết nối mạng",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 652,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:52.301Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-34867-ạn-đọc-khi-mất-kết-nối-mạng-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-7c4ba295916fe4b2ace3",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 41,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Đăng nhập bạn đọc khi backend trả 500",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 674,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:52.961Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-b9540-bạn-đọc-khi-backend-trả-500-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-430a99282b16003dc100",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 51,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Tìm kiếm sách khi API lỗi mạng hiển thị thông báo, không văng trang",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 793,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:53.643Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-e1714--thông-báo-không-văng-trang-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-da82687a1699eb4f0430",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 65,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Đăng nhập admin khi backend trả 500",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 620,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:54.444Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-881bf-p-admin-khi-backend-trả-500-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-ab1d94f64c3bef98fb8a",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 74,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Admin thêm sách khi backend trả 500 hiển thị lỗi trong dialog",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1619,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:55.073Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-1511a-0-hiển-thị-lỗi-trong-dialog-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-c17aa1b9062e11b4696d",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 88,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Khách chưa đăng nhập vào trang bảo vệ bị chuyển về đăng nhập",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 766,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:56.700Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-81e42-o-vệ-bị-chuyển-về-đăng-nhập-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-5c7a2ded4786517ab330",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 103,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Bạn đọc không vào được cổng quản trị, bị chuyển về cổng bạn đọc",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1183,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:57.475Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-60008-ị-bị-chuyển-về-cổng-bạn-đọc-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-7d14cdbbb7163c0b60ac",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 110,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Phiên bạn đọc hết hạn bị xóa và chuyển về đăng nhập",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1054,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:58.667Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-58c3c--xóa-và-chuyển-về-đăng-nhập-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-c6b8dfa93946e085e312",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 118,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Phiên admin hết hạn bị chuyển về đăng nhập admin",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1030,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:43:59.731Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-83e34-ị-chuyển-về-đăng-nhập-admin-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-c5bd94e5b3fbd5026322",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 129,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "Checklist bổ sung: thao tác bàn phím cơ bản",
+          "file": "checklist-gaps.ui.spec.ts",
+          "line": 141,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Bàn phím | Đăng nhập bạn đọc chỉ bằng Tab và Enter",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 752,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:44:00.770Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-94c3b-n-đọc-chỉ-bằng-Tab-và-Enter-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-5eac66a303b2c69084d9",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 142,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Đăng nhập admin chỉ bằng Tab và Enter",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 749,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:44:01.531Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-e3319-admin-chỉ-bằng-Tab-và-Enter-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-33765a3eb48b1aa5a55c",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 158,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Nhập OTP bằng bàn phím, điều hướng mũi tên và xác minh bằng Enter",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1940,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:44:02.289Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-c9419--tên-và-xác-minh-bằng-Enter-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-cd5b32bf5086c967cb62",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 174,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Đổi tên thể loại: Enter lưu, Escape hủy",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1649,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:44:04.239Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-4acdb-ể-loại-Enter-lưu-Escape-hủy-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-32feff61dcba51729fc1",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 202,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Dialog Thêm sách nhận focus và đóng bằng Escape",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1282,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:44:05.895Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-d82cd-n-focus-và-đóng-bằng-Escape-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-8845cba83c0af46046bf",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 230,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Dialog Sửa sách nhận focus và đóng bằng Escape",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1506,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-19T08:44:07.184Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-after-fix/checklist-gaps-artifacts/checklist-gaps.ui-Checklis-10af2-n-focus-và-đóng-bằng-Escape-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-ceace464eacd0d20197c",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 240,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-19T08:43:50.837Z",
+    "duration": 17912.651,
+    "expected": 16,
+    "skipped": 1,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
