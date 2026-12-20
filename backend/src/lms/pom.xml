@@ -155,7 +155,15 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.8.13</version>
+				<version>0.8.16</version>
+				<configuration>
+					<excludes>
+						<exclude>com/soa/gr6/lms/LmsApplication.class</exclude>
+						<exclude>com/soa/gr6/lms/dto/**</exclude>
+						<exclude>com/soa/gr6/lms/config/**</exclude>
+						<exclude>com/soa/gr6/lms/domain/enums/**</exclude>
+					</excludes>
+				</configuration>
 				<executions>
 					<execution>
 						<id>prepare-agent</id>
