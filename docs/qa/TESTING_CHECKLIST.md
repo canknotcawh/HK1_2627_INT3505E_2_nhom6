@@ -144,10 +144,11 @@ Ghi bổ sung từ lần chạy Playwright ngày 19/12/2026 (local, Ubuntu 26.04
 |---|---|---:|---|
 | `automation_test` toàn bộ (UI + API + spec bổ sung), lần chạy trước sửa | 88 PASS, 2 FAIL, 2 SKIP, 0 flaky (2.9 phút) | 1 | `automation-report/`, `automation-results.json`, `automation-run.log`, `automation-artifacts/` |
 | `e2e` (landing, complaint, api-rest) | 19 PASS, 0 FAIL (11.6 giây) | 0 | `e2e-report/`, `e2e-results.json`, `e2e-run.log` |
+| `automation_test` toàn bộ (UI + API + spec bổ sung), chạy lại sau sửa Escape, 21/12/2026 (93 test) | 90 PASS, 1 FAIL, 2 SKIP, 0 flaky (2.8 phút) | 1 | `rerun-full-after-fix/automation-run.log`, `rerun-full-after-fix/automation-results.json`, `rerun-full-after-fix/automation-exit-code.txt` |
 | `checklist-gaps.ui.spec.ts` sau sửa Escape (17 test) | 16 PASS, 0 FAIL, 1 SKIP (Google BLOCKED) (17.9 giây) | 0 | `rerun-after-fix/checklist-gaps-run.log`, `rerun-after-fix/checklist-gaps-results.json`, `rerun-after-fix/checklist-gaps-report/` |
 | Build admin-web sau sửa | Thành công, chỉ cảnh báo chunk > 500 kB | 0 | `rerun-after-fix/admin-web-build.log` |
 
-Toàn bộ suite `automation_test` chưa chạy lại sau khi sửa lỗi Escape; các kết quả 88/2/2 là của lần chạy trước sửa. Riêng `checklist-gaps.ui.spec.ts` đã chạy lại và đạt 16 PASS, 0 FAIL, 1 SKIP.
+Đã chạy lại toàn bộ suite `automation_test` sau khi sửa lỗi Escape (21/12/2026): 90 PASS, 1 FAIL, 2 SKIP, 0 flaky, exit 1. Các kết quả 88/2/2 là của lần chạy trước sửa. FAIL duy nhất còn lại là lỗi môi trường Python V6 (`documents.api.spec.ts`), 2 SKIP là Google BLOCKED và `leak.api.spec.ts`. Riêng `checklist-gaps.ui.spec.ts` đạt 16 PASS, 0 FAIL, 1 SKIP; cả hai test dialog Thêm sách/Sửa sách đóng bằng Escape đều PASS.
 
 ### 2. Phân loại lỗi
 
@@ -162,3 +163,39 @@ Toàn bộ suite `automation_test` chưa chạy lại sau khi sửa lỗi Escape
 - Mục “Khả năng truy cập và tương thích” **vẫn để mở**: đã kiểm thao tác bàn phím cơ bản (Tab/Enter đăng nhập main+admin, nhập OTP và mũi tên, đổi tên thể loại Enter/Escape, đóng dialog Thêm sách/Sửa sách bằng Escape) và nhãn/focus cơ bản; chưa kiểm contrast, toàn bộ luồng chỉ dùng bàn phím, desktop/mobile và Firefox/WebKit.
 - Các mục còn lại trong checklist không thay đổi: chưa có bằng chứng mới, vẫn để mở; không đổi SKIP thành PASS.
 - Dọn dẹp sau chạy lại: đã dừng backend 8186 và frontend 5273/5275, cổng đóng; Mailpit về 0 message; xóa `/tmp/pw-browsers`, `/tmp/lms-ui-storage`, `/tmp/lms-ui-preview`. Giữ DB test `lms_ui_d2287ef`. Không commit, không push.
+- Dọn dẹp sau chạy lại toàn bộ ngày 21/12/2026: đã dừng backend 8186, frontend 5273/5275 và Mailpit test; cổng đóng; Mailpit về 0 message; xóa `/tmp/pw-browsers`, `/tmp/lms-ui-storage`, `/tmp/lms-ui-preview`, `/tmp/lms-mailpit`. Giữ DB test `lms_ui_d2287ef`. Không commit, không push.
+
+## Rà soát lại JUnit và pytest — 21/12/2026
+
+Ghi bổ sung từ lần chạy lại ngày 21/12/2026 (local, PostgreSQL 18 local; mã nguồn HEAD `ac21141`, chưa commit gì thêm). Không chạm DB dev `lms`, backend dev cổng 8080, staging/Neon hay production. Thư mục log: `docs/qa/logs/2026-12-21-junit-pytest/`; báo cáo chi tiết: `docs/qa/logs/2026-12-21-junit-pytest/REPORT.md`. Các kết quả bên trên giữ nguyên, không sửa.
+
+| Nhóm | Kết quả | Exit | Log |
+|---|---|---:|---|
+| JUnit `./mvnw -B clean verify` với `LMS_IT=true` trên DB test mới | **362 test, 0 failure, 0 error, 0 skipped**; coverage check đạt; BUILD SUCCESS | 0 | `backend-mvn-verify.log` |
+| pytest page matching (Python 3.12, torch 2.7.1+cpu, có `PREVIEW_INDEX_TEST_DB=true`/`page_tests`) | **40 passed**, 0 skipped | 0 | `page-pytest.log` |
+| pytest AI leak predictor (Python 3.14) | **122 passed**, 0 skipped | 0 | `ai-pytest.log` |
+
+- **Không tìm thấy lỗi sản phẩm mới** trong JUnit và pytest; 5 lớp integration test Java trước đây skip nay chạy thật trên DB test mới và PASS, 0 SKIP.
+- Lỗi môi trường đã xử lý khi chạy: venv pytest page matching mới thiếu `torch` làm FAIL 1 test `PreprocessingTest...`; đã cài `torch==2.7.1+cpu` và chạy lại đạt 40 passed. Không phải lỗi sản phẩm.
+- Vấn đề vệ sinh bộ test (mức thấp, không sửa mã): `page-matching/spread_v6_test.py` có hàm `test_key()` nên `pytest` mặc định thu thập nhầm thành test và FAIL khi thiếu `APP_BOOK_PREVIEW_V6_TEST_KEY`; CI dùng `-o 'python_files=test_*.py'` nên không ảnh hưởng.
+- Dọn dẹp: xóa venv tạm `/tmp/lms-page-venv-20261221`, `/tmp/lms-ai-venv-20261221` và DB test tạm `lms_junit_20261221`; giữ các DB test cũ. Không commit, không push.
+
+## Bổ sung bộ test nghiêm khắc JUnit và pytest — 21/12/2026
+
+Ghi bổ sung từ lần chạy ngày 21/12/2026 (local, PostgreSQL 18 local; mã nguồn HEAD `ac21141` cộng thay đổi chưa commit). Không chạm DB dev `lms`, backend dev cổng 8080, staging/Neon hay production. Thư mục log: `docs/qa/logs/2026-12-21-strict-tests/`; báo cáo chi tiết: `docs/qa/logs/2026-12-21-strict-tests/REPORT.md`. Các kết quả bên trên giữ nguyên, không sửa.
+
+- **Test mới (91):** 6 lớp JUnit (`PasswordPolicyStrictTest`, `JwtServiceStrictTest`, `JwtSecretValidatorStrictTest`, `RateLimiterStrictTest`, `StrictPageableHandlerMethodArgumentResolverStrictTest`, `DomainBoundaryStrictTest` — 39 test); `backend/src/ai-leak-predictor/tests/test_strict_contracts.py` (32 test); `backend/src/lms/page-matching/test_strict_matching.py` (20 test). Đã rà soát, bỏ các test trùng với bộ test hiện có (108 → 91). Tập trung vào biên, đầu vào sai, token giả mạo, tranh chấp luồng, cache/buffer cực trị và hợp đồng API.
+- **Lỗi sản phẩm phát hiện, giữ nguyên chưa sửa (2):** không sửa mã nguồn sản phẩm; 2 file đã sửa tạm được hoàn tác về HEAD, các test tương ứng đánh dấu `@Disabled` kèm lý do lỗi đã biết (4 test skip).
+  - `JwtService.java`: token thiếu `exp` vẫn được chấp nhận, token thiếu `sub` gây NPE thay vì 401, `refreshTokenExpiry` nhận cả access token.
+  - `StrictPageableHandlerMethodArgumentResolver.java`: `page`/`size` có khoảng trắng (ví dụ `" 2 "`) qua kiểm tra nhưng Spring Data trả về mặc định 0/20.
+- **Kết quả:** test mới JUnit **39 test (35 PASS, 4 SKIP lỗi đã biết)**, pytest AI **32 PASS**, pytest page **20 PASS**. Hồi quy toàn bộ: JUnit **401 test (397 PASS, 4 SKIP, 0 FAIL)**; pytest AI **154 PASS**; pytest page matching **60 PASS**. Tổng 615 test: **611 PASS, 4 SKIP, 0 FAIL**.
+- Dọn dẹp: đã xóa venv tạm và DB test `lms_strict_20261221`; giữ DB test cũ. Không commit, không push.
+
+## Bổ sung test database nghiêm khắc — 21/12/2026
+
+Ghi bổ sung từ lần chạy ngày 21/12/2026 (local, PostgreSQL local; mã nguồn HEAD `ac21141` cộng thay đổi chưa commit; không sửa mã nguồn sản phẩm). Không chạm DB dev `lms`, backend dev cổng 8080, staging/Neon hay production. Thư mục log: `docs/qa/logs/2026-12-21-db-strict-tests/`; báo cáo chi tiết: `docs/qa/logs/2026-12-21-db-strict-tests/REPORT.md`. Các kết quả bên trên giữ nguyên, không sửa.
+
+- **Test DB (17):** `DatabaseConstraintStrictTest` chạy trên database tạm migrate bằng Flyway thật: kiểm tra lịch sử migration/index, CHECK/UNIQUE/FK, cascade/set-null, trigger phiên bản page matching theo từng câu lệnh. Đã rà soát, bỏ 4 test trùng/ít giá trị và các kiểm tra trùng.
+- **Test mượn đồng thời (1):** `LoanServiceConcurrencyStrictTest` cho 2 người dùng mượn bản cuối cùng qua `LoanServiceImpl` cùng thời điểm; đúng 1 lượt thành công, lượt kia nhận `NO_COPIES_AVAILABLE`; còn 0 bản khả dụng, chỉ 1 loan thuộc người thắng.
+- **Kết quả:** 2 lớp test trên **18 PASS**; hồi quy JUnit toàn bộ **419 test (415 PASS, 4 SKIP lỗi sản phẩm đã biết, 0 FAIL)**. Tổng các nhóm test hiện có: 633 test (629 PASS, 4 SKIP, 0 FAIL).
+- Dọn dẹp: đã xóa các DB tạm `lms_db_strict_check`, `lms_strict_20261221`; giữ DB test cũ. Không commit, không push.

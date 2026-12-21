@@ -1,6 +1,6 @@
 # Báo cáo Playwright UI/API — bạn đọc, quản trị và checklist bổ sung
 
-Ngày chạy: 19/12/2026 (giờ local). Mã nguồn: cây làm việc hiện tại (chưa commit gì thêm). Không chạm DB dev `lms`, backend dev cổng 8080, staging/Neon hay production.
+Ngày chạy: 19/12/2026 (giờ local); chạy lại toàn bộ suite ngày 21/12/2026. Mã nguồn: cây làm việc hiện tại (chưa commit gì thêm). Không chạm DB dev `lms`, backend dev cổng 8080, staging/Neon hay production.
 
 ## 1. Môi trường chạy
 
@@ -22,22 +22,23 @@ Ngày chạy: 19/12/2026 (giờ local). Mã nguồn: cây làm việc hiện t�
 
 | Suite | Lệnh chính | PASS | FAIL | SKIP/BLOCKED | Exit | Thời gian |
 |---|---|---:|---:|---:|---:|---:|
-| `automation_test` (UI + API + spec bổ sung) | `npx playwright test --reporter=list,html,json` | 88 | 2 | 2 | 1 | 2.9 phút |
+| `automation_test` (UI + API + spec bổ sung), lần chạy trước sửa | `npx playwright test --reporter=list,html,json` | 88 | 2 | 2 | 1 | 2.9 phút |
+| `automation_test` toàn bộ, chạy lại sau sửa Escape (21/12/2026, 93 test) | `npx playwright test --reporter=list,html,json` | 90 | 1 | 2 | 1 | 2.8 phút |
 | `e2e` (landing, complaint, api-rest) | `npx playwright test --reporter=list,html,json` | 19 | 0 | 0 | 0 | 11.6 giây |
 | Riêng `checklist-gaps.ui.spec.ts` (lần chạy sạch, trước sửa) | `npx playwright test tests/checklist-gaps.ui.spec.ts` | 14 | 1 | 1 | 1 | 21.1 giây |
 | Riêng `checklist-gaps.ui.spec.ts` (chạy lại sau sửa Escape, 19/12/2026) | `npx playwright test tests/checklist-gaps.ui.spec.ts` | 16 | 0 | 1 | 0 | 17.9 giây |
 
-Ghi chú cập nhật sau sửa: bảng trên giữ nguyên kết quả lần chạy đầy đủ trước sửa (88 PASS/2 FAIL/2 SKIP). Sau khi sửa dialog “Thêm sách”/“Sửa sách” đóng bằng Escape, chỉ chạy lại `checklist-gaps.ui.spec.ts` (17 test: 16 PASS, 0 FAIL, 1 SKIP BLOCKED, exit 0). Toàn bộ suite `automation_test` chưa chạy lại sau sửa; vì vậy 1 FAIL còn lại của `automation_test` (môi trường Python V6) và 1 SKIP (`leak.api.spec.ts`) vẫn như lần chạy đầy đủ. Bằng chứng chạy lại nằm trong `rerun-after-fix/`. Build admin-web sau sửa cũng đạt (`rerun-after-fix/admin-web-build.log`, exit 0, chỉ có cảnh báo chunk > 500 kB).
+Ghi chú cập nhật sau sửa: bảng trên giữ nguyên kết quả lần chạy đầy đủ trước sửa (88 PASS/2 FAIL/2 SKIP). Sau khi sửa dialog “Thêm sách”/“Sửa sách” đóng bằng Escape, đã chạy lại toàn bộ suite `automation_test` ngày 21/12/2026: 93 test gồm **90 PASS, 1 FAIL, 2 SKIP, 0 flaky**, exit 1, 2.8 phút. Test “Bàn phím | Dialog Thêm sách nhận focus và đóng bằng Escape” và test bổ sung “Bàn phím | Dialog Sửa sách nhận focus và đóng bằng Escape” đều PASS. FAIL còn lại duy nhất là `documents.api.spec.ts` do môi trường Python V6 (mục 3.2); 2 SKIP là Google BLOCKED và `leak.api.spec.ts` (mục 3.3). Bằng chứng chạy lại nằm trong `rerun-full-after-fix/` (log, JSON kết quả, exit code, log dịch vụ; không lưu report HTML/artifact để gọn). Trước đó chạy riêng `checklist-gaps.ui.spec.ts` sau sửa đạt 16 PASS, 0 FAIL, 1 SKIP, exit 0 (`rerun-after-fix/`). Build admin-web sau sửa cũng đạt (`rerun-after-fix/admin-web-build.log`, exit 0, chỉ có cảnh báo chunk > 500 kB).
 
-Không có test flaky trong lần chạy cuối. `e2e` chạy đủ 19/19 test.
+Không có test flaky trong lần chạy cuối. `e2e` chạy đủ 19/19 test (không chạy lại vì không đổi mã `e2e`).
 
-Chi tiết theo file của `automation_test` (lần chạy cuối):
+Chi tiết theo file của `automation_test` (lần chạy đầy đủ sau sửa, 21/12/2026):
 
 - `accounts.api.spec.ts`: 7 PASS
 - `admin-hierarchy.api.spec.ts`: 1 PASS
 - `admin-hierarchy.ui.spec.ts`: 1 PASS
 - `catalog.ui.spec.ts`: 7 PASS
-- `checklist-gaps.ui.spec.ts`: 14 PASS, 1 FAIL, 1 SKIP (BLOCKED)
+- `checklist-gaps.ui.spec.ts`: 16 PASS, 0 FAIL, 1 SKIP (BLOCKED)
 - `complaints.ui.spec.ts`: 7 PASS
 - `documents.api.spec.ts`: 3 PASS, 1 FAIL
 - `journeys.ui.spec.ts`: 8 PASS
@@ -59,7 +60,7 @@ Chi tiết theo file của `automation_test` (lần chạy cuối):
   - Nguyên nhân mã nguồn: `frontend/admin-web/src/pages/BookCatalog.tsx` (dialog `role="dialog" aria-label="Thêm sách"`/`"Sửa sách"`) không có xử lý phím `Escape`; so sánh `Categories.tsx` có xử lý `Escape` khi đổi tên.
   - Đã sửa: thêm `useEffect` lắng nghe `keydown` trên `document` khi dialog mở; phím `Escape` gọi `preventDefault()` và đóng dialog nếu không đang lưu (`saving`). Áp dụng cho cả dialog Thêm sách và Sửa sách vì dùng chung trạng thái `formOpen`.
   - Đã bổ sung test “Bàn phím | Dialog Sửa sách nhận focus và đóng bằng Escape” bên cạnh test dialog Thêm sách.
-  - Chạy lại sau sửa: `checklist-gaps.ui.spec.ts` 16 PASS, 0 FAIL, 1 SKIP (BLOCKED Google), exit 0; cả hai test dialog Thêm sách/Sửa sách đều PASS. Bằng chứng: `rerun-after-fix/checklist-gaps-run.log`, `rerun-after-fix/checklist-gaps-results.json`, `rerun-after-fix/checklist-gaps-report/`.
+  - Chạy lại sau sửa: `checklist-gaps.ui.spec.ts` 16 PASS, 0 FAIL, 1 SKIP (BLOCKED Google), exit 0; cả hai test dialog Thêm sách/Sửa sách đều PASS. Bằng chứng: `rerun-after-fix/checklist-gaps-run.log`, `rerun-after-fix/checklist-gaps-results.json`, `rerun-after-fix/checklist-gaps-report/`. Chạy lại toàn bộ suite `automation_test` ngày 21/12/2026 cũng PASS cả hai test này (90 PASS, 1 FAIL môi trường, 2 SKIP, 0 flaky, exit 1); bằng chứng: `rerun-full-after-fix/`.
   - Bằng chứng lỗi ban đầu (giữ nguyên, không sửa): `automation-artifacts/checklist-gaps.ui-Checklis-d82cd-n-focus-và-đóng-bằng-Escape-chromium/` gồm `test-failed-1.png`, `error-context.md`, `trace.zip`.
 
 ### 3.2 Lỗi môi trường (1)
@@ -78,7 +79,7 @@ Chi tiết theo file của `automation_test` (lần chạy cuối):
 
 ## 4. Kịch bản bổ sung so với checklist
 
-File mới: `automation_test/tests/checklist-gaps.ui.spec.ts` (lần chạy đầu 16 test: 14 PASS, 1 FAIL lỗi sản phẩm, 1 SKIP BLOCKED; sau khi sửa và bổ sung test Sửa sách: 17 test, 16 PASS, 0 FAIL, 1 SKIP BLOCKED).
+File mới: `automation_test/tests/checklist-gaps.ui.spec.ts` (lần chạy đầu 16 test: 14 PASS, 1 FAIL lỗi sản phẩm, 1 SKIP BLOCKED; sau khi sửa và bổ sung test Sửa sách: 17 test, 16 PASS, 0 FAIL, 1 SKIP BLOCKED; toàn bộ suite sau sửa: 90 PASS, 1 FAIL, 2 SKIP, 0 flaky).
 
 - **Email xác thực / reset qua Mailpit:** đã có sẵn trong `mail.ui.spec.ts` và chạy thật trong lần này — PASS toàn bộ chuỗi: đăng ký nhận OTP, từ chối OTP sai, gửi lại email (chờ cooldown UI), xác minh OTP, đăng xuất/đăng nhập, quên mật khẩu qua liên kết email, đổi mật khẩu qua hồ sơ rồi đăng nhập lại. Không tạo kịch bản trùng lặp.
 - **Đăng nhập Google:** kịch bản luồng thật BLOCKED/SKIP (thiếu cấu hình test hợp lệ); kịch bản trạng thái thiếu cấu hình PASS.
@@ -98,6 +99,7 @@ Thư mục `docs/qa/playwright-d2287ef/`:
 - `e2e-report/index.html`, `e2e-results.json`, `e2e-run.log`, `e2e-exit-code.txt`, `e2e-artifacts/`.
 - Log dịch vụ test: `backend-8186.log`, `main-web-5273.log`, `admin-web-5275.log`.
 - Chạy lại sau sửa Escape: `rerun-after-fix/checklist-gaps-run.log`, `rerun-after-fix/checklist-gaps-results.json`, `rerun-after-fix/checklist-gaps-exit-code.txt`, `rerun-after-fix/checklist-gaps-report/`, `rerun-after-fix/checklist-gaps-artifacts/`, `rerun-after-fix/admin-web-build.log`, và log dịch vụ `rerun-after-fix/backend-8186.log`, `rerun-after-fix/main-web-5273.log`, `rerun-after-fix/admin-web-5275.log`.
+- Chạy lại toàn bộ `automation_test` sau sửa Escape (21/12/2026): `rerun-full-after-fix/automation-run.log`, `rerun-full-after-fix/automation-results.json`, `rerun-full-after-fix/automation-exit-code.txt`, và log dịch vụ `rerun-full-after-fix/backend-8186.log`, `rerun-full-after-fix/main-web-5273.log`, `rerun-full-after-fix/admin-web-5275.log`, `rerun-full-after-fix/mailpit.log`. Đã xóa `automation-report/` và `automation-artifacts/` (ảnh chụp/HTML sinh tự động, ~16 MB) để gọn commit; kết quả chi tiết vẫn có trong `automation-results.json`.
 
 Cách mở report HTML: `cd automation_test && npx playwright show-report ../docs/qa/playwright-d2287ef/automation-report` (hoặc đường dẫn `e2e-report`, `checklist-gaps-report`). Trace: `npx playwright show-trace <trace.zip>`.
 
@@ -106,3 +108,5 @@ Cách mở report HTML: `cd automation_test && npx playwright show-report ../doc
 Đã dừng backend test 8186 và hai frontend test 5273/5275; Mailpit về 0 message; xóa thư mục tạm `/tmp/pw-browsers`, `/tmp/lms-ui-storage`, `/tmp/lms-ui-preview`. Giữ DB test `lms_ui_d2287ef` và các tài khoản test tổng hợp để có thể chạy lại. Không sửa báo cáo/bằng chứng cũ, không commit, không push.
 
 Sau lần chạy lại ngày 19/12/2026: đã dừng lại backend 8186 và hai frontend 5273/5275, xóa thư mục tạm `/tmp/pw-browsers`, `/tmp/lms-ui-storage`, `/tmp/lms-ui-preview`, Mailpit về 0 message. DB test `lms_ui_d2287ef` vẫn được giữ; sách test tạo cho kịch bản Sửa sách đã được chuyển trạng thái RETIRED (không xóa).
+
+Sau lần chạy lại toàn bộ ngày 21/12/2026: đã dừng backend 8186, hai frontend 5273/5275 và Mailpit test; xóa thư mục tạm `/tmp/pw-browsers`, `/tmp/lms-ui-storage`, `/tmp/lms-ui-preview`, `/tmp/lms-mailpit`; Mailpit về 0 message. DB test `lms_ui_d2287ef` vẫn được giữ. Không sửa báo cáo/bằng chứng cũ, không commit, không push.
