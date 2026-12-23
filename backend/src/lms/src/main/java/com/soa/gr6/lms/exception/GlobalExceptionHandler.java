@@ -77,6 +77,11 @@ public class GlobalExceptionHandler {
         return validationFailed(Map.of(e.getName(), "invalid value"));
     }
 
+    @ExceptionHandler(InvalidPaginationException.class)
+    public ResponseEntity<ApiError> handleInvalidPagination(InvalidPaginationException e) {
+        return validationFailed(e.getFieldErrors());
+    }
+
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException e) {
         return validationFailed(Map.of(e.getParameterName(), "is required"));

@@ -1,0 +1,8 @@
+OS: Linux cank-LOQ-15IAX9 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+Node: v24.24.0
+automation_test @playwright/test: Version 1.58.2
+e2e @playwright/test: Version 1.65.2
+Chromium binary used: /home/cank/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome
+Chromium version: Google Chrome for Testing 156.0.8078.4 
+Headless shell: Google Chrome for Testing 156.0.8078.4
+Installed cache: chromium-1248 chromium-1255 chromium_headless_shell-1248 chromium_headless_shell-1255 ffmpeg-1013 

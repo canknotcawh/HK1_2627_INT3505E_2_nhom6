@@ -196,11 +196,8 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
         }
         Book book = bookRepository.findById(bookId).orElseThrow(() -> new BookNotFoundException(bookId));
 
-        BookFileKind kind = purpose == CanaryPurpose.READ ? BookFileKind.FULL : BookFileKind.PREVIEW;
-        BookFile file = bookFileRepository
-                .findByBookIdAndKindAndStatus(bookId, kind, BookFileStatus.ACTIVE)
-                .orElseThrow(() -> new ApiException(ErrorCode.BOOK_FILE_NOT_AVAILABLE));
-
+        // F-03: với READ, kiểm tra khoản mượn trước để sách chưa có PDF và chưa mượn trả 403 LOAN_REQUIRED,
+        // không lộ trạng thái tệp cho người dùng chưa mượn.
         Loan loan = null;
         if (purpose == CanaryPurpose.READ) {
             loan = loanRepository
@@ -208,6 +205,11 @@ public class CanaryTokenServiceImpl implements CanaryTokenService {
                             userId, bookId, List.of(LoanStatus.ACTIVE, LoanStatus.OVERDUE, LoanStatus.PENDING_RETURN))
                     .orElseThrow(() -> new ApiException(ErrorCode.LOAN_REQUIRED));
         }
+
+        BookFileKind kind = purpose == CanaryPurpose.READ ? BookFileKind.FULL : BookFileKind.PREVIEW;
+        BookFile file = bookFileRepository
+                .findByBookIdAndKindAndStatus(bookId, kind, BookFileStatus.ACTIVE)
+                .orElseThrow(() -> new ApiException(ErrorCode.BOOK_FILE_NOT_AVAILABLE));
 
         Instant now = Instant.now();
         Duration ttl = purpose == CanaryPurpose.READ ? readTtl : previewTtl;

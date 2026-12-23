@@ -1,0 +1,4140 @@
+{
+  "config": {
+    "configFile": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/playwright.config.ts",
+    "rootDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.ui.spec.ts"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "api",
+        "name": "api",
+        "testDir": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.api.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "html"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "admin-hierarchy.ui.spec.ts",
+      "file": "admin-hierarchy.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Phân cấp quản trị Cha-Con trên admin-web",
+          "file": "admin-hierarchy.ui.spec.ts",
+          "line": 49,
+          "column": 6,
+          "specs": [
+            {
+              "title": "UI phân cấp admin: khóa thao tác với root/nhánh khác, cho phép cấp dưới và re-parent khi hạ quyền",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6664,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:28.947Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/admin-hierarchy.ui-Phân-cấ-a3fbf-i-và-re-parent-khi-hạ-quyền-chromium/test-finished-1.png"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/admin-hierarchy.ui-Phân-cấ-a3fbf-i-và-re-parent-khi-hạ-quyền-chromium/test-finished-2.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "67e5ca48a70761bdd15b-c73512089828c8afaaed",
+              "file": "admin-hierarchy.ui.spec.ts",
+              "line": 50,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "catalog.ui.spec.ts",
+      "file": "catalog.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-21 | Admin thêm, sửa tựa sách và bạn đọc tìm thấy tựa mới",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2729,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:35.836Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-21-Admin-thê-3dc57-và-bạn-đọc-tìm-thấy-tựa-mới-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-21-Admin-thê-3dc57-và-bạn-đọc-tìm-thấy-tựa-mới-chromium/test-finished-2.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-66dfd5aebbf873ec3b13",
+          "file": "catalog.ui.spec.ts",
+          "line": 19,
+          "column": 5
+        },
+        {
+          "title": "TC-22 | Số bản chỉnh trong cổng quản trị được lưu sau khi tải lại",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1924,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:38.575Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-22-Số-bản-ch-70428-rị-được-lưu-sau-khi-tải-lại-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-f0a641212de55e4a8064",
+          "file": "catalog.ui.spec.ts",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "title": "TC-23 | Ngừng lưu hành rồi khôi phục sách còn bản",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2964,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:40.507Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-23-Ngừng-lưu-hành-rồi-khôi-phục-sách-còn-bản-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-23-Ngừng-lưu-hành-rồi-khôi-phục-sách-còn-bản-chromium/test-finished-2.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-1fd7f9fb35ec8213aef0",
+          "file": "catalog.ui.spec.ts",
+          "line": 75,
+          "column": 5
+        },
+        {
+          "title": "TC-25 và TC-27 | Thêm, đổi tên rồi xóa thể loại rỗng",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2257,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:43.480Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-25-và-TC-27-Thêm-đổi-tên-rồi-xóa-thể-loại-rỗng-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-0c1783b52bf6d8c65dd6",
+          "file": "catalog.ui.spec.ts",
+          "line": 108,
+          "column": 5
+        },
+        {
+          "title": "main-web 19, 55 | Tìm thể loại theo tên và lọc sách",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 980,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:45.746Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-main-web-19-55-Tìm-thể-loại-theo-tên-và-lọc-sách-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-e6d05acbd27234507508",
+          "file": "catalog.ui.spec.ts",
+          "line": 152,
+          "column": 5
+        },
+        {
+          "title": "TC-63 | Đối chiếu chỉ số tổng quan với sách và lượt mượn mẫu",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1272,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:46.735Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-63-Đối-chiếu-8f3cb-n-với-sách-và-lượt-mượn-mẫu-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-c4475f55874ae7acbd69",
+          "file": "catalog.ui.spec.ts",
+          "line": 181,
+          "column": 5
+        },
+        {
+          "title": "TC-60 | Giao diện hiển thị lỗi 503 khi xếp hạng nghi vấn",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1172,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:51:48.015Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/catalog.ui-TC-60-Giao-diện-7e969-i-503-khi-xếp-hạng-nghi-vấn-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3d31f5f03e6528b27-92b392868f81e346904a",
+          "file": "catalog.ui.spec.ts",
+          "line": 207,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "checklist-gaps.ui.spec.ts",
+      "file": "checklist-gaps.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Checklist bổ sung: trạng thái lỗi, quyền truy cập và bàn phím",
+          "file": "checklist-gaps.ui.spec.ts",
+          "line": 28,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Google Sign-In | Đăng nhập Google trong cấu hình test hợp lệ",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: không có Google OAuth client ID và ID token Google hợp lệ cho môi trường test; không đánh dấu PASS khi chưa chạy được luồng thật.",
+                      "location": {
+                        "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/checklist-gaps.ui.spec.ts",
+                        "line": 30,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:49.200Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: không có Google OAuth client ID và ID token Google hợp lệ cho môi trường test; không đánh dấu PASS khi chưa chạy được luồng thật.",
+                          "location": {
+                            "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/checklist-gaps.ui.spec.ts",
+                            "line": 30,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-d8ed37e2f83c088c4d48",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 29,
+              "column": 7
+            },
+            {
+              "title": "Google Sign-In | Thiếu cấu hình VITE_GOOGLE_CLIENT_ID hiển thị thông báo lỗi rõ ràng",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 485,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:49.206Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-2d4d8-n-thị-thông-báo-lỗi-rõ-ràng-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-5504a7edf86f28b58584",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 33,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Đăng nhập bạn đọc khi mất kết nối mạng",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 629,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:49.698Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-34867-ạn-đọc-khi-mất-kết-nối-mạng-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-7c4ba295916fe4b2ace3",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 41,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Đăng nhập bạn đọc khi backend trả 500",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 669,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:50.333Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-b9540-bạn-đọc-khi-backend-trả-500-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-430a99282b16003dc100",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 51,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Tìm kiếm sách khi API lỗi mạng hiển thị thông báo, không văng trang",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 691,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:51.010Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-e1714--thông-báo-không-văng-trang-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-da82687a1699eb4f0430",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 65,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Đăng nhập admin khi backend trả 500",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 552,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:51.709Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-881bf-p-admin-khi-backend-trả-500-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-ab1d94f64c3bef98fb8a",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 74,
+              "column": 7
+            },
+            {
+              "title": "Trạng thái lỗi | Admin thêm sách khi backend trả 500 hiển thị lỗi trong dialog",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1318,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:52.267Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-1511a-0-hiển-thị-lỗi-trong-dialog-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-c17aa1b9062e11b4696d",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 88,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Khách chưa đăng nhập vào trang bảo vệ bị chuyển về đăng nhập",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 729,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:53.594Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-81e42-o-vệ-bị-chuyển-về-đăng-nhập-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-5c7a2ded4786517ab330",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 103,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Bạn đọc không vào được cổng quản trị, bị chuyển về cổng bạn đọc",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1126,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:54.331Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-60008-ị-bị-chuyển-về-cổng-bạn-đọc-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-7d14cdbbb7163c0b60ac",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 110,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Phiên bạn đọc hết hạn bị xóa và chuyển về đăng nhập",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 961,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:55.463Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-58c3c--xóa-và-chuyển-về-đăng-nhập-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-c6b8dfa93946e085e312",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 118,
+              "column": 7
+            },
+            {
+              "title": "Quyền truy cập | Phiên admin hết hạn bị chuyển về đăng nhập admin",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 947,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:56.431Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-83e34-ị-chuyển-về-đăng-nhập-admin-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-c5bd94e5b3fbd5026322",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 129,
+              "column": 7
+            }
+          ]
+        },
+        {
+          "title": "Checklist bổ sung: thao tác bàn phím cơ bản",
+          "file": "checklist-gaps.ui.spec.ts",
+          "line": 141,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Bàn phím | Đăng nhập bạn đọc chỉ bằng Tab và Enter",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 761,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:57.385Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-94c3b-n-đọc-chỉ-bằng-Tab-và-Enter-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-5eac66a303b2c69084d9",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 142,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Đăng nhập admin chỉ bằng Tab và Enter",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 698,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:58.152Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-e3319-admin-chỉ-bằng-Tab-và-Enter-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-33765a3eb48b1aa5a55c",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 158,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Nhập OTP bằng bàn phím, điều hướng mũi tên và xác minh bằng Enter",
+              "ok": true,
+              "tags": [
+                "main-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1341,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:51:58.857Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-c9419--tên-và-xác-minh-bằng-Enter-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-cd5b32bf5086c967cb62",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 174,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Đổi tên thể loại: Enter lưu, Escape hủy",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1561,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:00.205Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-4acdb-ể-loại-Enter-lưu-Escape-hủy-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-32feff61dcba51729fc1",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 202,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Dialog Thêm sách nhận focus và đóng bằng Escape",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1244,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:01.773Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-d82cd-n-focus-và-đóng-bằng-Escape-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-8845cba83c0af46046bf",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 230,
+              "column": 7
+            },
+            {
+              "title": "Bàn phím | Dialog Sửa sách nhận focus và đóng bằng Escape",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1305,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:03.025Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/checklist-gaps.ui-Checklis-10af2-n-focus-và-đóng-bằng-Escape-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d52196a8db954826b4a-ceace464eacd0d20197c",
+              "file": "checklist-gaps.ui.spec.ts",
+              "line": 240,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "complaints.ui.spec.ts",
+      "file": "complaints.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-49 | Gửi báo cáo có ảnh và tra cứu theo mã",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 929,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:04.352Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-TC-49-Gửi-báo-cáo-có-ảnh-và-tra-cứu-theo-mã-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c88f61bd77cad10536af-66d796c8b700b85e2b77",
+          "file": "complaints.ui.spec.ts",
+          "line": 22,
+          "column": 5
+        },
+        {
+          "title": "admin-web 31, 46 | Từ khiếu nại có ảnh đến truy vết, phân tích AI và phản hồi",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4106,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "Mở trang truy vết và phân tích chính ảnh đã gửi",
+                      "duration": 229
+                    },
+                    {
+                      "title": "Xếp hạng AI với sách và canary của phiên vừa truy vết",
+                      "duration": 181
+                    },
+                    {
+                      "title": "admin-web 46 | Admin phản hồi, người gửi tra cứu kết quả",
+                      "duration": 1896
+                    }
+                  ],
+                  "startTime": "2026-12-21T02:52:05.287Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-admin-web-31-244ac-ết-phân-tích-AI-và-phản-hồi-chromium/test-finished-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-admin-web-31-244ac-ết-phân-tích-AI-và-phản-hồi-chromium/test-finished-2.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c88f61bd77cad10536af-27b27f18a77319660f23",
+          "file": "complaints.ui.spec.ts",
+          "line": 36,
+          "column": 5
+        },
+        {
+          "title": "TC-50 | Tệp văn bản bị từ chối khi gửi báo cáo",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 640,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:14.993Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-TC-50-Tệp-văn-bản-bị-từ-chối-khi-gửi-báo-cáo-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c88f61bd77cad10536af-fdb1918b929ced606830",
+          "file": "complaints.ui.spec.ts",
+          "line": 230,
+          "column": 5
+        }
+      ],
+      "suites": [
+        {
+          "title": "Khiếu nại admin-web",
+          "file": "complaints.ui.spec.ts",
+          "line": 148,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin-web 45 | Xem chi tiết khiếu nại mới",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1979,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:09.400Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-Khiếu-nại-ad-0a9b0--Xem-chi-tiết-khiếu-nại-mới-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c88f61bd77cad10536af-71f51c217da28c65381d",
+              "file": "complaints.ui.spec.ts",
+              "line": 187,
+              "column": 7
+            },
+            {
+              "title": "admin-web 47 | Lọc Chờ xử lý",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1107,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:11.562Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-Khiếu-nại-admin-web-admin-web-47-Lọc-Chờ-xử-lý-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c88f61bd77cad10536af-835f7873e9a2d9caf6d4",
+              "file": "complaints.ui.spec.ts",
+              "line": 212,
+              "column": 9
+            },
+            {
+              "title": "admin-web 48 | Lọc Đã xác nhận",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1178,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:12.676Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-Khiếu-nại-ad-303fa-dmin-web-48-Lọc-Đã-xác-nhận-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c88f61bd77cad10536af-9c87d36685c1e5ecef87",
+              "file": "complaints.ui.spec.ts",
+              "line": 212,
+              "column": 9
+            },
+            {
+              "title": "admin-web 49 | Lọc Không đủ cơ sở",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1124,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:52:13.863Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/complaints.ui-Khiếu-nại-ad-8c8d7-n-web-49-Lọc-Không-đủ-cơ-sở-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c88f61bd77cad10536af-3926d625d017786729e4",
+              "file": "complaints.ui.spec.ts",
+              "line": 212,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "journeys.ui.spec.ts",
+      "file": "journeys.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Khách được yêu cầu đăng nhập khi mở /dashboard",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 533,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:15.645Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-Khách-được-yêu-cầu-đăng-nhập-khi-mở-dashboard-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-7e68763f467232c23930",
+          "file": "journeys.ui.spec.ts",
+          "line": 11,
+          "column": 7
+        },
+        {
+          "title": "Khách được yêu cầu đăng nhập khi mở /explore",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 506,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:16.188Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-Khách-được-yêu-cầu-đăng-nhập-khi-mở-explore-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-1949ea8377e37cc518b9",
+          "file": "journeys.ui.spec.ts",
+          "line": 11,
+          "column": 7
+        },
+        {
+          "title": "Khách được yêu cầu đăng nhập khi mở /history",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 563,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:16.700Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-Khách-được-yêu-cầu-đăng-nhập-khi-mở-history-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-b3d3f71abd781dc9f5d4",
+          "file": "journeys.ui.spec.ts",
+          "line": 11,
+          "column": 7
+        },
+        {
+          "title": "Khách được yêu cầu đăng nhập khi mở /profile",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 589,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:17.271Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-Khách-được-yêu-cầu-đăng-nhập-khi-mở-profile-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-9f204895ba642991acc1",
+          "file": "journeys.ui.spec.ts",
+          "line": 11,
+          "column": 7
+        },
+        {
+          "title": "TC-17 | Tìm theo từ khóa và mở đúng sách",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1037,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:17.868Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-TC-17-Tìm-theo-từ-khóa-và-mở-đúng-sách-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-480e2693e377664b9292",
+          "file": "journeys.ui.spec.ts",
+          "line": 18,
+          "column": 5
+        },
+        {
+          "title": "TC-15 | Đăng xuất và chặn truy cập trang tổng quan",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3393,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:18.913Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-TC-15-Đăng-xuất-và-chặn-truy-cập-trang-tổng-quan-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-a50314326107ef6626f3",
+          "file": "journeys.ui.spec.ts",
+          "line": 39,
+          "column": 5
+        },
+        {
+          "title": "TC-28 | Mượn sách còn bản và kiểm tra lịch sử, tồn kho",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2072,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:22.314Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-TC-28-Mượn-sác-cea89-và-kiểm-tra-lịch-sử-tồn-kho-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-b9f6f65d8a39c9f889da",
+          "file": "journeys.ui.spec.ts",
+          "line": 62,
+          "column": 5
+        },
+        {
+          "title": "admin-web 1, 44 | Cổng admin báo tài khoản chưa có quyền",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1824,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:24.393Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/journeys.ui-admin-web-1-44-a809d-báo-tài-khoản-chưa-có-quyền-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd69b7ffbe4619d34c2c-70e3469f5956f0871d29",
+          "file": "journeys.ui.spec.ts",
+          "line": 94,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "leak.ui.spec.ts",
+      "file": "leak.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-53 | Kết quả QR hiển thị đúng sách và phiên",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1719,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:26.230Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/leak.ui-TC-53-Kết-quả-QR-hiển-thị-đúng-sách-và-phiên-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c34d3a0fc6ddbe123f05-5484861c50116bd692d4",
+          "file": "leak.ui.spec.ts",
+          "line": 43,
+          "column": 7
+        },
+        {
+          "title": "TC-54 | QR không khớp, dùng kết quả V6 vượt ngưỡng",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1479,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:27.955Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/leak.ui-TC-54-QR-không-khớp-dùng-kết-quả-V6-vượt-ngưỡng-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c34d3a0fc6ddbe123f05-a528b692bb87811dc88b",
+          "file": "leak.ui.spec.ts",
+          "line": 43,
+          "column": 7
+        },
+        {
+          "title": "TC-56 | Ảnh không khớp không xác nhận phiên",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1461,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:29.440Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/leak.ui-TC-56-Ảnh-không-khớp-không-xác-nhận-phiên-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c34d3a0fc6ddbe123f05-2d7277f76fa33b43ca99",
+          "file": "leak.ui.spec.ts",
+          "line": 43,
+          "column": 7
+        },
+        {
+          "title": "TC-65 | Hiển thị phần đọc watermark theo cấu hình",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:30.908Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/leak.ui-TC-65-Hiển-thị-phần-đọc-watermark-theo-cấu-hình-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c34d3a0fc6ddbe123f05-8d68b27808a51a9ff82c",
+          "file": "leak.ui.spec.ts",
+          "line": 88,
+          "column": 5
+        },
+        {
+          "title": "TC-55, TC-57 và TC-59 | Tra CNR, xếp hạng có bằng chứng và xem lại lịch sử",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2091,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:32.241Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/leak.ui-TC-55-TC-57-và-TC--e16ad-ng-chứng-và-xem-lại-lịch-sử-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c34d3a0fc6ddbe123f05-0a1adcfa20a2b39c5556",
+          "file": "leak.ui.spec.ts",
+          "line": 122,
+          "column": 7
+        },
+        {
+          "title": "TC-58 | Xếp hạng khi không nhập trang và thời điểm",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1744,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:52:34.342Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/leak.ui-TC-58-Xếp-hạng-khi-không-nhập-trang-và-thời-điểm-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c34d3a0fc6ddbe123f05-066f38521ddcd5261c87",
+          "file": "leak.ui.spec.ts",
+          "line": 122,
+          "column": 7
+        }
+      ]
+    },
+    {
+      "title": "mail.ui.spec.ts",
+      "file": "mail.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "main-web 1, 4, 5, 6, 10, 13, 53 | Vòng đời tài khoản qua giao diện và Mailpit",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 65687,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "TC-01 | Đăng ký và nhận OTP cho tài khoản mới",
+                      "duration": 955
+                    },
+                    {
+                      "title": "TC-04, TC-05, TC-06 | Từ chối OTP sai, gửi lại và xác minh bằng mã mới",
+                      "duration": 61341
+                    },
+                    {
+                      "title": "TC-10 | Đổi mật khẩu qua liên kết email",
+                      "duration": 1749
+                    },
+                    {
+                      "title": "TC-13 | Đổi mật khẩu từ hồ sơ và đăng nhập lại",
+                      "duration": 1558
+                    }
+                  ],
+                  "startTime": "2026-12-21T02:52:36.097Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/mail.ui-main-web-1-4-5-6-1-f6321-ản-qua-giao-diện-và-Mailpit-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b91ccb0b7f63e168ca45-74c488ff94cab1db64a1",
+          "file": "mail.ui.spec.ts",
+          "line": 19,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "overview.ui.spec.ts",
+      "file": "overview.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "main-web 57 | Thẻ Đang mượn",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 595,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:41.796Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-main-web-57-Thẻ-Đang-mượn-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8c7986e85bdc70832466-9f6d394966d00fdd41e9",
+          "file": "overview.ui.spec.ts",
+          "line": 12,
+          "column": 7
+        },
+        {
+          "title": "main-web 58 | Thẻ Chờ xác nhận",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 651,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:42.398Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-main-web-58-Thẻ-Chờ-xác-nhận-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8c7986e85bdc70832466-fca21d443386d5cb9411",
+          "file": "overview.ui.spec.ts",
+          "line": 12,
+          "column": 7
+        },
+        {
+          "title": "main-web 59 | Thẻ Đã trả",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 656,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:43.055Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-main-web-59-Thẻ-Đã-trả-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8c7986e85bdc70832466-3d59432f092d9b220ee0",
+          "file": "overview.ui.spec.ts",
+          "line": 12,
+          "column": 7
+        },
+        {
+          "title": "main-web 60 | Thẻ Quá hạn",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 642,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:43.719Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-main-web-60-Thẻ-Quá-hạn-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8c7986e85bdc70832466-615e67375636901b1973",
+          "file": "overview.ui.spec.ts",
+          "line": 12,
+          "column": 7
+        }
+      ],
+      "suites": [
+        {
+          "title": "Bảng điều khiển admin-web",
+          "file": "overview.ui.spec.ts",
+          "line": 37,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin-web 32 | Lượt mượn và trả",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 829,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:44.366Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-Bảng-điều-khiể-b14a5-min-web-32-Lượt-mượn-và-trả-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8c7986e85bdc70832466-a8cde344a085f228e421",
+              "file": "overview.ui.spec.ts",
+              "line": 48,
+              "column": 7
+            },
+            {
+              "title": "admin-web 33 | Trạng thái phiếu mượn",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 695,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:45.201Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-Bảng-điều-khiể-b96e7-eb-33-Trạng-thái-phiếu-mượn-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8c7986e85bdc70832466-95c24593dc4f709b9019",
+              "file": "overview.ui.spec.ts",
+              "line": 60,
+              "column": 7
+            },
+            {
+              "title": "admin-web 34 | Sáu thẻ metric",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 708,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:45.904Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-Bảng-điều-khiể-09332-admin-web-34-Sáu-thẻ-metric-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8c7986e85bdc70832466-5ac60142202cfe9e1fa6",
+              "file": "overview.ui.spec.ts",
+              "line": 68,
+              "column": 7
+            },
+            {
+              "title": "admin-web 35 | Tình trạng kho sách",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 696,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:46.619Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-Bảng-điều-khiể-7bdcf--web-35-Tình-trạng-kho-sách-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8c7986e85bdc70832466-def2e87e400ffed4a36a",
+              "file": "overview.ui.spec.ts",
+              "line": 78,
+              "column": 7
+            },
+            {
+              "title": "admin-web 36 | Thể loại nhiều sách nhất",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 721,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:47.323Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-Bảng-điều-khiể-126f2-36-Thể-loại-nhiều-sách-nhất-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8c7986e85bdc70832466-dcde23ecd4f5cb555d41",
+              "file": "overview.ui.spec.ts",
+              "line": 91,
+              "column": 9
+            },
+            {
+              "title": "admin-web 37 | Sách được mượn nhiều nhất",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 762,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:48.050Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/overview.ui-Bảng-điều-khiể-ca95f-7-Sách-được-mượn-nhiều-nhất-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8c7986e85bdc70832466-d0c31b3dad5554a26b93",
+              "file": "overview.ui.spec.ts",
+              "line": 91,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "reader.ui.spec.ts",
+      "file": "reader.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-02 | Đăng ký trùng email",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 892,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:48.829Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-02-Đăng-ký-trùng-email-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-6d3c00253db2639cf071",
+          "file": "reader.ui.spec.ts",
+          "line": 11,
+          "column": 7
+        },
+        {
+          "title": "TC-03 | Mật khẩu đăng ký không đạt chính sách",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 747,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:49.729Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-03-Mật-khẩu-đăng-ký-không-đạt-chính-sách-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-895fb4e2c473e4ea7dcc",
+          "file": "reader.ui.spec.ts",
+          "line": 11,
+          "column": 7
+        },
+        {
+          "title": "TC-07 | Đăng nhập bạn đọc và kiểm tra đúng tài khoản",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1066,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:50.485Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-07-Đăng-nhập-bạn-đọc-và-kiểm-tra-đúng-tài-khoản-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-759ae6367008cc8be2c6",
+          "file": "reader.ui.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "TC-08 | Sai mật khẩu",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 762,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:51.558Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-08-Sai-mật-khẩu-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-5b720561e0ec380485bd",
+          "file": "reader.ui.spec.ts",
+          "line": 42,
+          "column": 5
+        },
+        {
+          "title": "TC-12 | Cập nhật họ tên và tải lại hồ sơ",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1438,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:52.326Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-12-Cập-nhật-họ-tên-và-tải-lại-hồ-sơ-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-1d5025fc40cf0eaa363f",
+          "file": "reader.ui.spec.ts",
+          "line": 51,
+          "column": 5
+        },
+        {
+          "title": "TC-18 | Tìm không có kết quả",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 687,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:53.770Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-18-Tìm-không-có-kết-quả-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-0c7b02f17583f82d4252",
+          "file": "reader.ui.spec.ts",
+          "line": 75,
+          "column": 5
+        },
+        {
+          "title": "TC-20 | Chi tiết sách không tồn tại",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 445,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:54.463Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-20-Chi-tiết-sách-không-tồn-tại-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-222f7099b0561d94b31f",
+          "file": "reader.ui.spec.ts",
+          "line": 83,
+          "column": 5
+        },
+        {
+          "title": "TC-29 | Bạn đọc không thể mượn khi sách hết bản",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1589,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:54.913Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-29-Bạn-đọc-không-thể-mượn-khi-sách-hết-bản-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-85ec9dce81435944e00f",
+          "file": "reader.ui.spec.ts",
+          "line": 88,
+          "column": 5
+        },
+        {
+          "title": "TC-39 | Sách không có PDF hoặc nguồn Google Books",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 639,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:56.507Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reader.ui-TC-39-Sách-không-có-PDF-hoặc-nguồn-Google-Books-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cda35545493a8e82d72c-e449209b0e3c53a3f689",
+          "file": "reader.ui.spec.ts",
+          "line": 109,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "reading.ui.spec.ts",
+      "file": "reading.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "main-web 54 | Xem đánh giá công khai của độc giả khác",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1385,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:57.163Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reading.ui-main-web-54-Xem-66631--công-khai-của-độc-giả-khác-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "508bad0311dae3973654-959529009dc64950cbe0",
+          "file": "reading.ui.spec.ts",
+          "line": 13,
+          "column": 5
+        },
+        {
+          "title": "main-web 56 | Xem đúng lịch sử mượn của tài khoản",
+          "ok": true,
+          "tags": [
+            "main-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:53:58.555Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/reading.ui-main-web-56-Xem-đúng-lịch-sử-mượn-của-tài-khoản-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "508bad0311dae3973654-1748e09a138835b6ce73",
+          "file": "reading.ui.spec.ts",
+          "line": 43,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "users.ui.spec.ts",
+      "file": "users.ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "admin-web 42 | Admin dùng main-web như bạn đọc",
+          "ok": true,
+          "tags": [
+            "admin-web"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2099,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:09.265Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-admin-web-42-Admin-dùng-main-web-như-bạn-đọc-chromium/test-finished-1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9ddf876ac8a8ac3a5677-1ca46ba0c4b0e984fd12",
+          "file": "users.ui.spec.ts",
+          "line": 88,
+          "column": 5
+        }
+      ],
+      "suites": [
+        {
+          "title": "Tài khoản trên admin-web",
+          "file": "users.ui.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin-web 43 | Admin mở Quản lý người dùng sau khi đăng nhập",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 895,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:53:59.890Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-Tài-khoản-trên-ad-f7f9c-gười-dùng-sau-khi-đăng-nhập-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9ddf876ac8a8ac3a5677-f6ba75a8760c3cddaaf5",
+              "file": "users.ui.spec.ts",
+              "line": 12,
+              "column": 7
+            },
+            {
+              "title": "admin-web 38 | Tra cứu tài khoản theo email và tên",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2459,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:54:00.793Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-Tài-khoản-trên-ad-3b05b-tài-khoản-theo-email-và-tên-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9ddf876ac8a8ac3a5677-e201ad699b408c6c285d",
+              "file": "users.ui.spec.ts",
+              "line": 17,
+              "column": 7
+            },
+            {
+              "title": "admin-web 39 | Tra cứu tài khoản không tồn tại",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1829,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:54:03.263Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-Tài-khoản-trên-ad-fc4bc-cứu-tài-khoản-không-tồn-tại-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9ddf876ac8a8ac3a5677-129e7afc59b213fd0ffa",
+              "file": "users.ui.spec.ts",
+              "line": 39,
+              "column": 7
+            },
+            {
+              "title": "admin-web 40 | Tạm khóa từ chi tiết người dùng",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2209,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:54:05.099Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-Tài-khoản-trên-ad-6dba5-khóa-từ-chi-tiết-người-dùng-chromium/test-finished-1.png"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-Tài-khoản-trên-ad-6dba5-khóa-từ-chi-tiết-người-dùng-chromium/test-finished-2.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9ddf876ac8a8ac3a5677-d288fe11b83c8fbf0780",
+              "file": "users.ui.spec.ts",
+              "line": 49,
+              "column": 9
+            },
+            {
+              "title": "admin-web 41 | Cấp quyền admin từ chi tiết người dùng",
+              "ok": true,
+              "tags": [
+                "admin-web"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1943,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:54:07.315Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/docs/qa/playwright-d2287ef/rerun-full-after-fix/automation-artifacts/users.ui-Tài-khoản-trên-ad-6e2b4-dmin-từ-chi-tiết-người-dùng-chromium/test-finished-1.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9ddf876ac8a8ac3a5677-38144f9b625d99e566d7",
+              "file": "users.ui.spec.ts",
+              "line": 49,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "accounts.api.spec.ts",
+      "file": "accounts.api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Phân quyền khách, độc giả và admin",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 192,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:12.215Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-47c0a5650b3d7ccbba5e",
+          "file": "accounts.api.spec.ts",
+          "line": 5,
+          "column": 5
+        },
+        {
+          "title": "TC-08, TC-14, TC-15 | API đăng nhập, làm mới và thu hồi phiên",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 225,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:12.418Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-7b913de0085ae2a87b59",
+          "file": "accounts.api.spec.ts",
+          "line": 15,
+          "column": 5
+        },
+        {
+          "title": "TC-64 | Admin tra sự kiện bảo mật theo độc giả và loại sự kiện",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 197,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:12.651Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-05bba9f85ab3e79a0ffd",
+          "file": "accounts.api.spec.ts",
+          "line": 36,
+          "column": 5
+        },
+        {
+          "title": "TC-02 và TC-03 | Từ chối đăng ký trùng email hoặc mật khẩu ngắn",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 126,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:12.853Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-fe5dc39e3ba378554c9c",
+          "file": "accounts.api.spec.ts",
+          "line": 52,
+          "column": 5
+        },
+        {
+          "title": "Cập nhật hồ sơ độc giả và khôi phục tên ban đầu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 106,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:12.985Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-73ca1738ed8426681913",
+          "file": "accounts.api.spec.ts",
+          "line": 63,
+          "column": 5
+        },
+        {
+          "title": "Đặt lại mật khẩu không tiết lộ tài khoản không tồn tại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:13.097Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-4510d31e83320c5081f6",
+          "file": "accounts.api.spec.ts",
+          "line": 76,
+          "column": 5
+        },
+        {
+          "title": "TC-61 và TC-62 | API khóa tài khoản và thay đổi quyền quản trị",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 486,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:13.107Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9f0ee9c923e61046ee12-d96af33e0f0d693b519a",
+          "file": "accounts.api.spec.ts",
+          "line": 84,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "admin-hierarchy.api.spec.ts",
+      "file": "admin-hierarchy.api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Phân cấp quản trị Cha-Con: miễn nhiễm root, kiểm tra tổ tiên, tạm khóa trung gian và re-parent khi hạ quyền",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 615,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:13.612Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1a169cef4106463ef24b-d07bb7272cdf3aca92c8",
+          "file": "admin-hierarchy.api.spec.ts",
+          "line": 50,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "documents.api.spec.ts",
+      "file": "documents.api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-50 | Báo cáo từ chối tệp văn bản",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 78,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:14.252Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "70bc6717c3d963155aeb-acdf586d51306149eaf5",
+          "file": "documents.api.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "TC-24, TC-37, TC-39, TC-42, TC-43, TC-55 | API PDF, đọc thử và canary",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 959,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mresponse\u001b[39m\u001b[2m).\u001b[22mtoBeOK\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\n\nCall log:\n\u001b[2m→ GET http://127.0.0.1:8186/api/v1/public/books/7465c3fd-b327-44ff-a556-2f4ad1bc2e6b/preview/pages/1\u001b[22m\n\u001b[2m  user-agent: Playwright/1.58.2 (x64; ubuntu 26.04) node/24.24\u001b[22m\n\u001b[2m  accept: */*\u001b[22m\n\u001b[2m  accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m  X-Preview-Token: 2db66d5f000eeeb35bd20493f47a6022429ee31085c5b2a2567f16f9ad93b42c\u001b[22m\n\u001b[2m← 503 \u001b[22m\n\u001b[2m  vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers\u001b[22m\n\u001b[2m  x-content-type-options: nosniff\u001b[22m\n\u001b[2m  x-xss-protection: 0\u001b[22m\n\u001b[2m  cache-control: no-cache, no-store, max-age=0, must-revalidate\u001b[22m\n\u001b[2m  pragma: no-cache\u001b[22m\n\u001b[2m  expires: 0\u001b[22m\n\u001b[2m  x-frame-options: DENY\u001b[22m\n\u001b[2m  content-type: application/json\u001b[22m\n\u001b[2m  transfer-encoding: chunked\u001b[22m\n\u001b[2m  date: Mon, 21 Dec 2026 02:54:15 GMT\u001b[22m\n\u001b[2m  connection: close\u001b[22m\n\nResponse text:\n\u001b[2m{\"timestamp\":\"2026-12-21T02:54:15.270Z\",\"status\":503,\"error\":\"Service Unavailable\",\"path\":\"/api/v1/public/books/7465c3fd-b327-44ff-a556-2f4ad1bc2e6b/preview/pages/1\"}\u001b[22m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mresponse\u001b[39m\u001b[2m).\u001b[22mtoBeOK\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\n\nCall log:\n\u001b[2m→ GET http://127.0.0.1:8186/api/v1/public/books/7465c3fd-b327-44ff-a556-2f4ad1bc2e6b/preview/pages/1\u001b[22m\n\u001b[2m  user-agent: Playwright/1.58.2 (x64; ubuntu 26.04) node/24.24\u001b[22m\n\u001b[2m  accept: */*\u001b[22m\n\u001b[2m  accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m  X-Preview-Token: 2db66d5f000eeeb35bd20493f47a6022429ee31085c5b2a2567f16f9ad93b42c\u001b[22m\n\u001b[2m← 503 \u001b[22m\n\u001b[2m  vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers\u001b[22m\n\u001b[2m  x-content-type-options: nosniff\u001b[22m\n\u001b[2m  x-xss-protection: 0\u001b[22m\n\u001b[2m  cache-control: no-cache, no-store, max-age=0, must-revalidate\u001b[22m\n\u001b[2m  pragma: no-cache\u001b[22m\n\u001b[2m  expires: 0\u001b[22m\n\u001b[2m  x-frame-options: DENY\u001b[22m\n\u001b[2m  content-type: application/json\u001b[22m\n\u001b[2m  transfer-encoding: chunked\u001b[22m\n\u001b[2m  date: Mon, 21 Dec 2026 02:54:15 GMT\u001b[22m\n\u001b[2m  connection: close\u001b[22m\n\nResponse text:\n\u001b[2m{\"timestamp\":\"2026-12-21T02:54:15.270Z\",\"status\":503,\"error\":\"Service Unavailable\",\"path\":\"/api/v1/public/books/7465c3fd-b327-44ff-a556-2f4ad1bc2e6b/preview/pages/1\"}\u001b[22m\n    at /home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/documents.api.spec.ts:74:24",
+                    "location": {
+                      "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/documents.api.spec.ts",
+                      "column": 24,
+                      "line": 74
+                    },
+                    "snippet": "  72 |     expect(reading.pageCount).toBe(1);\n  73 |     const page = await request.get(api(preview + '/pages/1'), { headers: { 'X-Preview-Token': reading.token } });\n> 74 |     await expect(page).toBeOK();\n     |                        ^\n  75 |     expect(page.headers()['content-type']).toContain('image/png');\n  76 |     const distributedPage = await page.body();\n  77 |     expect(distributedPage.subarray(0, 8)).toEqual(png.subarray(0, 8));"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/documents.api.spec.ts",
+                        "column": 24,
+                        "line": 74
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mresponse\u001b[39m\u001b[2m).\u001b[22mtoBeOK\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\n\nCall log:\n\u001b[2m→ GET http://127.0.0.1:8186/api/v1/public/books/7465c3fd-b327-44ff-a556-2f4ad1bc2e6b/preview/pages/1\u001b[22m\n\u001b[2m  user-agent: Playwright/1.58.2 (x64; ubuntu 26.04) node/24.24\u001b[22m\n\u001b[2m  accept: */*\u001b[22m\n\u001b[2m  accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m  X-Preview-Token: 2db66d5f000eeeb35bd20493f47a6022429ee31085c5b2a2567f16f9ad93b42c\u001b[22m\n\u001b[2m← 503 \u001b[22m\n\u001b[2m  vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers\u001b[22m\n\u001b[2m  x-content-type-options: nosniff\u001b[22m\n\u001b[2m  x-xss-protection: 0\u001b[22m\n\u001b[2m  cache-control: no-cache, no-store, max-age=0, must-revalidate\u001b[22m\n\u001b[2m  pragma: no-cache\u001b[22m\n\u001b[2m  expires: 0\u001b[22m\n\u001b[2m  x-frame-options: DENY\u001b[22m\n\u001b[2m  content-type: application/json\u001b[22m\n\u001b[2m  transfer-encoding: chunked\u001b[22m\n\u001b[2m  date: Mon, 21 Dec 2026 02:54:15 GMT\u001b[22m\n\u001b[2m  connection: close\u001b[22m\n\nResponse text:\n\u001b[2m{\"timestamp\":\"2026-12-21T02:54:15.270Z\",\"status\":503,\"error\":\"Service Unavailable\",\"path\":\"/api/v1/public/books/7465c3fd-b327-44ff-a556-2f4ad1bc2e6b/preview/pages/1\"}\u001b[22m\n\n  72 |     expect(reading.pageCount).toBe(1);\n  73 |     const page = await request.get(api(preview + '/pages/1'), { headers: { 'X-Preview-Token': reading.token } });\n> 74 |     await expect(page).toBeOK();\n     |                        ^\n  75 |     expect(page.headers()['content-type']).toContain('image/png');\n  76 |     const distributedPage = await page.body();\n  77 |     expect(distributedPage.subarray(0, 8)).toEqual(png.subarray(0, 8));\n    at /home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/documents.api.spec.ts:74:24"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:14.336Z",
+                  "annotations": [],
+                  "attachments": [],
+                  "errorLocation": {
+                    "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/documents.api.spec.ts",
+                    "column": 24,
+                    "line": 74
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "70bc6717c3d963155aeb-6ae865bab9b815b3b2fa",
+          "file": "documents.api.spec.ts",
+          "line": 42,
+          "column": 5
+        },
+        {
+          "title": "TC-40 và TC-41 | Chỉ độc giả đang mượn được cấp bản đọc toàn văn",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 328,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:15.929Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "70bc6717c3d963155aeb-0752f969c05f7bf51ab9",
+          "file": "documents.api.spec.ts",
+          "line": 134,
+          "column": 5
+        },
+        {
+          "title": "TC-49, TC-51, TC-52 | API gửi, xử lý và đánh dấu đã đọc báo cáo",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 249,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:16.270Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "70bc6717c3d963155aeb-621f28b5bbcd6135b8ca",
+          "file": "documents.api.spec.ts",
+          "line": 167,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "leak.api.spec.ts",
+      "file": "leak.api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-57, TC-58 và TC-59 | Phân tích AI trên fixture thật và đọc kết quả đã lưu",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Cần cấu hình AI và phiên đọc thử nghiệm đã ghi nhận dữ liệu trang và thời điểm.",
+                  "location": {
+                    "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/leak.api.spec.ts",
+                    "line": 20,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 3,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:16.532Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Cần cấu hình AI và phiên đọc thử nghiệm đã ghi nhận dữ liệu trang và thời điểm.",
+                      "location": {
+                        "file": "/home/cank/Desktop/HK1_2627_INT3505E_2_nhom6/automation_test/tests/leak.api.spec.ts",
+                        "line": 20,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "c81680c11e53a5cb59cf-d963c3ffc115bcfae837",
+          "file": "leak.api.spec.ts",
+          "line": 15,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "library.api.spec.ts",
+      "file": "library.api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-18 và TC-20 | Tìm kiếm rỗng và sách không tồn tại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:16.551Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2a326f7a7f5979121ae0-a0b6c19cb499d526216c",
+          "file": "library.api.spec.ts",
+          "line": 18,
+          "column": 5
+        },
+        {
+          "title": "TC-29 và TC-30 | Hai độc giả tranh bản cuối, hết bản sau khi mượn",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 317,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:16.570Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2a326f7a7f5979121ae0-1df15c2235443a555830",
+          "file": "library.api.spec.ts",
+          "line": 26,
+          "column": 5
+        },
+        {
+          "title": "TC-21, TC-22, TC-23 | API quản lý sách, số bản và lưu hành",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 290,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:16.893Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2a326f7a7f5979121ae0-ce32c15cadcf177ede76",
+          "file": "library.api.spec.ts",
+          "line": 59,
+          "column": 5
+        },
+        {
+          "title": "TC-28, TC-31, TC-32, TC-33, TC-34, TC-44, TC-45, TC-46, TC-47, TC-48 | API mượn trả và đánh giá",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 458,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:17.190Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2a326f7a7f5979121ae0-ec41dad9c3bbfb33b71d",
+          "file": "library.api.spec.ts",
+          "line": 90,
+          "column": 5
+        },
+        {
+          "title": "TC-36 | API báo mất và tìm lại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 239,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:17.655Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2a326f7a7f5979121ae0-6daec7c84f2e3f40ad49",
+          "file": "library.api.spec.ts",
+          "line": 160,
+          "column": 5
+        },
+        {
+          "title": "TC-19, TC-25, TC-26, TC-27 | API lọc, đổi tên, gộp và xóa thể loại",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 283,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:54:17.899Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2a326f7a7f5979121ae0-66ad1cca2d00f9c3ab64",
+          "file": "library.api.spec.ts",
+          "line": 184,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-21T02:51:27.871Z",
+    "duration": 170347.018,
+    "expected": 90,
+    "skipped": 2,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

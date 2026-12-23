@@ -1,0 +1,139 @@
+{"event": "start", "at": "2026-12-19T07:38:39.721921+00:00", "base": "http://127.0.0.1:8184", "db": "lms_sec_d2287ef", "tag": "a9637467"}
+{"event": "accounts-created", "emails": ["sec-admin-a9637467@lms.local", "sec-owner-a9637467@lms.local", "sec-other-a9637467@lms.local", "sec-locked-a9637467@lms.local", "sec-temp-a9637467@lms.local"]}
+{"id": "M-SETUP-BOOK", "category": "setup", "desc": "admin tao sach A", "status": "PASS", "expected": 201, "actual": 201}
+{"id": "M-SETUP-BOOK-B", "category": "setup", "desc": "admin tao sach B", "status": "PASS", "expected": 201, "actual": 201}
+{"id": "M-SETUP-PDF-A", "category": "setup", "desc": "admin upload PDF hop le cho sach A", "status": "PASS", "expected": 201, "actual": {"status": 201, "body": {"id": "90946b96-da7b-4d2b-a237-d2daa35385a0", "kind": "FULL", "originalName": "book-A.pdf", "contentType": "application/pdf", "sizeBytes": 588, "pageCount": 1, "sha256": "86e9bd7f185378195d2a17d97d289171c9f400063ed5b99fffa8a7025d82af7e", "status": "ACTIVE", "createdAt": "2026-12-19T07:38:54.350448220Z", "archivedAt": null}}}
+{"id": "M-SETUP-PDF-B", "category": "setup", "desc": "admin upload PDF hop le cho sach B", "status": "PASS", "expected": 201, "actual": {"status": 201, "body": {"id": "7b170b1b-e1a4-4dc2-87ba-ddf2b954c5e8", "kind": "FULL", "originalName": "book-B.pdf", "contentType": "application/pdf", "sizeBytes": 588, "pageCount": 1, "sha256": "86e9bd7f185378195d2a17d97d289171c9f400063ed5b99fffa8a7025d82af7e", "status": "ACTIVE", "createdAt": "2026-12-19T07:38:54.360635268Z", "archivedAt": null}}}
+{"id": "M-SETUP-LOAN", "category": "setup", "desc": "owner muon sach A", "status": "PASS", "expected": 201, "actual": 201}
+{"id": "T-VALID", "category": "token", "desc": "access token hop le truy cap /users/me", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "T-NONE", "category": "token", "desc": "khong co token -> 401", "status": "PASS", "expected": 401, "actual": {"status": 401, "code": "UNAUTHORIZED"}}
+{"id": "T-MALFORMED", "category": "token", "desc": "token sai dinh dang -> 401", "status": "PASS", "expected": 401, "actual": {"status": 401, "code": "UNAUTHORIZED"}}
+{"id": "T-TAMPERED", "category": "token", "desc": "token bi sua chu ky -> 401", "status": "PASS", "expected": 401, "actual": {"status": 401, "code": "UNAUTHORIZED"}}
+{"id": "T-REFRESH-AS-ACCESS", "category": "token", "desc": "refresh token dung nhu access token -> 401", "status": "PASS", "expected": 401, "actual": {"status": 401, "code": "UNAUTHORIZED"}}
+{"id": "T-EXPIRED", "category": "token", "desc": "access token het han -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-WRONG-SIGNATURE", "category": "token", "desc": "token ky bang khoa khac -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-ALG-NONE", "category": "token", "desc": "JWT alg=none -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-TYP-WRONG", "category": "token", "desc": "JWT typ=refresh ky hop le dung o endpoint access -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-ACCESS-AS-REFRESH", "category": "token", "desc": "access token dung o /auth/refresh -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-GHOST-USER", "category": "token", "desc": "token ky hop le nhung sub khong ton tai -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-REFRESH-ROTATE", "category": "token", "desc": "refresh token hop le duoc xoay cap moi", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "T-REFRESH-NEW-ACCESS", "category": "token", "desc": "access token moi sau refresh dung duoc", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "T-REFRESH-REUSE", "category": "token", "desc": "dung lai refresh token cu -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-REFRESH-REUSE-REVOKES-FAMILY", "category": "token", "desc": "sau khi phat hien reuse, refresh token ke nhiem (ca ho) bi thu hoi -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-LOGOUT", "category": "token", "desc": "logout tra 204", "status": "PASS", "expected": 204, "actual": 204}
+{"id": "T-LOGOUT-REVOKED", "category": "token", "desc": "refresh sau logout -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "T-LOGOUT-IDEMPOTENT", "category": "token", "desc": "logout token rac tra 204 (khong lo thong tin)", "status": "PASS", "expected": 204, "actual": 204}
+{"id": "L-SUSPEND", "category": "locked", "desc": "admin khoa tai khoan locked", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "L-ACCESS-TOKEN", "category": "locked", "desc": "access token con han cua tai khoan bi khoa -> 403 ACCOUNT_DISABLED", "status": "PASS", "expected": "403 ACCOUNT_DISABLED", "actual": {"status": 403, "code": "ACCOUNT_DISABLED"}}
+{"id": "L-REFRESH", "category": "locked", "desc": "refresh token cua tai khoan bi khoa -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "L-LOGIN-CORRECT", "category": "locked", "desc": "dang nhap dung mat khau tai khoan bi khoa -> 403 ACCOUNT_DISABLED", "status": "PASS", "expected": "403 ACCOUNT_DISABLED", "actual": {"status": 403, "code": "ACCOUNT_DISABLED"}}
+{"id": "L-LOGIN-WRONG", "category": "locked", "desc": "dang nhap sai mat khau tai khoan bi khoa -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "L-OLD-ACCESS-AFTER-REACTIVATE", "category": "observation", "desc": "access token cu sau khi mo khoa lai", "data": {"status": 200}}
+{"id": "L-REACTIVATE-LOGIN", "category": "locked", "desc": "sau mo khoa dang nhap lai duoc", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "R-PROMOTE", "category": "role", "desc": "admin nang other thanh ADMIN", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "R-PROMOTED-OLD-TOKEN", "category": "observation", "desc": "token cu cua other sau khi duoc nang ADMIN", "data": {"status": 200}}
+{"id": "R-DEMOTE", "category": "role", "desc": "admin ha other ve USER", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "R-DEMOTED-OLD-TOKEN", "category": "role", "desc": "token cu bi tu choi quyen admin ngay sau khi ha quyen -> 403", "status": "PASS", "expected": 403, "actual": {"status": 403, "code": "FORBIDDEN"}}
+{"id": "AC-ME-GUEST", "category": "matrix", "desc": "/users/me khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ME-OWNER", "category": "matrix", "desc": "/users/me owner -> 200 dung email cua minh", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ME-OTHER", "category": "matrix", "desc": "/users/me other -> 200 chi thay chinh minh", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ME-ADMIN", "category": "matrix", "desc": "/users/me admin -> 200 dung email admin", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ME-PATCH-FIELDS", "category": "matrix", "desc": "PATCH /users/me chi doi fullName, bo qua role/email/id", "status": "PASS", "expected": "200, khong doi role/email/id", "actual": {"status": 200, "body": {"id": "7dab9eeb-4525-41db-964e-a3c74618ddd7", "fullName": "Owner Renamed", "email": "sec-owner-a9637467@lms.local", "role": "USER"}}}
+{"id": "AC-LOANS-GUEST", "category": "matrix", "desc": "/users/me/loans khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-LOANS-OWNER", "category": "matrix", "desc": "/users/me/loans owner thay khoan muon cua minh", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-LOANS-OTHER", "category": "matrix", "desc": "/users/me/loans other khong thay khoan muon cua owner", "status": "PASS", "expected": "200, khong co loan owner", "actual": 200}
+{"id": "AC-LOANS-ADMIN", "category": "matrix", "desc": "/users/me/loans admin -> 200 (chi cua minh)", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-LOAN-RETURN-OTHER", "category": "matrix", "desc": "other thao tac khoan muon owner -> 404 LOAN_NOT_FOUND", "status": "PASS", "expected": "404 LOAN_NOT_FOUND", "actual": {"status": 404, "code": "LOAN_NOT_FOUND"}}
+{"id": "AC-LOAN-RENEW-OTHER", "category": "matrix", "desc": "other thao tac khoan muon owner -> 404 LOAN_NOT_FOUND", "status": "PASS", "expected": "404 LOAN_NOT_FOUND", "actual": {"status": 404, "code": "LOAN_NOT_FOUND"}}
+{"id": "AC-LOAN-RETURN-GUEST", "category": "matrix", "desc": "khach goi return-request -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "M-RETURN-REQUEST", "category": "setup", "desc": "owner gui yeu cau tra", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "M-RETURN-CONFIRM", "category": "setup", "desc": "admin xac nhan da tra", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "M-REVIEW-CREATE", "category": "setup", "desc": "owner tao danh gia sau khi tra sach", "status": "PASS", "expected": 201, "actual": {"status": 201, "body": {"id": "ae5482dc-8ed3-4199-8849-fc2c6dacd5ce", "bookId": "f77404dc-2911-4c01-acf4-f229fa2c1912", "userId": "7dab9eeb-4525-41db-964e-a3c74618ddd7", "userName": "Owner Renamed", "rating": 5, "comment": "good review text", "status": "VISIBLE", "createdAt": "2026-12-19T07:38:54.927314171Z", "updatedAt": "2026-12-19T07:38:54.927314171Z"}}}
+{"id": "AC-REVIEW-UPDATE-OTHER", "category": "matrix", "desc": "other sua danh gia cua owner -> 403", "status": "PASS", "expected": "403 REVIEW_FORBIDDEN", "actual": {"status": 403, "code": "REVIEW_FORBIDDEN"}}
+{"id": "AC-REVIEW-DELETE-OTHER", "category": "matrix", "desc": "other xoa danh gia cua owner -> 403", "status": "PASS", "expected": "403 REVIEW_FORBIDDEN", "actual": {"status": 403, "code": "REVIEW_FORBIDDEN"}}
+{"id": "AC-REVIEW-UPDATE-OWNER", "category": "matrix", "desc": "owner sua danh gia cua minh -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-REVIEW-UPDATE-GUEST", "category": "matrix", "desc": "khach sua danh gia -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-REVIEW-LIST-OTHER", "category": "matrix", "desc": "/users/me/reviews other khong thay danh gia owner", "status": "PASS", "expected": "200 khong co review owner", "actual": 200}
+{"id": "AC-ADMIN-REVIEW-HIDE", "category": "matrix", "desc": "admin an danh gia qua /admin/reviews -> 204", "status": "PASS", "expected": 204, "actual": 204}
+{"id": "AC-PUBLIC-REVIEW-HIDDEN", "category": "matrix", "desc": "danh gia bi an khong xuat hien cong khai", "status": "PASS", "expected": "khong co review", "actual": 200}
+{"id": "AC-ADMIN-REVIEW-RESTORE", "category": "observation", "desc": "admin phuc hoi danh gia", "data": {"status": 204}}
+{"id": "M-COMPLAINT-CREATE", "category": "setup", "desc": "khach/owner gui khieu nai hop le -> 201", "status": "PASS", "expected": 201, "actual": 201}
+{"id": "M-COMPLAINT-LIST", "category": "setup", "desc": "admin thay khieu nai vua tao", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-COMPLAINT-PUBLIC-OWNER", "category": "matrix", "desc": "tra cuu khieu nai dung email -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-COMPLAINT-PUBLIC-WRONG", "category": "matrix", "desc": "tra cuu khieu nai sai email -> 404, khong lo thong tin", "status": "PASS", "expected": 404, "actual": 404}
+{"id": "AC-COMPLAINT-MINE-OWNER", "category": "matrix", "desc": "/users/me/complaints owner thay khieu nai cua minh", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-COMPLAINT-MINE-OTHER", "category": "matrix", "desc": "/users/me/complaints other khong thay khieu nai cua owner", "status": "PASS", "expected": "200 khong co khieu nai owner", "actual": 200}
+{"id": "AC-COMPLAINT-MINE-ADMIN", "category": "matrix", "desc": "/users/me/complaints admin khong thay khieu nai cua owner", "status": "PASS", "expected": "200 khong co khieu nai owner", "actual": 200}
+{"id": "AC-COMPLAINT-MINE-GUEST", "category": "matrix", "desc": "/users/me/complaints khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-COMPLAINT-IMAGE-USER", "category": "matrix", "desc": "user thu tai anh khieu nai admin -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-COMPLAINT-IMAGE-ADMIN", "category": "matrix", "desc": "admin tai anh khieu nai -> 200 image/png", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-COMPLAINT-MARKSEEN-OTHER", "category": "matrix", "desc": "other danh dau da xem khong anh huong khieu nai owner", "status": "PASS", "expected": "204 va reporter_seen_at NULL", "actual": {"status": 204, "seen": "NULL"}}
+{"id": "AC-ADMIN-users-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/users khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-users-USER", "category": "matrix", "desc": "GET /api/v1/admin/users user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-users-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/users tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-users-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/users admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-books-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/books khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-books-USER", "category": "matrix", "desc": "GET /api/v1/admin/books user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-books-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/books tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-books-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/books admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-loans-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/loans khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-loans-USER", "category": "matrix", "desc": "GET /api/v1/admin/loans user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-loans-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/loans tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-loans-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/loans admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-complaints-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/complaints khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-complaints-USER", "category": "matrix", "desc": "GET /api/v1/admin/complaints user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-complaints-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/complaints tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-complaints-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/complaints admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-security-events-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/security-events khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-security-events-USER", "category": "matrix", "desc": "GET /api/v1/admin/security-events user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-security-events-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/security-events tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-security-events-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/security-events admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-canary-tokens-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/canary-tokens khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-canary-tokens-USER", "category": "matrix", "desc": "GET /api/v1/admin/canary-tokens user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-canary-tokens-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/canary-tokens tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-canary-tokens-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/canary-tokens admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-stats-overview-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/stats/overview khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-stats-overview-USER", "category": "matrix", "desc": "GET /api/v1/admin/stats/overview user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-stats-overview-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/stats/overview tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-stats-overview-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/stats/overview admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-preview-sessions-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/preview-sessions khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-preview-sessions-USER", "category": "matrix", "desc": "GET /api/v1/admin/preview-sessions user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-preview-sessions-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/preview-sessions tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-preview-sessions-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/preview-sessions admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-categories-GUEST", "category": "matrix", "desc": "GET /api/v1/admin/categories khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-categories-USER", "category": "matrix", "desc": "GET /api/v1/admin/categories user -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-categories-LOCKED", "category": "matrix", "desc": "GET /api/v1/admin/categories tai khoan bi khoa -> 403/401 khong vao duoc", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-ADMIN-categories-ADMIN", "category": "matrix", "desc": "GET /api/v1/admin/categories admin -> 200", "status": "PASS", "expected": 200, "actual": 200}
+{"id": "AC-ADMIN-WRITE-USER", "category": "matrix", "desc": "user tao sach admin -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-WRITE-GUEST", "category": "matrix", "desc": "khach tao sach admin -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-ADMIN-USERPATCH-USER", "category": "matrix", "desc": "user goi PATCH /admin/users -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "AC-ADMIN-SELF-SUSPEND", "category": "matrix", "desc": "admin tu khoa minh -> 4xx CANNOT_SUSPEND_SELF", "status": "PASS", "expected": "4xx CANNOT_SUSPEND_SELF", "actual": {"status": 422, "code": "CANNOT_SUSPEND_SELF"}}
+{"id": "AC-EVENT-GUEST", "category": "matrix", "desc": "POST /security-events khach -> 401", "status": "PASS", "expected": 401, "actual": 401}
+{"id": "AC-EVENT-OWNER", "category": "matrix", "desc": "POST /security-events owner -> 202", "status": "PASS", "expected": 202, "actual": 202}
+{"id": "AC-EVENT-ADMIN", "category": "matrix", "desc": "POST /security-events admin -> 202", "status": "PASS", "expected": 202, "actual": 202}
+{"id": "AC-EVENT-LOCKED", "category": "matrix", "desc": "POST /security-events tai khoan bi khoa -> 401/403", "status": "PASS", "expected": "401/403", "actual": 403}
+{"id": "AC-READER-BAD-TOKEN", "category": "matrix", "desc": "reader file token la -> 404 CANARY_TOKEN_NOT_FOUND", "status": "PASS", "expected": 404, "actual": 404}
+{"id": "M-SETUP-LOAN-B", "category": "setup", "desc": "owner muon sach B", "status": "PASS", "expected": 201, "actual": 201}
+{"id": "RL-ISSUE-11", "category": "ratelimit", "desc": "reading-links lan 11 trong 1 phut -> 429 RATE_LIMITED", "status": "PASS", "expected": "429 RATE_LIMITED", "actual": {"status": 429, "code": "RATE_LIMITED"}}
+{"id": "RL-ISSUE-10", "category": "ratelimit", "desc": "10 lan dau reading-links trong 1 phut -> 201", "status": "PASS", "expected": [201, 201, 201, 201, 201, 201, 201, 201, 201, 201], "actual": [201, 201, 201, 201, 201, 201, 201, 201, 201, 201]}
+{"id": "RL-ISSUE-OTHER-BOOK", "category": "ratelimit", "desc": "reading-links sach khac khong bi anh huong boi han muc sach B -> 403 LOAN_REQUIRED (khong phai 429)", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "RL-STREAM-121", "category": "ratelimit", "desc": "stream lan 121/phut/token -> 429 RATE_LIMITED", "status": "PASS", "expected": "429 RATE_LIMITED", "actual": {"status": 429, "code": "RATE_LIMITED"}}
+{"id": "RL-STREAM-120", "category": "ratelimit", "desc": "stream 120 lan dau/phut/token -> 200", "status": "PASS", "expected": "120x200", "actual": {"ok": 120, "other": 0}}
+{"id": "RL-EVENT-120", "category": "ratelimit", "desc": "events: 126 lan gui lien tiep trong 1 phut, chi luu toi da 120", "status": "PASS", "expected": "120 su kien, 204", "actual": {"stored": 120}}
+{"id": "CORS-ALLOWED", "category": "cors", "desc": "preflight tu origin duoc phep http://localhost:5173 -> 200 + ACAO", "status": "PASS", "expected": "200 + ACAO", "actual": {"status": 200, "acao": "http://localhost:5173"}}
+{"id": "CORS-EVIL", "category": "cors", "desc": "preflight tu origin la -> 403, khong co ACAO", "status": "PASS", "expected": "403, no ACAO", "actual": {"status": 403, "acao": null}}
+{"id": "CORS-SIMPLE-EVIL", "category": "cors", "desc": "GET don gian tu origin la -> khong co ACAO", "status": "PASS"}
+{"id": "CORS-CREDENTIALS", "category": "cors", "desc": "preflight khong bat Access-Control-Allow-Credentials", "status": "PASS", "expected": "khong co ACA-Credentials"}
+{"id": "CORS-METHOD-DELETE", "category": "observation", "desc": "preflight DELETE tu localhost:5173", "data": {"status": 200, "acao": "http://localhost:5173"}}
+{"id": "CORS-HEADER-CUSTOM", "category": "observation", "desc": "preflight header la tu localhost:5173", "data": {"status": 403, "acao": null}}
+{"id": "CORS-172-PUBLIC-RANGE", "category": "observation", "desc": "preflight tu http://172.15.0.1:5173 (ngoai dai 172.16/12)", "data": {"status": 200, "acao": "http://172.15.0.1:5173"}}
+{"id": "F-CORS-172", "category": "finding", "title": "CORS pattern http://172.*:[*] cho phep ca IP cong cong ngoai dai 172.16/12", "severity": "low", "evidence": "OPTIONS /api/v1/public/books Origin: http://172.15.0.1:5173 -> 200 ACAO http://172.15.0.1:5173", "remediation": "Thu hep allowed-origin-patterns ve dai rieng (172.16-31) hoac cau hinh origin cu the; xem lai http://10.* va http://192.168.* chi dung khi that su can LAN."}
+{"id": "CORS-EVIL-ADMIN", "category": "cors", "desc": "preflight origin la vao endpoint admin -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "UP-NONADMIN", "category": "upload", "desc": "user thu upload file admin -> 403", "status": "PASS", "expected": 403, "actual": 403}
+{"id": "UP-MIME-DECLARED", "category": "upload", "desc": "upload MIME khai bao image/png -> 415 BOOK_FILE_TYPE_UNSUPPORTED", "status": "PASS", "expected": "415", "actual": {"status": 415, "body": {"status": 415, "code": "BOOK_FILE_TYPE_UNSUPPORTED", "message": "only application/pdf is accepted", "timestamp": "2026-12-19T07:38:57.007191147Z"}}}
+{"id": "UP-FAKE-PDF", "category": "upload", "desc": "file khai bao application/pdf nhung noi dung khong phai PDF -> 422 BOOK_FILE_INVALID", "status": "PASS", "expected": "422 BOOK_FILE_INVALID", "actual": {"status": 422, "body": {"status": 422, "code": "BOOK_FILE_INVALID", "message": "file is not a valid PDF", "timestamp": "2026-12-19T07:38:57.012379891Z"}}}
+{"id": "UP-EMPTY", "category": "upload", "desc": "file rong -> 400 BOOK_FILE_INVALID", "status": "FAIL", "expected": "400 BOOK_FILE_INVALID", "actual": {"status": 422, "body": {"status": 422, "code": "BOOK_FILE_INVALID", "message": "file is not a valid PDF", "timestamp": "2026-12-19T07:38:57.016887916Z"}}, "severity_if_bug": "info"}
+{"id": "UP-MISSING-PART", "category": "observation", "desc": "multipart thieu part file", "data": {"status": 400, "body": {"status": 400, "code": "VALIDATION_FAILED", "message": "invalid request data", "timestamp": "2026-12-19T07:38:57.023792188Z", "fieldErrors": {"kind": "is required"}}}}
+{"id": "UP-TRAVERSAL", "category": "upload", "desc": "ten file chua path traversal bi lam sach", "status": "FAIL", "expected": "originalName=evil.pdf, khong lo storageKey", "actual": {"status": 500, "originalName": null}, "severity_if_bug": "info"}
+{"id": "UP-OVER-50MB", "category": "upload", "status": "ERROR", "error": "<urlopen error [Errno 32] Broken pipe>"}
+{"event": "error", "error": "cannot access local variable 'FAIL' where it is not associated with a value"}

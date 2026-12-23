@@ -123,6 +123,7 @@ STATUS_TITLE = {
     415: "Sai loại tệp", 422: "Vi phạm quy tắc nghiệp vụ", 429: "Vượt giới hạn tần suất",
     500: "Lỗi xử lý phía máy chủ",
     502: "Dịch vụ phía sau trả lỗi", 503: "Dịch vụ tạm thời không khả dụng",
+    504: "Hết thời gian chờ dịch vụ phía sau",
 }
 
 # --------------------------------------------------------------------------- tag
@@ -330,13 +331,14 @@ OPERATIONS = {
     ("post", f"{ADM}/leak-investigations"): (18, "Xếp hạng nghi vấn rò rỉ (Re(w) + nhận định AI)",
         ["CANARY_TOKEN_NOT_FOUND", "RATE_LIMITED", "AI_SERVICE_AUTH_FAILED", "AI_SERVICE_ERROR",
          "AI_SERVICE_NOT_CONFIGURED", "AI_SERVICE_UNREACHABLE", "AI_ANALYSIS_UNAVAILABLE"],
-        "Body và phản hồi dùng snake_case, theo hợp đồng của ai-leak-predictor. Mọi trường tùy chọn: mặc định "
-        "30 ngày gần nhất, top 10. Thứ hạng do code tính theo Re(w) (thang 0–100); Gemini chỉ thêm `risk_level`, "
-        "`confidence`, `reasoning` và không đổi thứ tự. `direct_match_token_id` là canary token đọc được trên ảnh "
-        "rò: người đọc của token đứng đầu với `direct_match: true`; chưa có `book_id` thì lấy sách của token, "
-        "`book_id` khác sách của token trả `400`. Giới hạn mặc định 5 lần/phút/admin. Mỗi lần thành công được "
-        "lưu vào lịch sử: trả `201`, `Location` trỏ tới bản đã lưu (lưu thất bại thì vẫn trả kết quả với `200`, "
-        "không có `Location`)."),
+        "Body và phản hồi dùng snake_case, theo hợp đồng của ai-leak-predictor. Body tùy chọn và mọi trường "
+        "trong body đều tùy chọn: mặc định 30 ngày gần nhất, top 10. Thứ hạng do code tính theo Re(w) (thang 0–100); "
+        "Gemini chỉ thêm `risk_level`, `confidence`, `reasoning` và phân tích bằng chứng, không đổi thứ tự. "
+        "`direct_match_token_id` là canary token đọc được trên ảnh rò: người đọc của token đứng đầu với "
+        "`direct_match: true`; chưa có `book_id` thì lấy sách của token, `book_id` khác sách của token trả `400`. "
+        "`page_number` và `captured_at` là tín hiệu ảnh rò (tùy chọn). Giới hạn mặc định 5 lần/phút/admin. Mỗi lần "
+        "thành công được lưu vào lịch sử: trả `201`, `Location` trỏ tới bản đã lưu (lưu thất bại thì vẫn trả kết quả "
+        "với `200`, không có `Location`)."),
     ("get", f"{ADM}/leak-investigations"): (18, "Lịch sử điều tra rò rỉ (phân trang)",
         ["VALIDATION_FAILED"], "Mới nhất trước, 20 dòng mỗi trang. Danh sách không kèm `result`."),
     ("get", f"{ADM}/leak-investigations/{{id}}"): (18, "Chi tiết một lần điều tra rò rỉ",
@@ -345,9 +347,9 @@ OPERATIONS = {
         ["VALIDATION_FAILED", "RATE_LIMITED", "AI_SERVICE_AUTH_FAILED", "AI_SERVICE_ERROR",
          "AI_SERVICE_NOT_CONFIGURED", "AI_SERVICE_UNREACHABLE", "AI_ANALYSIS_UNAVAILABLE"],
         "Body là nguyên ảnh (PNG, JPEG hoặc WebP, tối đa 10 MB). Gemini đọc email, mã CNR và thời điểm trên "
-        "lớp chữ watermark; backend tra canary token theo email hoặc mã (khớp `FULL`, khớp phần đầu `PARTIAL` "
-        "từ 3 ký tự, không phân biệt hoa thường) và trả tối đa 10 ứng viên. Dùng chung hạn mức với `POST /leak-investigations`. "
-        "AI chỉ đọc chữ; việc xác định người do cơ sở dữ liệu quyết định."),
+        "lớp chữ watermark; backend tra canary token theo email hoặc mã (khớp `FULL` chính xác, khớp `PARTIAL` "
+        "khi chứa chuỗi con từ 3 ký tự không phân biệt hoa thường) và trả tối đa 10 ứng viên. Dùng chung hạn mức với "
+        "`POST /leak-investigations`. AI chỉ đọc chữ; việc xác định người do cơ sở dữ liệu quyết định."),
 
     ("post", f"{ME}/books/{{bookId}}/external-previews"): (5, "Cấp canary cho bản đọc thử Google Books",
         ["BOOK_NOT_FOUND", "PREVIEW_QUOTA_EXHAUSTED", "RATE_LIMITED"],
@@ -355,27 +357,30 @@ OPERATIONS = {
         "mã phiên (`fingerprint`) và ma trận QR (`qrRows`) để trình duyệt vẽ lên lớp phủ, nhờ đó ảnh chụp vẫn "
         "truy vết được. Gọi `GET /reader/files/{token}` bằng token này trả `403`. Trả `201`."),
 
-    ("get", f"{PUB}/{{bookId}}/preview/source"): (19, "Sách có bản đọc thử PDF hay không", [],
+    ("get", f"{PUB}/{{bookId}}/preview/source"): (19, "Sách có bản đọc thử PDF hay không", ["BOOK_NOT_FOUND"],
         "Trả `{\"hasPdf\": true|false}`. Không có PDF thì giao diện dùng bản đọc thử Google Books."),
     ("post", f"{PUB}/{{bookId}}/preview/sessions"): (19, "Bắt đầu phiên đọc thử PDF",
-        ["UNAUTHORIZED", "BOOK_NOT_FOUND", "PREVIEW_UNAVAILABLE", "PREVIEW_QUOTA_EXHAUSTED", "PREVIEW_PDF_ERROR",
-         "RATE_LIMITED"],
+        ["UNAUTHORIZED", "ACCOUNT_DISABLED", "BOOK_NOT_FOUND", "PREVIEW_UNAVAILABLE", "PREVIEW_QUOTA_EXHAUSTED",
+         "PREVIEW_PDF_ERROR", "RATE_LIMITED"],
         "Bắt buộc gửi Bearer token dù đường dẫn nằm dưới `/public`: mọi phiên phải gắn với một người dùng. "
         "Backend chụp lại phiên bản PDF gốc, ghi cấu hình nhúng V6, cấp canary token mục đích PREVIEW (15 phút) "
         "và trả `token` để tải từng trang."),
     ("get", f"{PUB}/{{bookId}}/preview/pages/{{pageNumber}}"): (19, "Tải một trang đọc thử (ảnh PNG đã đánh dấu)",
-        ["FORBIDDEN", "PREVIEW_EXPIRED", "PREVIEW_PAGE_NOT_FOUND", "PREVIEW_PDF_ERROR"],
+        ["FORBIDDEN", "BOOK_NOT_FOUND", "PREVIEW_EXPIRED", "PREVIEW_PAGE_NOT_FOUND", "PREVIEW_PDF_ERROR"],
         "Gửi `X-Preview-Token` lấy từ `/preview/sessions`. Trang được dựng phía server kèm chữ watermark, mã "
         "QR và dấu V6; trình duyệt không nhận tệp PDF gốc."),
-    ("post", f"{PUB}/{{bookId}}/preview/events"): (19, "Ghi sự kiện trong phiên đọc thử", ["FORBIDDEN"],
-        "Body (text/plain) là token phiên đọc thử. `event` là loại sự kiện (mở, đóng, đáng ngờ...); `reason` ghi "
-        "lý do của sự kiện đáng ngờ. Sự kiện được gắn với canary token của phiên."),
+    ("post", f"{PUB}/{{bookId}}/preview/events"): (19, "Ghi sự kiện trong phiên đọc thử",
+        ["VALIDATION_FAILED", "FORBIDDEN", "PREVIEW_EXPIRED"],
+        "Body (text/plain) là token phiên đọc thử. `event` chỉ nhận `CLOSE`, `RELOAD`, `SUSPICIOUS` (giá trị khác "
+        "trả `403`). Khi `event=SUSPICIOUS`, `reason` mặc định `right-click` và chỉ nhận một trong các lý do hợp lệ; "
+        "phiên hết hạn trả `410`."),
 
     ("post", "/api/v1/public/complaints"): (20, "Gửi báo cáo nội dung bị rò rỉ kèm ảnh bằng chứng",
-        ["VALIDATION_FAILED", "COMPLAINT_IMAGE_INVALID", "COMPLAINT_TOO_MANY_PENDING", "RATE_LIMITED"],
+        ["VALIDATION_FAILED", "COMPLAINT_IMAGE_INVALID", "BOOK_FILE_TOO_LARGE", "COMPLAINT_TOO_MANY_PENDING",
+         "RATE_LIMITED"],
         "Không cần đăng nhập, nên người đang bị khóa tài khoản vẫn gửi được. Ảnh bằng chứng bắt buộc (PNG, JPEG "
-        "hoặc WebP, tối đa 5 MB). Mỗi email có tối đa 5 báo cáo đang chờ xử lý. Trả `201` kèm mã tra cứu dạng "
-        "`KN-XXXXXXXX`."),
+        "hoặc WebP, tối đa 5 MB; request vượt giới hạn multipart 50 MB trả `413`). Mỗi email có tối đa 5 báo cáo "
+        "đang chờ xử lý. Trả `201` kèm mã tra cứu dạng `KN-XXXXXXXX`."),
     ("get", "/api/v1/public/complaints/{code}"): (20, "Tra trạng thái báo cáo bằng mã và email",
         ["COMPLAINT_NOT_FOUND"], "Mã (`KN-XXXXXXXX`) và `email` phải khớp cùng một báo cáo."),
     ("get", f"{ME}/complaints"): (20, "Các báo cáo rò rỉ của tôi", [],
@@ -385,7 +390,7 @@ OPERATIONS = {
     ("patch", f"{ME}/complaints"): (20, "Đánh dấu đã xem kết quả các báo cáo", ["VALIDATION_FAILED"],
         "Cập nhật hàng loạt: body `{\"unread\": false}`. Không hỗ trợ đánh dấu lại là chưa xem. Trả `204`."),
 
-    ("get", f"{ADM}/complaints"): (21, "Danh sách báo cáo rò rỉ (phân trang)", [],
+    ("get", f"{ADM}/complaints"): (21, "Danh sách báo cáo rò rỉ (phân trang)", ["VALIDATION_FAILED"],
         "Báo cáo đang chờ (`PENDING`) đứng trước, sau đó mới nhất trước. Lọc theo `status`."),
     ("get", f"{ADM}/complaints/{{id}}"): (21, "Chi tiết một báo cáo rò rỉ", ["COMPLAINT_NOT_FOUND"], None),
     ("get", f"{ADM}/complaints/{{id}}/image"): (21, "Tải ảnh bằng chứng của báo cáo", ["COMPLAINT_NOT_FOUND"],
@@ -395,7 +400,7 @@ OPERATIONS = {
         "`status` là `CONFIRMED` hoặc `DISMISSED`, kèm `adminResponse` gửi cho người báo cáo. Chỉ báo cáo đang "
         "`PENDING` mới xử lý được, mỗi báo cáo một lần."),
 
-    ("get", f"{ADM}/preview-sessions"): (22, "Nhật ký phiên đọc thử (phân trang)", [],
+    ("get", f"{ADM}/preview-sessions"): (22, "Nhật ký phiên đọc thử (phân trang)", ["VALIDATION_FAILED"],
         "Lọc theo từ khóa `q`, khoảng thời gian `from`–`to` và `hasCanary` (phiên có gắn canary token)."),
     ("get", f"{ADM}/canary-tokens/{{tokenId}}/preview-sessions"): (22, "Các phiên đọc thử gắn với một canary token",
         [], None),
@@ -405,14 +410,16 @@ OPERATIONS = {
         ["PREVIEW_IMAGE_INVALID", "PREVIEW_IMAGE_AMBIGUOUS", "PREVIEW_IMAGE_TOO_LARGE", "PREVIEW_SESSION_NOT_FOUND"],
         "Body là nguyên ảnh PNG."),
     ("post", f"{ADM}/image-analyses"): (22, "Phân tích ảnh rò: đọc QR và đối chiếu dấu vô hình",
-        ["PREVIEW_IMAGE_INVALID", "PREVIEW_IMAGE_TOO_LARGE", "PREVIEW_ANALYSIS_BUSY", "PREVIEW_ANALYSIS_ERROR"],
+        ["VALIDATION_FAILED", "PREVIEW_CODE_INVALID", "PREVIEW_IMAGE_INVALID", "PREVIEW_IMAGE_TOO_LARGE",
+         "PREVIEW_SESSION_NOT_FOUND", "PREVIEW_PAGE_NOT_FOUND", "PREVIEW_ANALYSIS_BUSY", "PREVIEW_ANALYSIS_ERROR"],
         "Body là nguyên ảnh PNG hoặc JPEG. `status` tổng hợp: `MATCH` (QR và dấu vô hình cùng chỉ một phiên), "
         "`QR_ONLY`, `DWT_ONLY`, `CONFLICT`, `NOT_DETECTED`. Có thể gợi ý phiên và trang tham chiếu. Kết quả "
         "chỉ được ghi vào kho bằng chứng nội bộ, không có API đọc lại, nên trả `200`."),
-    ("post", f"{ADM}/v6-leak-checks"): (22, "Kiểm tra ảnh rò bằng dấu V6 (nhận diện trang + Z-score)", [],
+    ("post", f"{ADM}/v6-leak-checks"): (22, "Kiểm tra ảnh rò bằng dấu V6 (nhận diện trang + Z-score)",
+        ["PREVIEW_IMAGE_INVALID", "PREVIEW_IMAGE_TOO_LARGE"],
         "Body là nguyên ảnh PNG hoặc JPEG. Backend nhờ Page-Matching nhận diện và căn chỉnh trang, rồi tính tương "
         "quan dấu V6 với từng phiên của trang đó so với mẫu đối chứng. Phản hồi là JSON tự do do bộ giải mã V6 "
-        "trả về. Lỗi dịch vụ phía sau trả cấu trúc lỗi mặc định của Spring (`502`, `503`, `504`)."),
+        "trả về. Lỗi dịch vụ phía sau trả cấu trúc lỗi mặc định của Spring (`409`, `502`, `503`, `504`)."),
     ("get", f"{ADM}/books/{{bookId}}/pdf-versions/{{pdfVersion}}/pages/{{pageNumber}}"): (22, "Ảnh trang gốc để so với ảnh rò (theo sách, phiên bản PDF, trang)",
         [], None),
     ("get", f"{ADM}/preview-sessions/{{fingerprint}}/pages/{{pageNumber}}"): (22, "Ảnh trang gốc của một phiên đọc thử",
@@ -423,7 +430,8 @@ OPERATIONS = {
         "và `canonicalImageUrl`. Lỗi dịch vụ Page-Matching trả cấu trúc lỗi mặc định của Spring."),
     ("post", f"{ADM}/page-matching/alignments"): (23, "Nhận diện trang và căn chỉnh ảnh về trang gốc", [],
         "Như `/identifications`, thêm `alignment` (ảnh đã căn chỉnh, mặt nạ vùng hợp lệ, ma trận biến đổi) khi khớp."),
-    ("post", f"{ADM}/page-matching/qr-decodings"): (23, "Đọc mã QR nhìn thấy trên ảnh", [],
+    ("post", f"{ADM}/page-matching/qr-decodings"): (23, "Đọc mã QR nhìn thấy trên ảnh",
+        ["PREVIEW_IMAGE_INVALID", "PREVIEW_IMAGE_TOO_LARGE"],
         "Body là nguyên ảnh PNG hoặc JPEG, tối đa 10 MB. Trả vân tay phiên đọc thử nếu đọc được và đường dẫn "
         "tới nhật ký phiên."),
     ("post", f"{ADM}/page-matching/documents/{{documentId}}/pages/{{pageNumber}}/preprocessings"): (23,
@@ -436,7 +444,8 @@ OPERATIONS = {
     ("get", f"{ADM}/dev-v6/previews"): (24, "Các phiên thử nghiệm đã cấp cho một trang", [], None),
     ("post", f"{ADM}/dev-v6/previews"): (24, "Cấp một phiên thử nghiệm V6 cho một trang", [], "Trả `201`."),
     ("get", f"{ADM}/dev-v6/previews/{{session}}"): (24, "Ảnh trang đã nhúng dấu V6 của một phiên thử nghiệm", [], None),
-    ("post", f"{ADM}/dev-v6/traces"): (24, "Truy vết ảnh chụp của một trang thử nghiệm bằng dấu V6", [],
+    ("post", f"{ADM}/dev-v6/traces"): (24, "Truy vết ảnh chụp của một trang thử nghiệm bằng dấu V6",
+        ["PREVIEW_IMAGE_INVALID", "PREVIEW_IMAGE_TOO_LARGE"],
         "Body là nguyên ảnh PNG hoặc JPEG. Phản hồi là JSON tự do do bộ giải mã V6 trả về."),
 }
 
@@ -447,9 +456,84 @@ PENDING = set()
 # Hành vi sai đã quan sát được: tài liệu ghi đúng thực tế cho tới khi backend được sửa.
 # Hiện không còn: PUT sách đổi sang ISBN-13 của sách khác đã trả `409 ISBN13_ALREADY_EXISTS`.
 KNOWN_DEFECTS = {}
+
+# Các mã lỗi trả cấu trúc SpringError (ResponseStatusException / multipart thiếu phần bắt buộc).
+SPRING_ERRORS = {
+    ("post", "/api/v1/public/complaints"): {400: "Multipart thiếu phần bắt buộc trả cấu trúc `SpringError`."},
+    ("post", f"{ADM}/v6-leak-checks"): {
+        409: "Trang chưa có phiên thử nghiệm V6 (`DEV_V6_PREVIEW_REQUIRED`).",
+        502: "Dịch vụ Page-Matching trả lỗi.",
+        503: "Dịch vụ Page-Matching hoặc bộ giải mã V6 tạm thời không khả dụng.",
+        504: "Hết thời gian chờ Page-Matching hoặc bộ giải mã V6.",
+    },
+    ("get", f"{ADM}/books/{{bookId}}/pdf-versions/{{pdfVersion}}/pages/{{pageNumber}}"): {
+        400: "Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
+        404: "Không tìm thấy trang chuẩn hoặc ảnh tham chiếu V6.",
+    },
+    ("post", f"{ADM}/page-matching/identifications"): {
+        413: "Ảnh vượt giới hạn 10 MB.",
+        415: "Sai kiểu MIME ảnh (chỉ nhận PNG hoặc JPEG).",
+        422: "Ảnh hoặc tham số không xử lý được.",
+        502: "Dịch vụ Page-Matching trả lỗi.",
+        503: "Dịch vụ Page-Matching đang tắt hoặc không khả dụng.",
+        504: "Hết thời gian chờ dịch vụ Page-Matching.",
+    },
+    ("post", f"{ADM}/page-matching/alignments"): {
+        413: "Ảnh vượt giới hạn 10 MB.",
+        415: "Sai kiểu MIME ảnh (chỉ nhận PNG hoặc JPEG).",
+        422: "Ảnh hoặc tham số không xử lý được.",
+        502: "Dịch vụ Page-Matching trả lỗi.",
+        503: "Dịch vụ Page-Matching đang tắt hoặc không khả dụng.",
+        504: "Hết thời gian chờ dịch vụ Page-Matching.",
+    },
+    ("post", f"{ADM}/page-matching/qr-decodings"): {
+        413: "Ảnh vượt giới hạn 10 MB.",
+    },
+    ("post", f"{ADM}/page-matching/documents/{{documentId}}/pages/{{pageNumber}}/preprocessings"): {
+        404: "`documentId` sai định dạng, `pageNumber < 1`, hoặc không tìm thấy trang/phương pháp.",
+        413: "Ảnh vượt giới hạn 25 MB.",
+        415: "Chỉ nhận ảnh PNG.",
+        422: "Ảnh không hợp lệ hoặc sai kích thước/kênh màu.",
+        502: "Dịch vụ Page-Matching trả lỗi.",
+        503: "Dịch vụ Page-Matching đang bận, chưa có mô hình hoặc không khả dụng.",
+        504: "Hết thời gian chờ dịch vụ Page-Matching.",
+    },
+    ("get", f"{ADM}/page-matching/documents/{{documentId}}/pages/{{pageNumber}}"): {
+        404: "`documentId` sai định dạng, `pageNumber < 1`, hoặc không có trang trong chỉ mục.",
+        502: "Dịch vụ Page-Matching trả lỗi.",
+        503: "Dịch vụ Page-Matching đang tắt hoặc không khả dụng.",
+        504: "Hết thời gian chờ dịch vụ Page-Matching.",
+    },
+    ("get", f"{ADM}/dev-v6/previews"): {
+        400: "Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
+        404: "Không tìm thấy trang chuẩn trong kho V6.",
+    },
+    ("post", f"{ADM}/dev-v6/previews"): {
+        400: "Trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
+        404: "Không tìm thấy trang chuẩn trong kho V6.",
+        409: "Trang đã đạt giới hạn phiên thử nghiệm V6 (`DEV_V6_PREVIEW_LIMIT`).",
+        503: "Bộ tạo dấu V6 đang bận hoặc lỗi xử lý.",
+        504: "Hết thời gian chờ tạo phiên thử nghiệm V6.",
+    },
+    ("get", f"{ADM}/dev-v6/previews/{{session}}"): {
+        400: "Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
+        404: "Không tìm thấy trang chuẩn hoặc phiên thử nghiệm V6.",
+        503: "Bộ tạo dấu V6 đang bận hoặc lỗi xử lý.",
+        504: "Hết thời gian chờ dựng ảnh thử nghiệm V6.",
+    },
+    ("post", f"{ADM}/dev-v6/traces"): {
+        400: "Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
+        404: "Không tìm thấy trang chuẩn trong kho V6.",
+        409: "Trang chưa có phiên thử nghiệm V6 (`DEV_V6_PREVIEW_REQUIRED`).",
+        503: "Bộ giải mã V6 đang bận hoặc lỗi xử lý.",
+        504: "Hết thời gian chờ truy vết dấu V6.",
+    },
+}
+
 # Ca thành công không tự động gọi được (cần Google ID token thật).
 _LEAK_SUSPECT = {
-    "rank": 1, "direct_match": True, "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "rank": 1, "direct_match": True, "conflict_flag": None,
+    "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     "email": "reader@example.com", "full_name": "Nguyễn Văn A", "user_status": "ACTIVE",
     "deterministic_score": 41.7, "raw_score": 30.0, "max_session_score": 22.0, "suspicious_session_count": 2,
     "score_risk_level": "HIGH", "risk_level": "CRITICAL", "confidence": 0.8, "ai_above_score": True,
@@ -457,12 +541,27 @@ _LEAK_SUSPECT = {
     "raw_counts": {"screenshot": 5, "devtools": 2, "copy": 2}, "capped_counts": {"screenshot": 3, "devtools": 2, "copy": 2},
     "detected_combinations": ["Mở DevTools ngay trước khi chụp màn hình"],
     "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau.",
+    "evidence": [
+        {"kind": "canary-match", "group": None, "label": "Mã canary trên ảnh rò khớp phiên đọc của người này",
+         "points": 12.0, "count": 1, "strength": "very_strong"},
+        {"kind": "behavior", "group": "screenshot", "label": "Chụp màn hình",
+         "points": 15.0, "count": 3, "strength": "strong"},
+        {"kind": "multi-ip", "group": None, "label": "Đọc từ 3 IP khác nhau",
+         "points": 3.0, "count": 3, "strength": "medium"},
+    ],
+    "supporting_evidence": ["Khớp trực tiếp mã canary trên ảnh rò", "Chụp màn hình lặp lại 5 lần"],
+    "missing_evidence": [],
+    "conflicts": [],
+    "suggested_checks": ["Đối chiếu nhật ký truy cập canary và ảnh bằng chứng khiếu nại"],
 }
 _LEAK_RESULT = {
     "window": {"from": "2026-11-01T00:00:00Z", "to": "2026-12-01T00:00:00Z",
                "book_id": "8c1f2a4e-1d2b-4c3d-9e8f-0a1b2c3d4e5f"},
     "total_candidates_evaluated": 4, "model": "gemini-3.8-flash",
     "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+    "consistency": "consistent",
+    "image_signals": {"page_number": 12, "captured_at": "2026-11-30T08:00:00Z"},
+    "unavailable_evidence": [],
     "ranked_suspects": [_LEAK_SUSPECT],
 }
 _LEAK_INVESTIGATION = {
@@ -516,7 +615,7 @@ NULLABLE = {
     "CanaryGroupSummary": "lastSeenAt",
     "CanaryReadingEventResponse": "detail ipAddress",
     "CanaryTokenSummary": "loanId revokedAt lastSeenAt",
-    "CanaryTokenDetail": "revokeReason createdIpAddress createdIpHash createdUaHash createdLocation",
+    "CanaryTokenDetail": "revokeReason createdIpAddress createdIpHash createdUaHash createdLocation file",
     "ClientLocationResponse": "ipVersion countryCode country region city latitude longitude timezone isp source",
     "ReadingAccessResponse": "loanId dueAt",
     "ReviewResponse": "comment",
@@ -525,13 +624,19 @@ NULLABLE = {
     "ComplaintResponse": "reporterUserId bookId bookTitle sourceUrl description adminResponse resolvedByEmail resolvedAt",
     "ComplaintStatusResponse": "adminResponse resolvedAt",
     "MyComplaintResponse": "bookTitle adminResponse resolvedAt",
-    "BookPreviewLogResponse": "confidencePercent canaryTokenId canaryCode",
+    "BookPreviewSessionResponse": "dwtLayout canaryCode",
+    "BookPreviewLogResponse": "readerName confidencePercent canaryTokenId canaryCode",
     "BookPreviewAnalysisResponse": "session alignment coverage diagnostics",
     "Region": "fingerprint pageNumber correctedCodewords cell original",
     "AdminUserResponse": "promotedBy",
 }
 REVOKE_REASONS = ["RETURNED", "LOST", "SUSPENDED", "ADMIN", "PASSWORD_CHANGED"]
-READ_EVENTS = ["OPEN", "CLOSE", "RELOAD", "SUSPICIOUS"]
+READ_EVENTS = ["OPEN", "CLOSE", "RELOAD", "SUSPICIOUS", "PAGE_VIEW"]
+PREVIEW_EVENTS = ["CLOSE", "RELOAD", "SUSPICIOUS"]
+PREVIEW_SUSPICIOUS_REASONS = [
+    "right-click", "save-shortcut", "print-shortcut", "screenshot-key",
+    "copy-shortcut", "select-all-shortcut", "copy",
+]
 LOAN_STATUS = ["ACTIVE", "RETURNED", "OVERDUE", "LOST", "PENDING_RETURN"]
 COMPLAINT_STATUS = ["PENDING", "CONFIRMED", "DISMISSED"]
 COMPLAINT_REASONS = ["FOUND_ONLINE", "SOCIAL_SHARE", "SOLD_COPY", "WATERMARK_SEEN", "OTHER"]
@@ -543,7 +648,7 @@ ENUMS = {
     ("FileRef", "kind"): ["PREVIEW", "FULL"],
     ("CanaryTokenDetail", "revokeReason"): REVOKE_REASONS,
     ("CanaryReadingEventResponse", "event"): READ_EVENTS,
-    ("CanaryLookupResult", "matchType"): ["TOKEN", "URL", "PREFIX"],
+    ("CanaryLookupResult", "matchType"): ["ID", "TOKEN", "URL", "PREFIX"],
     ("ComplaintResponse", "status"): COMPLAINT_STATUS,
     ("ComplaintStatusResponse", "status"): COMPLAINT_STATUS,
     ("MyComplaintResponse", "status"): COMPLAINT_STATUS,
@@ -623,7 +728,8 @@ _COUNTS = {"type": "object", "additionalProperties": {"type": "integer"}}
 LEAK_SCHEMAS = {
     "LeakAnalysisResponse": {
         "type": "object", "description": "Kết quả xếp hạng nghi vấn, nguyên văn từ ai-leak-predictor (snake_case).",
-        "required": ["window", "total_candidates_evaluated", "model", "summary", "ranked_suspects"],
+        "required": ["window", "total_candidates_evaluated", "model", "summary", "consistency", "image_signals",
+                     "unavailable_evidence", "ranked_suspects"],
         "properties": {
             "window": {"type": "object", "required": ["from", "to", "book_id"], "properties": {
                 "from": {"type": "string", "format": "date-time"},
@@ -632,19 +738,66 @@ LEAK_SCHEMAS = {
             "total_candidates_evaluated": {"type": "integer", "description": "Số người đọc trong phạm vi."},
             "model": {"type": "string", "description": "Model Gemini đã trả lời; không cần gọi AI (không ai trong phạm vi hoặc mọi người 0 điểm) thì là model cấu hình mặc định."},
             "summary": {"type": "string"},
+            "consistency": {
+                "type": "string",
+                "enum": ["none", "consistent", "review", "conflict"],
+                "description": "Độ nhất quán giữa mã canary trên ảnh rò và người có điểm cao nhất: `none` không có mã, `consistent` khớp người điểm cao nhất, `review` / `conflict` có người khác điểm cao hơn.",
+            },
+            "image_signals": {
+                "type": "object",
+                "description": "Tín hiệu ảnh rò do admin cung cấp.",
+                "required": ["page_number", "captured_at"],
+                "properties": {
+                    "page_number": {"type": ["integer", "null"], "description": "Số trang trên ảnh rò; `null` nếu không nhập."},
+                    "captured_at": {"type": ["string", "null"], "format": "date-time", "description": "Thời điểm chụp ảnh rò (UTC); `null` nếu không nhập."},
+                },
+            },
+            "unavailable_evidence": {
+                "type": "array",
+                "items": {"$ref": "#/components/schemas/UnavailableEvidence"},
+                "description": "Các nguồn bằng chứng hệ thống chưa thu thập được dữ liệu để tính.",
+            },
             "ranked_suspects": {"type": "array", "items": {"$ref": "#/components/schemas/LeakSuspect"},
                                 "description": "Người khớp trực tiếp trước, sau đó theo Re(w) giảm dần."},
         },
     },
+    "UnavailableEvidence": {
+        "type": "object",
+        "description": "Nguồn bằng chứng mà hệ thống chưa có dữ liệu để tính.",
+        "required": ["kind", "label", "reason"],
+        "properties": {
+            "kind": {"type": "string", "description": "Mã loại bằng chứng chưa khả dụng."},
+            "label": {"type": "string", "description": "Tên nguồn bằng chứng."},
+            "reason": {"type": "string", "description": "Lý do chưa có dữ liệu."},
+        },
+    },
+    "EvidenceItem": {
+        "type": "object",
+        "description": "Một mảnh bằng chứng có nhãn đóng góp vào `raw_score` của người đọc.",
+        "required": ["kind", "group", "label", "points", "count", "strength"],
+        "properties": {
+            "kind": {"type": "string", "description": "Loại bằng chứng (ví dụ `canary-match`, `behavior`, `multi-ip`)."},
+            "group": {"type": ["string", "null"], "description": "Nhóm hành vi nếu thuộc nhóm tính điểm; `null` nếu không."},
+            "label": {"type": "string", "description": "Mô tả ngắn bằng tiếng Việt."},
+            "points": {"type": "number", "description": "Số điểm đóng góp vào `raw_score`."},
+            "count": {"type": "integer", "description": "Số lần ghi nhận."},
+            "strength": {"type": "string", "enum": ["very_strong", "strong", "medium", "weak"],
+                         "description": "Độ mạnh bằng chứng."},
+        },
+    },
     "LeakSuspect": {
         "type": "object",
-        "required": ["rank", "direct_match", "user_id", "email", "full_name", "user_status", "deterministic_score",
-                     "raw_score", "max_session_score", "suspicious_session_count", "score_risk_level", "risk_level",
-                     "confidence", "ai_above_score", "breakdown", "context_points", "raw_counts", "capped_counts",
-                     "detected_combinations", "reasoning"],
+        "required": ["rank", "direct_match", "conflict_flag", "user_id", "email", "full_name", "user_status",
+                     "deterministic_score", "raw_score", "max_session_score", "suspicious_session_count",
+                     "score_risk_level", "risk_level", "confidence", "ai_above_score", "breakdown", "context_points",
+                     "raw_counts", "capped_counts", "detected_combinations", "reasoning", "evidence",
+                     "supporting_evidence", "missing_evidence", "conflicts", "suggested_checks"],
         "properties": {
             "rank": {"type": "integer", "minimum": 1},
             "direct_match": {"type": "boolean", "description": "Xác định từ mã trên ảnh rò, đứng đầu bất kể điểm."},
+            "conflict_flag": {"type": ["string", "null"],
+                              "enum": ["outscored_by_others", "outscores_canary", None],
+                              "description": "Cờ mâu thuẫn với mã canary: `outscored_by_others` người khớp canary bị vượt điểm, `outscores_canary` người vượt điểm người khớp canary; `null` nếu không có."},
             "user_id": {"type": "string", "format": "uuid"},
             "email": {"type": "string"},
             "full_name": {"type": "string"},
@@ -665,6 +818,16 @@ LEAK_SCHEMAS = {
             "capped_counts": {**_COUNTS, "description": "Số lần được tính sau trần."},
             "detected_combinations": {"type": "array", "items": {"type": "string"}},
             "reasoning": {"type": "string"},
+            "evidence": {"type": "array", "items": {"$ref": "#/components/schemas/EvidenceItem"},
+                         "description": "Danh sách từng mảnh bằng chứng cấu thành `raw_score`."},
+            "supporting_evidence": {"type": "array", "items": {"type": "string"},
+                                    "description": "Bằng chứng ủng hộ nghi vấn (AI tổng hợp)."},
+            "missing_evidence": {"type": "array", "items": {"type": "string"},
+                                 "description": "Bằng chứng lẽ ra nên có nhưng chưa thấy (AI tổng hợp)."},
+            "conflicts": {"type": "array", "items": {"type": "string"},
+                          "description": "Mâu thuẫn giữa các nguồn bằng chứng (AI tổng hợp)."},
+            "suggested_checks": {"type": "array", "items": {"type": "string"},
+                                 "description": "Gợi ý bước kiểm tra tiếp theo cho điều tra viên."},
         },
     },
 }
@@ -685,15 +848,15 @@ def text_header(description):
     return {"schema": {"type": "string"}, "description": description}
 
 
-def error_response(status, codes, spring_error=False):
+def error_response(status, codes, spring_note=None):
     schemas = [ref("ApiError")] if codes else []
-    if spring_error:
+    if spring_note:
         schemas.append(ref("SpringError"))
     parts = [STATUS_TITLE[status] + "."]
     if codes:
         parts.append("Mã: " + ", ".join(f"`{c}`" for c in codes) + ".")
-    if spring_error:
-        parts.append("Multipart thiếu phần bắt buộc trả cấu trúc `SpringError`.")
+    if spring_note:
+        parts.append(spring_note if isinstance(spring_note, str) else "Trả cấu trúc `SpringError`.")
     media = {"schema": schemas[0] if len(schemas) == 1 else {"anyOf": schemas}}
     if codes:
         media["examples"] = {
@@ -736,10 +899,16 @@ def patch_parameters(method, path, op):
         elif name == "token":
             p["description"] = "Canary token lấy từ `url` khi xin quyền đọc."
         elif name == "value":
-            p["description"] = "Token đầy đủ, URL đọc, hoặc tiền tố token (≥ 6 ký tự)."
+            p["description"] = "Token đầy đủ, URL đọc, UUID token, mã in `CNR-xxxxxx`, hoặc tiền tố token (≥ 6 ký tự)."
         elif name == "page" and path == f"{ADM}/leak-investigations":
             p["description"] = "Số trang, bắt đầu từ 0; số âm trả `400`."
             p["schema"]["minimum"] = 0
+        elif name == "page" and path in (f"{ADM}/complaints", f"{ADM}/preview-sessions"):
+            p["schema"]["minimum"] = 0
+        elif name == "status" and path == f"{ADM}/complaints":
+            p["schema"] = {"type": "string", "enum": COMPLAINT_STATUS}
+        elif name == "q" and path == f"{ADM}/preview-sessions":
+            p["schema"]["maxLength"] = 100
         elif name == "bookId" and path == f"{ADM}/leak-investigations":
             p["description"] = "Chỉ lấy các lần chạy của sách này."
     return params
@@ -758,13 +927,15 @@ def patch_special(method, path, op):
         op["requestBody"] = {"required": True, "content": {"application/x-www-form-urlencoded": {"schema": {
             "type": "object", "required": ["event"], "properties": {
                 "event": {"type": "string", "enum": READ_EVENTS, "description": "Không phân biệt hoa thường."},
-                "detail": {"type": "string", "description": "Ghi chú; phần quá dài bị cắt."},
+                "detail": {"type": "string",
+                           "description": "Ghi chú; với `PAGE_VIEW` bắt buộc dạng `p:1,2,3` (tối đa 20 trang, sai định dạng bị bỏ qua im lặng); phần quá dài bị cắt."},
             }}}}}
     if path == "/api/v1/reader/files/{token}" and method == "get":
         pdf_response(op, ranged=True)
     if path.endswith("/files/{fileId}/content"):
         pdf_response(op, ranged=False)
     if (method, path) == ("post", f"{ADM}/leak-investigations"):
+        op["requestBody"]["required"] = False
         body = {"application/json": {"schema": ref("LeakAnalysisResponse")}}
         op["responses"]["201"] = {"description": "Đã phân tích và lưu vào lịch sử điều tra", "content": body,
                                   "headers": {"Location": text_header(
@@ -793,9 +964,11 @@ def patch_special(method, path, op):
         op["requestBody"]["description"] = "Token phiên đọc thử (giá trị `token` của `/preview/sessions`)."
         for p in op["parameters"]:
             if p["name"] == "event":
-                p["description"] = "Loại sự kiện, ví dụ `OPEN`, `CLOSE`, `SUSPICIOUS`."
+                p["schema"] = {"type": "string", "enum": PREVIEW_EVENTS}
+                p["description"] = "Loại sự kiện: `CLOSE`, `RELOAD` hoặc `SUSPICIOUS`."
             elif p["name"] == "reason":
-                p["description"] = "Lý do của sự kiện đáng ngờ."
+                p["schema"] = {"type": "string", "enum": PREVIEW_SUSPICIOUS_REASONS}
+                p["description"] = "Lý do của sự kiện đáng ngờ (mặc định `right-click`)."
     if (method, path) == ("post", "/api/v1/public/complaints"):
         op["parameters"] = []
         op["requestBody"] = {"required": True, "content": {"multipart/form-data": {"schema": {
@@ -900,7 +1073,8 @@ def pdf_response(op, ranged):
 
 
 def add_errors(method, path, op, codes):
-    public = path.startswith(("/api/v1/public/", "/api/v1/reader/"))
+    requires_auth_public = (method, path) == ("post", f"{PUB}/{{bookId}}/preview/sessions")
+    public = path.startswith(("/api/v1/public/", "/api/v1/reader/")) and not requires_auth_public
     op["security"] = [] if public else [{"bearerAuth": []}]
     codes = list(codes)
     if public:
@@ -918,22 +1092,24 @@ def add_errors(method, path, op, codes):
     param_error = any(
         p["in"] in ("path", "query") and p["name"] not in ("page", "size", "sort")
         and (p["schema"].get("format") == "uuid"
-             or (p["in"] == "query" and p["name"] != "availability" and "enum" in p["schema"] and "canary" not in path)
+             or (p["in"] == "query" and p["name"] != "availability"
+                 and not (path == f"{ADM}/complaints" and p["name"] == "status")
+                 and not (path.endswith("/preview/events") and p["name"] == "event")
+                 and "enum" in p["schema"] and "canary" not in path)
              or (p["in"] == "query" and p.get("required")))
         for p in op.get("parameters", [])
     ) or (method, path) in {("post", "/api/v1/reader/files/{token}/events"),
                             ("post", f"{ADM}/books/{{bookId}}/files")}
     if param_error:
         codes.append("VALIDATION_FAILED")
-    # Multipart thiếu phần bắt buộc bị Spring chặn trước controller nên trả cấu trúc mặc định.
-    spring_error = (method, path) == ("post", "/api/v1/public/complaints")
+    spring_map = SPRING_ERRORS.get((method, path), {})
     by_status = {}
     for code in dict.fromkeys(codes):
         by_status.setdefault(ERRORS[code][0], []).append(code)
-    if spring_error:
-        by_status.setdefault(400, [])
+    for st in spring_map:
+        by_status.setdefault(st, [])
     for status in sorted(by_status):
-        op["responses"][str(status)] = error_response(status, by_status[status], spring_error and status == 400)
+        op["responses"][str(status)] = error_response(status, by_status[status], spring_map.get(status))
 
 
 def split_colliding_schemas(schemas):

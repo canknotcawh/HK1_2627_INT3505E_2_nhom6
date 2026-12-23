@@ -169,6 +169,18 @@ export default function BookCatalog() {
     if (!saving) setFormOpen(false);
   };
 
+  useEffect(() => {
+    if (!formOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) {
+        event.preventDefault();
+        setFormOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [formOpen, saving]);
+
   const updateField = (field: keyof BookForm, value: string) => {
     setForm(current => ({ ...current, [field]: value }));
   };

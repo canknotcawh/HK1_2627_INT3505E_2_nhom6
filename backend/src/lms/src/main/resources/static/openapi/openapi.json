@@ -1314,7 +1314,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -1326,7 +1326,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000.",
+            "description": "Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -1434,6 +1434,32 @@
                       },
                       "totalElements": 2,
                       "totalPages": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tham số phân trang không hợp lệ (`page` < 0 hoặc `size` < 1, hoặc không phải số). Mã: `VALIDATION_FAILED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "VALIDATION_FAILED — page âm hoặc size nhỏ hơn 1",
+                    "description": "Gọi `GET /api/v1/public/books?page=-1&size=0` · không gửi token, trả HTTP 400",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-12-19T00:00:00Z",
+                      "fieldErrors": {
+                        "page": "must be greater than or equal to 0",
+                        "size": "must be greater than or equal to 1"
+                      }
                     }
                   }
                 }
@@ -1683,7 +1709,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -1695,7 +1721,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -2384,7 +2410,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -2396,7 +2422,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -3846,13 +3872,14 @@
                       "OPEN",
                       "CLOSE",
                       "RELOAD",
-                      "SUSPICIOUS"
+                      "SUSPICIOUS",
+                      "PAGE_VIEW"
                     ],
                     "description": "Không phân biệt hoa thường."
                   },
                   "detail": {
                     "type": "string",
-                    "description": "Ghi chú; phần quá dài bị cắt."
+                    "description": "Ghi chú; với `PAGE_VIEW` bắt buộc dạng `p:1,2,3` (tối đa 20 trang, sai định dạng bị bỏ qua im lặng); phần quá dài bị cắt."
                   }
                 }
               },
@@ -4196,7 +4223,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -4208,7 +4235,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -5031,7 +5058,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -5043,7 +5070,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -7816,7 +7843,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -7828,7 +7855,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -8742,7 +8769,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -8754,7 +8781,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -8965,7 +8992,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -8977,7 +9004,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -9740,7 +9767,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -9752,7 +9779,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -9958,7 +9985,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -9970,7 +9997,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -10589,7 +10616,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -10601,7 +10628,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -10836,7 +10863,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -10848,7 +10875,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -11035,7 +11062,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Token đầy đủ, URL đọc, hoặc tiền tố token (≥ 6 ký tự)."
+            "description": "Token đầy đủ, URL đọc, UUID token, mã in `CNR-xxxxxx`, hoặc tiền tố token (≥ 6 ký tự)."
           }
         ],
         "responses": {
@@ -11364,7 +11391,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -11376,7 +11403,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000.",
+            "description": "Số phần tử mỗi trang; lớn hơn 2000 bị cắt về 2000. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -11554,7 +11581,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Số trang, bắt đầu từ 0.",
+            "description": "Số trang, bắt đầu từ 0. Giá trị âm hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -11566,7 +11593,7 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100.",
+            "description": "Số phần tử mỗi trang; lớn hơn 100 bị cắt về 100. Giá trị nhỏ hơn 1 hoặc không phải số trả 400 `VALIDATION_FAILED`.",
             "schema": {
               "type": "integer",
               "format": "int32",
@@ -11997,7 +12024,7 @@
           "Quản trị — Điều tra rò rỉ"
         ],
         "summary": "Xếp hạng nghi vấn rò rỉ (Re(w) + nhận định AI)",
-        "description": "Body và phản hồi dùng snake_case, theo hợp đồng của ai-leak-predictor. Mọi trường tùy chọn: mặc định 30 ngày gần nhất, top 10. Thứ hạng do code tính theo Re(w) (thang 0–100); Gemini chỉ thêm `risk_level`, `confidence`, `reasoning` và không đổi thứ tự. `direct_match_token_id` là canary token đọc được trên ảnh rò: người đọc của token đứng đầu với `direct_match: true`; chưa có `book_id` thì lấy sách của token, `book_id` khác sách của token trả `400`. Giới hạn mặc định 5 lần/phút/admin. Mỗi lần thành công được lưu vào lịch sử: trả `201`, `Location` trỏ tới bản đã lưu (lưu thất bại thì vẫn trả kết quả với `200`, không có `Location`).",
+        "description": "Body và phản hồi dùng snake_case, theo hợp đồng của ai-leak-predictor. Body tùy chọn và mọi trường trong body đều tùy chọn: mặc định 30 ngày gần nhất, top 10. Thứ hạng do code tính theo Re(w) (thang 0–100); Gemini chỉ thêm `risk_level`, `confidence`, `reasoning` và phân tích bằng chứng, không đổi thứ tự. `direct_match_token_id` là canary token đọc được trên ảnh rò: người đọc của token đứng đầu với `direct_match: true`; chưa có `book_id` thì lấy sách của token, `book_id` khác sách của token trả `400`. `page_number` và `captured_at` là tín hiệu ảnh rò (tùy chọn). Giới hạn mặc định 5 lần/phút/admin. Mỗi lần thành công được lưu vào lịch sử: trả `201`, `Location` trỏ tới bản đã lưu (lưu thất bại thì vẫn trả kết quả với `200`, không có `Location`).",
         "operationId": "analyze",
         "security": [
           {
@@ -12018,6 +12045,7 @@
               }
             }
           },
+          "required": false,
           "description": "Phạm vi điều tra; mọi trường đều tùy chọn."
         },
         "responses": {
@@ -12040,10 +12068,17 @@
                       "total_candidates_evaluated": 4,
                       "model": "gemini-3.8-flash",
                       "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+                      "consistency": "consistent",
+                      "image_signals": {
+                        "page_number": 12,
+                        "captured_at": "2026-11-30T08:00:00Z"
+                      },
+                      "unavailable_evidence": [],
                       "ranked_suspects": [
                         {
                           "rank": 1,
                           "direct_match": true,
+                          "conflict_flag": null,
                           "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                           "email": "reader@example.com",
                           "full_name": "Nguyễn Văn A",
@@ -12077,7 +12112,42 @@
                           "detected_combinations": [
                             "Mở DevTools ngay trước khi chụp màn hình"
                           ],
-                          "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau."
+                          "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau.",
+                          "evidence": [
+                            {
+                              "kind": "canary-match",
+                              "group": null,
+                              "label": "Mã canary trên ảnh rò khớp phiên đọc của người này",
+                              "points": 12.0,
+                              "count": 1,
+                              "strength": "very_strong"
+                            },
+                            {
+                              "kind": "behavior",
+                              "group": "screenshot",
+                              "label": "Chụp màn hình",
+                              "points": 15.0,
+                              "count": 3,
+                              "strength": "strong"
+                            },
+                            {
+                              "kind": "multi-ip",
+                              "group": null,
+                              "label": "Đọc từ 3 IP khác nhau",
+                              "points": 3.0,
+                              "count": 3,
+                              "strength": "medium"
+                            }
+                          ],
+                          "supporting_evidence": [
+                            "Khớp trực tiếp mã canary trên ảnh rò",
+                            "Chụp màn hình lặp lại 5 lần"
+                          ],
+                          "missing_evidence": [],
+                          "conflicts": [],
+                          "suggested_checks": [
+                            "Đối chiếu nhật ký truy cập canary và ảnh bằng chứng khiếu nại"
+                          ]
                         }
                       ]
                     }
@@ -12105,10 +12175,17 @@
                       "total_candidates_evaluated": 4,
                       "model": "gemini-3.8-flash",
                       "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+                      "consistency": "consistent",
+                      "image_signals": {
+                        "page_number": 12,
+                        "captured_at": "2026-11-30T08:00:00Z"
+                      },
+                      "unavailable_evidence": [],
                       "ranked_suspects": [
                         {
                           "rank": 1,
                           "direct_match": true,
+                          "conflict_flag": null,
                           "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                           "email": "reader@example.com",
                           "full_name": "Nguyễn Văn A",
@@ -12142,7 +12219,42 @@
                           "detected_combinations": [
                             "Mở DevTools ngay trước khi chụp màn hình"
                           ],
-                          "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau."
+                          "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau.",
+                          "evidence": [
+                            {
+                              "kind": "canary-match",
+                              "group": null,
+                              "label": "Mã canary trên ảnh rò khớp phiên đọc của người này",
+                              "points": 12.0,
+                              "count": 1,
+                              "strength": "very_strong"
+                            },
+                            {
+                              "kind": "behavior",
+                              "group": "screenshot",
+                              "label": "Chụp màn hình",
+                              "points": 15.0,
+                              "count": 3,
+                              "strength": "strong"
+                            },
+                            {
+                              "kind": "multi-ip",
+                              "group": null,
+                              "label": "Đọc từ 3 IP khác nhau",
+                              "points": 3.0,
+                              "count": 3,
+                              "strength": "medium"
+                            }
+                          ],
+                          "supporting_evidence": [
+                            "Khớp trực tiếp mã canary trên ảnh rò",
+                            "Chụp màn hình lặp lại 5 lần"
+                          ],
+                          "missing_evidence": [],
+                          "conflicts": [],
+                          "suggested_checks": [
+                            "Đối chiếu nhật ký truy cập canary và ảnh bằng chứng khiếu nại"
+                          ]
                         }
                       ]
                     }
@@ -12572,10 +12684,17 @@
                         "total_candidates_evaluated": 4,
                         "model": "gemini-3.8-flash",
                         "summary": "Người đọc khớp trực tiếp có nhiều lần chụp màn hình; các người còn lại điểm thấp.",
+                        "consistency": "consistent",
+                        "image_signals": {
+                          "page_number": 12,
+                          "captured_at": "2026-11-30T08:00:00Z"
+                        },
+                        "unavailable_evidence": [],
                         "ranked_suspects": [
                           {
                             "rank": 1,
                             "direct_match": true,
+                            "conflict_flag": null,
                             "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
                             "email": "reader@example.com",
                             "full_name": "Nguyễn Văn A",
@@ -12609,7 +12728,42 @@
                             "detected_combinations": [
                               "Mở DevTools ngay trước khi chụp màn hình"
                             ],
-                            "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau."
+                            "reasoning": "Chụp màn hình nhiều lần trong cùng phiên, đọc từ 3 IP khác nhau.",
+                            "evidence": [
+                              {
+                                "kind": "canary-match",
+                                "group": null,
+                                "label": "Mã canary trên ảnh rò khớp phiên đọc của người này",
+                                "points": 12.0,
+                                "count": 1,
+                                "strength": "very_strong"
+                              },
+                              {
+                                "kind": "behavior",
+                                "group": "screenshot",
+                                "label": "Chụp màn hình",
+                                "points": 15.0,
+                                "count": 3,
+                                "strength": "strong"
+                              },
+                              {
+                                "kind": "multi-ip",
+                                "group": null,
+                                "label": "Đọc từ 3 IP khác nhau",
+                                "points": 3.0,
+                                "count": 3,
+                                "strength": "medium"
+                              }
+                            ],
+                            "supporting_evidence": [
+                              "Khớp trực tiếp mã canary trên ảnh rò",
+                              "Chụp màn hình lặp lại 5 lần"
+                            ],
+                            "missing_evidence": [],
+                            "conflicts": [],
+                            "suggested_checks": [
+                              "Đối chiếu nhật ký truy cập canary và ảnh bằng chứng khiếu nại"
+                            ]
                           }
                         ]
                       }
@@ -12728,7 +12882,7 @@
           "Quản trị — Điều tra rò rỉ"
         ],
         "summary": "Đọc chữ watermark trên ảnh rò bằng AI và tìm token khớp",
-        "description": "Body là nguyên ảnh (PNG, JPEG hoặc WebP, tối đa 10 MB). Gemini đọc email, mã CNR và thời điểm trên lớp chữ watermark; backend tra canary token theo email hoặc mã (khớp `FULL`, khớp phần đầu `PARTIAL` từ 3 ký tự, không phân biệt hoa thường) và trả tối đa 10 ứng viên. Dùng chung hạn mức với `POST /leak-investigations`. AI chỉ đọc chữ; việc xác định người do cơ sở dữ liệu quyết định.",
+        "description": "Body là nguyên ảnh (PNG, JPEG hoặc WebP, tối đa 10 MB). Gemini đọc email, mã CNR và thời điểm trên lớp chữ watermark; backend tra canary token theo email hoặc mã (khớp `FULL` chính xác, khớp `PARTIAL` khi chứa chuỗi con từ 3 ký tự không phân biệt hoa thường) và trả tối đa 10 ứng viên. Dùng chung hạn mức với `POST /leak-investigations`. AI chỉ đọc chữ; việc xác định người do cơ sở dữ liệu quyết định.",
         "operationId": "readWatermark",
         "security": [
           {
@@ -13187,6 +13341,27 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã: `BOOK_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "BOOK_NOT_FOUND": {
+                    "summary": "Minh họa, chưa gọi thật — BOOK_NOT_FOUND",
+                    "value": {
+                      "status": 404,
+                      "code": "BOOK_NOT_FOUND",
+                      "message": "Book not found: {bookId}",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -13199,7 +13374,11 @@
         "summary": "Bắt đầu phiên đọc thử PDF",
         "description": "Bắt buộc gửi Bearer token dù đường dẫn nằm dưới `/public`: mọi phiên phải gắn với một người dùng. Backend chụp lại phiên bản PDF gốc, ghi cấu hình nhúng V6, cấp canary token mục đích PREVIEW (15 phút) và trả `token` để tải từng trang.",
         "operationId": "start",
-        "security": [],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "bookId",
@@ -13272,13 +13451,22 @@
             }
           },
           "403": {
-            "description": "Bị từ chối. Mã: `PREVIEW_QUOTA_EXHAUSTED`.",
+            "description": "Bị từ chối. Mã: `ACCOUNT_DISABLED`, `PREVIEW_QUOTA_EXHAUSTED`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 },
                 "examples": {
+                  "ACCOUNT_DISABLED": {
+                    "summary": "Minh họa, chưa gọi thật — ACCOUNT_DISABLED",
+                    "value": {
+                      "status": 403,
+                      "code": "ACCOUNT_DISABLED",
+                      "message": "account is disabled",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
                   "PREVIEW_QUOTA_EXHAUSTED": {
                     "summary": "Minh họa, chưa gọi thật — PREVIEW_QUOTA_EXHAUSTED",
                     "value": {
@@ -13488,13 +13676,22 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy. Mã: `PREVIEW_PAGE_NOT_FOUND`.",
+            "description": "Không tìm thấy. Mã: `BOOK_NOT_FOUND`, `PREVIEW_PAGE_NOT_FOUND`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 },
                 "examples": {
+                  "BOOK_NOT_FOUND": {
+                    "summary": "Minh họa, chưa gọi thật — BOOK_NOT_FOUND",
+                    "value": {
+                      "status": 404,
+                      "code": "BOOK_NOT_FOUND",
+                      "message": "Book not found: {bookId}",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
                   "PREVIEW_PAGE_NOT_FOUND": {
                     "summary": "Minh họa, chưa gọi thật — PREVIEW_PAGE_NOT_FOUND",
                     "value": {
@@ -13559,7 +13756,7 @@
           "Đọc thử PDF"
         ],
         "summary": "Ghi sự kiện trong phiên đọc thử",
-        "description": "Body (text/plain) là token phiên đọc thử. `event` là loại sự kiện (mở, đóng, đáng ngờ...); `reason` ghi lý do của sự kiện đáng ngờ. Sự kiện được gắn với canary token của phiên.",
+        "description": "Body (text/plain) là token phiên đọc thử. `event` chỉ nhận `CLOSE`, `RELOAD`, `SUSPICIOUS` (giá trị khác trả `403`). Khi `event=SUSPICIOUS`, `reason` mặc định `right-click` và chỉ nhận một trong các lý do hợp lệ; phiên hết hạn trả `410`.",
         "operationId": "event",
         "security": [],
         "parameters": [
@@ -13578,18 +13775,32 @@
             "in": "query",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "CLOSE",
+                "RELOAD",
+                "SUSPICIOUS"
+              ]
             },
-            "description": "Loại sự kiện, ví dụ `OPEN`, `CLOSE`, `SUSPICIOUS`."
+            "description": "Loại sự kiện: `CLOSE`, `RELOAD` hoặc `SUSPICIOUS`."
           },
           {
             "name": "reason",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "right-click",
+                "save-shortcut",
+                "print-shortcut",
+                "screenshot-key",
+                "copy-shortcut",
+                "select-all-shortcut",
+                "copy"
+              ]
             },
-            "description": "Lý do của sự kiện đáng ngờ."
+            "description": "Lý do của sự kiện đáng ngờ (mặc định `right-click`)."
           }
         ],
         "requestBody": {
@@ -13670,6 +13881,27 @@
                 }
               }
             }
+          },
+          "410": {
+            "description": "Không còn hiệu lực. Mã: `PREVIEW_EXPIRED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "PREVIEW_EXPIRED": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_EXPIRED",
+                    "value": {
+                      "status": 410,
+                      "code": "PREVIEW_EXPIRED",
+                      "message": "Phiên đọc thử đã hết hạn.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -13680,7 +13912,7 @@
           "Báo cáo rò rỉ (bạn đọc)"
         ],
         "summary": "Gửi báo cáo nội dung bị rò rỉ kèm ảnh bằng chứng",
-        "description": "Không cần đăng nhập, nên người đang bị khóa tài khoản vẫn gửi được. Ảnh bằng chứng bắt buộc (PNG, JPEG hoặc WebP, tối đa 5 MB). Mỗi email có tối đa 5 báo cáo đang chờ xử lý. Trả `201` kèm mã tra cứu dạng `KN-XXXXXXXX`.",
+        "description": "Không cần đăng nhập, nên người đang bị khóa tài khoản vẫn gửi được. Ảnh bằng chứng bắt buộc (PNG, JPEG hoặc WebP, tối đa 5 MB; request vượt giới hạn multipart 50 MB trả `413`). Mỗi email có tối đa 5 báo cáo đang chờ xử lý. Trả `201` kèm mã tra cứu dạng `KN-XXXXXXXX`.",
         "operationId": "submit",
         "security": [],
         "requestBody": {
@@ -13823,6 +14055,27 @@
                       "code": "UNAUTHORIZED",
                       "message": "not authenticated or invalid token",
                       "timestamp": "2026-12-06T16:06:51.728692900Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Mã: `BOOK_FILE_TOO_LARGE`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "BOOK_FILE_TOO_LARGE": {
+                    "summary": "Minh họa, chưa gọi thật — BOOK_FILE_TOO_LARGE",
+                    "value": {
+                      "status": 413,
+                      "code": "BOOK_FILE_TOO_LARGE",
+                      "message": "file exceeds the allowed size",
+                      "timestamp": "2026-11-30T06:00:00Z"
                     }
                   }
                 }
@@ -14252,7 +14505,8 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "default": 0
+              "default": 0,
+              "minimum": 0
             },
             "description": "Số trang, bắt đầu từ 0, mỗi trang 20 báo cáo; số âm trả `400`."
           },
@@ -14261,7 +14515,12 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "DISMISSED"
+              ]
             },
             "description": "Lọc theo trạng thái xử lý: `PENDING`, `CONFIRMED` hoặc `DISMISSED`; bỏ trống là mọi trạng thái. Giá trị khác trả danh sách rỗng."
           }
@@ -14275,6 +14534,27 @@
                   "$ref": "#/components/schemas/PagedModelComplaintResponse"
                 },
                 "examples": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "Minh họa, chưa gọi thật — VALIDATION_FAILED",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -14818,7 +15098,8 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "default": 0
+              "default": 0,
+              "minimum": 0
             },
             "description": "Số trang, bắt đầu từ 0, mỗi trang 20 phiên; số âm trả `400`."
           },
@@ -14827,7 +15108,8 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 100
             },
             "description": "Tìm theo vân tay, tên sách, họ tên/email người đọc hoặc tiền tố canary token (chứa chuỗi, không phân biệt hoa thường, tối đa 100 ký tự)."
           },
@@ -14870,6 +15152,27 @@
                   "$ref": "#/components/schemas/PagedModelBookPreviewLogResponse"
                 },
                 "examples": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "Minh họa, chưa gọi thật — VALIDATION_FAILED",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -15418,13 +15721,31 @@
             }
           },
           "400": {
-            "description": "Yêu cầu không hợp lệ. Mã: `PREVIEW_IMAGE_INVALID`.",
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`, `PREVIEW_CODE_INVALID`, `PREVIEW_IMAGE_INVALID`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 },
                 "examples": {
+                  "VALIDATION_FAILED": {
+                    "summary": "Minh họa, chưa gọi thật — VALIDATION_FAILED",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "PREVIEW_CODE_INVALID": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_CODE_INVALID",
+                    "value": {
+                      "status": 400,
+                      "code": "PREVIEW_CODE_INVALID",
+                      "message": "Mã phiên phải gồm 12 ký tự hex (0–9, a–f).",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
                   "PREVIEW_IMAGE_INVALID": {
                     "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_INVALID",
                     "value": {
@@ -15486,6 +15807,36 @@
                       "code": "FORBIDDEN",
                       "message": "access denied",
                       "timestamp": "2026-12-06T16:06:52.350352500Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Mã: `PREVIEW_SESSION_NOT_FOUND`, `PREVIEW_PAGE_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "PREVIEW_SESSION_NOT_FOUND": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_SESSION_NOT_FOUND",
+                    "value": {
+                      "status": 404,
+                      "code": "PREVIEW_SESSION_NOT_FOUND",
+                      "message": "Không tìm thấy phiên đọc thử trong nhật ký.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "PREVIEW_PAGE_NOT_FOUND": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_PAGE_NOT_FOUND",
+                    "value": {
+                      "status": 404,
+                      "code": "PREVIEW_PAGE_NOT_FOUND",
+                      "message": "Không có trang này trong bản đọc thử.",
+                      "timestamp": "2026-11-30T06:00:00Z"
                     }
                   }
                 }
@@ -15564,11 +15915,42 @@
           "Quản trị — Truy vết ảnh đọc thử"
         ],
         "summary": "Kiểm tra ảnh rò bằng dấu V6 (nhận diện trang + Z-score)",
-        "description": "Body là nguyên ảnh PNG hoặc JPEG. Backend nhờ Page-Matching nhận diện và căn chỉnh trang, rồi tính tương quan dấu V6 với từng phiên của trang đó so với mẫu đối chứng. Phản hồi là JSON tự do do bộ giải mã V6 trả về. Lỗi dịch vụ phía sau trả cấu trúc lỗi mặc định của Spring (`502`, `503`, `504`).",
+        "description": "Body là nguyên ảnh PNG hoặc JPEG. Backend nhờ Page-Matching nhận diện và căn chỉnh trang, rồi tính tương quan dấu V6 với từng phiên của trang đó so với mẫu đối chứng. Phản hồi là JSON tự do do bộ giải mã V6 trả về. Lỗi dịch vụ phía sau trả cấu trúc lỗi mặc định của Spring (`409`, `502`, `503`, `504`).",
         "operationId": "checkLeak",
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID (UUID) của sách chứa trang thử nghiệm."
+          },
+          {
+            "name": "pdfVersion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Phiên bản tệp PDF của sách (64 ký tự hex), trùng `documentId` bên Page-Matching."
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Số trang, bắt đầu từ 1."
           }
         ],
         "requestBody": {
@@ -15600,6 +15982,36 @@
                   "description": "JSON tự do do bộ giải mã V6 trả về; cấu trúc có thể đổi theo phiên bản bộ giải mã."
                 },
                 "examples": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Mã: `PREVIEW_IMAGE_INVALID`, `VALIDATION_FAILED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "PREVIEW_IMAGE_INVALID": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_INVALID",
+                    "value": {
+                      "status": 400,
+                      "code": "PREVIEW_IMAGE_INVALID",
+                      "message": "Không đọc được dấu nhận diện từ ảnh PNG.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
+                  "VALIDATION_FAILED": {
+                    "summary": "Minh họa, chưa gọi thật — VALIDATION_FAILED",
+                    "value": {
+                      "status": 400,
+                      "code": "VALIDATION_FAILED",
+                      "message": "invalid request data",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -15654,6 +16066,71 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái. Trang chưa có phiên thử nghiệm V6 (`DEV_V6_PREVIEW_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Mã: `PREVIEW_IMAGE_TOO_LARGE`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "PREVIEW_IMAGE_TOO_LARGE": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_TOO_LARGE",
+                    "value": {
+                      "status": 413,
+                      "code": "PREVIEW_IMAGE_TOO_LARGE",
+                      "message": "Ảnh PNG vượt giới hạn 10 MB hoặc 12 triệu pixel.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Dịch vụ phía sau trả lỗi. Dịch vụ Page-Matching trả lỗi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Dịch vụ Page-Matching hoặc bộ giải mã V6 tạm thời không khả dụng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ Page-Matching hoặc bộ giải mã V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
               }
             }
           }
@@ -15716,11 +16193,18 @@
             }
           },
           "400": {
-            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`. Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
                 },
                 "examples": {
                   "VALIDATION_FAILED": {
@@ -15791,6 +16275,17 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Không tìm thấy trang chuẩn hoặc ảnh tham chiếu V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
               }
             }
           }
@@ -16069,6 +16564,72 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Ảnh vượt giới hạn 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "415": {
+            "description": "Sai loại tệp. Sai kiểu MIME ảnh (chỉ nhận PNG hoặc JPEG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Vi phạm quy tắc nghiệp vụ. Ảnh hoặc tham số không xử lý được.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "502": {
+            "description": "Dịch vụ phía sau trả lỗi. Dịch vụ Page-Matching trả lỗi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Dịch vụ Page-Matching đang tắt hoặc không khả dụng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ dịch vụ Page-Matching.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
           }
         }
       }
@@ -16169,6 +16730,72 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Ảnh vượt giới hạn 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "415": {
+            "description": "Sai loại tệp. Sai kiểu MIME ảnh (chỉ nhận PNG hoặc JPEG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Vi phạm quy tắc nghiệp vụ. Ảnh hoặc tham số không xử lý được.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "502": {
+            "description": "Dịch vụ phía sau trả lỗi. Dịch vụ Page-Matching trả lỗi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Dịch vụ Page-Matching đang tắt hoặc không khả dụng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ dịch vụ Page-Matching.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
           }
         }
       }
@@ -16267,6 +16894,27 @@
               }
             }
           },
+          "400": {
+            "description": "Yêu cầu không hợp lệ. Mã: `PREVIEW_IMAGE_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "PREVIEW_IMAGE_INVALID": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_INVALID",
+                    "value": {
+                      "status": 400,
+                      "code": "PREVIEW_IMAGE_INVALID",
+                      "message": "Không đọc được dấu nhận diện từ ảnh PNG.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "Chưa xác thực. Mã: `UNAUTHORIZED`.",
             "content": {
@@ -16315,6 +16963,34 @@
                       "code": "FORBIDDEN",
                       "message": "access denied",
                       "timestamp": "2026-12-06T16:06:52.628403100Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Mã: `PREVIEW_IMAGE_TOO_LARGE`. Ảnh vượt giới hạn 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "PREVIEW_IMAGE_TOO_LARGE": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_TOO_LARGE",
+                    "value": {
+                      "status": 413,
+                      "code": "PREVIEW_IMAGE_TOO_LARGE",
+                      "message": "Ảnh PNG vượt giới hạn 10 MB hoặc 12 triệu pixel.",
+                      "timestamp": "2026-11-30T06:00:00Z"
                     }
                   }
                 }
@@ -16475,6 +17151,83 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Không tìm thấy. `documentId` sai định dạng, `pageNumber < 1`, hoặc không tìm thấy trang/phương pháp.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Ảnh vượt giới hạn 25 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "415": {
+            "description": "Sai loại tệp. Chỉ nhận ảnh PNG.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Vi phạm quy tắc nghiệp vụ. Ảnh không hợp lệ hoặc sai kích thước/kênh màu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "502": {
+            "description": "Dịch vụ phía sau trả lỗi. Dịch vụ Page-Matching trả lỗi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Dịch vụ Page-Matching đang bận, chưa có mô hình hoặc không khả dụng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ dịch vụ Page-Matching.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
           }
         }
       }
@@ -16576,6 +17329,50 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. `documentId` sai định dạng, `pageNumber < 1`, hoặc không có trang trong chỉ mục.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "502": {
+            "description": "Dịch vụ phía sau trả lỗi. Dịch vụ Page-Matching trả lỗi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Dịch vụ Page-Matching đang tắt hoặc không khả dụng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ dịch vụ Page-Matching.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
               }
             }
           }
@@ -16726,11 +17523,18 @@
             }
           },
           "400": {
-            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`. Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
                 },
                 "examples": {
                   "VALIDATION_FAILED": {
@@ -16803,6 +17607,17 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Không tìm thấy. Không tìm thấy trang chuẩn trong kho V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
           }
         },
         "description": "Các phiên thử nghiệm V6 đã cấp cho trang xác định bởi `bookId`, `pdfVersion`, `pageNumber`."
@@ -16849,11 +17664,18 @@
             }
           },
           "400": {
-            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`. Trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
                 },
                 "examples": {
                   "VALIDATION_FAILED": {
@@ -16921,6 +17743,50 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Không tìm thấy trang chuẩn trong kho V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái. Trang đã đạt giới hạn phiên thử nghiệm V6 (`DEV_V6_PREVIEW_LIMIT`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Bộ tạo dấu V6 đang bận hoặc lỗi xử lý.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ tạo phiên thử nghiệm V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
               }
             }
           }
@@ -16992,11 +17858,18 @@
             }
           },
           "400": {
-            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`. Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
                 },
                 "examples": {
                   "VALIDATION_FAILED": {
@@ -17067,6 +17940,39 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Không tìm thấy trang chuẩn hoặc phiên thử nghiệm V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Bộ tạo dấu V6 đang bận hoặc lỗi xử lý.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ dựng ảnh thử nghiệm V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
               }
             }
           }
@@ -17151,13 +18057,29 @@
             }
           },
           "400": {
-            "description": "Yêu cầu không hợp lệ. Mã: `VALIDATION_FAILED`.",
+            "description": "Yêu cầu không hợp lệ. Mã: `PREVIEW_IMAGE_INVALID`, `VALIDATION_FAILED`. Tham số trang hoặc `pdfVersion` không hợp lệ (`DEV_V6_INVALID_PAGE`).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpringError"
+                    }
+                  ]
                 },
                 "examples": {
+                  "PREVIEW_IMAGE_INVALID": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_INVALID",
+                    "value": {
+                      "status": 400,
+                      "code": "PREVIEW_IMAGE_INVALID",
+                      "message": "Không đọc được dấu nhận diện từ ảnh PNG.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  },
                   "VALIDATION_FAILED": {
                     "summary": "Minh họa, chưa gọi thật — VALIDATION_FAILED",
                     "value": {
@@ -17222,6 +18144,71 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy. Không tìm thấy trang chuẩn trong kho V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái. Trang chưa có phiên thử nghiệm V6 (`DEV_V6_PREVIEW_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "413": {
+            "description": "Tệp quá lớn. Mã: `PREVIEW_IMAGE_TOO_LARGE`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "examples": {
+                  "PREVIEW_IMAGE_TOO_LARGE": {
+                    "summary": "Minh họa, chưa gọi thật — PREVIEW_IMAGE_TOO_LARGE",
+                    "value": {
+                      "status": 413,
+                      "code": "PREVIEW_IMAGE_TOO_LARGE",
+                      "message": "Ảnh PNG vượt giới hạn 10 MB hoặc 12 triệu pixel.",
+                      "timestamp": "2026-11-30T06:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dịch vụ tạm thời không khả dụng. Bộ giải mã V6 đang bận hoặc lỗi xử lý.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
+              }
+            }
+          },
+          "504": {
+            "description": "Hết thời gian chờ dịch vụ phía sau. Hết thời gian chờ truy vết dấu V6.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpringError"
+                },
+                "examples": {}
               }
             }
           }
@@ -17337,8 +18324,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 8,
-            "format": "password",
-            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
+            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
+            "format": "password"
           }
         },
         "required": [
@@ -18061,16 +19048,26 @@
             "description": "Thời điểm hết hạn (UTC)."
           },
           "dwtLayout": {
-            "$ref": "#/components/schemas/DwtLayout",
-            "description": "Bố cục dấu vô hình trên trang."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DwtLayout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bố cục dấu vô hình trên trang; `null` khi không áp dụng."
           },
           "fingerprint": {
             "type": "string",
             "description": "Vân tay phiên đọc thử, 12 ký tự hex."
           },
           "canaryCode": {
-            "type": "string",
-            "description": "Mã canary in trên trang."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Mã canary gắn với phiên; `null` khi sách chưa có tệp PDF đọc thử riêng."
           },
           "watermarkText": {
             "type": "string",
@@ -18121,8 +19118,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 8,
-            "format": "password",
-            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
+            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
+            "format": "password"
           },
           "fullName": {
             "type": "string",
@@ -18208,8 +19205,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 8,
-            "format": "password",
-            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
+            "description": "8–100 ký tự (tối đa 72 byte), gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
+            "format": "password"
           }
         },
         "required": [
@@ -18443,7 +19440,7 @@
               "PARTIAL",
               "NONE"
             ],
-            "description": "`FULL` mã trùng hoàn toàn, `PARTIAL` trùng phần đầu (từ 3 ký tự), `NONE` không trùng."
+            "description": "`FULL` mã trùng hoàn toàn, `PARTIAL` trùng chuỗi con (từ 3 ký tự, không phân biệt hoa thường), `NONE` không trùng."
           }
         },
         "required": [
@@ -18534,8 +19531,11 @@
             "description": "Người đọc thử."
           },
           "readerName": {
-            "type": "string",
-            "description": "Họ tên người đọc thử."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Họ tên người đọc thử; `null` nếu không có."
           },
           "createdAt": {
             "type": "string",
@@ -19737,7 +20737,14 @@
             "description": "Vị trí ước lượng lúc cấp token."
           },
           "file": {
-            "$ref": "#/components/schemas/FileRef",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "Tệp PDF được phát bằng token."
           },
           "riskFlags": {
@@ -20090,19 +21097,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -20110,6 +21104,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -20126,27 +21133,27 @@
             "format": "int64",
             "description": "Vị trí của phần tử đầu trang trong toàn bộ kết quả."
           },
-          "unpaged": {
-            "type": "boolean",
-            "description": "Request không phân trang."
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số trang, bắt đầu từ 0."
           },
           "pageSize": {
             "type": "integer",
             "format": "int32",
             "description": "Kích thước trang."
           },
-          "pageNumber": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số trang, bắt đầu từ 0."
+          "paged": {
+            "type": "boolean",
+            "description": "Request có phân trang."
           },
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
           },
-          "paged": {
+          "unpaged": {
             "type": "boolean",
-            "description": "Request có phân trang."
+            "description": "Request không phân trang."
           }
         },
         "description": "Thông tin phân trang của request."
@@ -20199,19 +21206,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -20219,6 +21213,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -20446,19 +21453,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -20466,6 +21460,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -20532,19 +21539,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -20552,6 +21546,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -20706,19 +21713,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -20726,6 +21720,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -20965,19 +21972,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -20985,6 +21979,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -21012,16 +22019,17 @@
               "OPEN",
               "CLOSE",
               "RELOAD",
-              "SUSPICIOUS"
+              "SUSPICIOUS",
+              "PAGE_VIEW"
             ],
-            "description": "`OPEN` mở, `CLOSE` đóng, `RELOAD` tải lại, `SUSPICIOUS` đáng ngờ."
+            "description": "`OPEN` mở, `CLOSE` đóng, `RELOAD` tải lại, `SUSPICIOUS` đáng ngờ, `PAGE_VIEW` xem trang."
           },
           "detail": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Ghi chú kèm sự kiện."
+            "description": "Ghi chú kèm sự kiện (ví dụ `p:3,4,5` với `PAGE_VIEW`)."
           },
           "ipAddress": {
             "type": [
@@ -21070,19 +22078,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -21090,6 +22085,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -21221,19 +22229,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -21241,6 +22236,19 @@
           "sort": {
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
+          },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
           },
           "empty": {
             "type": "boolean",
@@ -21259,11 +22267,12 @@
           "matchType": {
             "type": "string",
             "enum": [
+              "ID",
               "TOKEN",
               "URL",
               "PREFIX"
             ],
-            "description": "Cách khớp: `TOKEN` token đầy đủ, `URL` đường dẫn đọc, `PREFIX` tiền tố."
+            "description": "Cách khớp: `ID` UUID token, `TOKEN` token đầy đủ, `URL` đường dẫn đọc, `PREFIX` tiền tố."
           },
           "tokens": {
             "type": "array",
@@ -21375,19 +22384,6 @@
             "format": "int32",
             "description": "Số trang hiện tại, bắt đầu từ 0."
           },
-          "first": {
-            "type": "boolean",
-            "description": "Là trang đầu."
-          },
-          "last": {
-            "type": "boolean",
-            "description": "Là trang cuối."
-          },
-          "numberOfElements": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Số phần tử có trong trang này."
-          },
           "pageable": {
             "$ref": "#/components/schemas/PageableObject",
             "description": "Thông tin phân trang của request."
@@ -21396,219 +22392,25 @@
             "$ref": "#/components/schemas/SortObject",
             "description": "Thông tin sắp xếp đã áp dụng."
           },
+          "numberOfElements": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số phần tử có trong trang này."
+          },
+          "first": {
+            "type": "boolean",
+            "description": "Là trang đầu."
+          },
+          "last": {
+            "type": "boolean",
+            "description": "Là trang cuối."
+          },
           "empty": {
             "type": "boolean",
             "description": "Trang không có phần tử nào."
           }
         },
         "description": "Một trang kết quả `CanaryGroupSummary` theo định dạng phân trang của Spring."
-      },
-      "LeakAnalysisResponse": {
-        "type": "object",
-        "description": "Kết quả xếp hạng nghi vấn, nguyên văn từ ai-leak-predictor (snake_case).",
-        "required": [
-          "window",
-          "total_candidates_evaluated",
-          "model",
-          "summary",
-          "ranked_suspects"
-        ],
-        "properties": {
-          "window": {
-            "type": "object",
-            "required": [
-              "from",
-              "to",
-              "book_id"
-            ],
-            "properties": {
-              "from": {
-                "type": "string",
-                "format": "date-time",
-                "description": "Đầu cửa sổ (UTC)."
-              },
-              "to": {
-                "type": "string",
-                "format": "date-time",
-                "description": "Cuối cửa sổ (UTC)."
-              },
-              "book_id": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "uuid",
-                "description": "Sách được xét; `null` là mọi sách."
-              }
-            },
-            "description": "Cửa sổ dữ liệu đã xét."
-          },
-          "total_candidates_evaluated": {
-            "type": "integer",
-            "description": "Số người đọc trong phạm vi."
-          },
-          "model": {
-            "type": "string",
-            "description": "Model Gemini đã trả lời; không cần gọi AI (không ai trong phạm vi hoặc mọi người 0 điểm) thì là model cấu hình mặc định."
-          },
-          "summary": {
-            "type": "string",
-            "description": "Tóm tắt của AI."
-          },
-          "ranked_suspects": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LeakSuspect"
-            },
-            "description": "Người khớp trực tiếp trước, sau đó theo Re(w) giảm dần."
-          }
-        }
-      },
-      "LeakSuspect": {
-        "type": "object",
-        "required": [
-          "rank",
-          "direct_match",
-          "user_id",
-          "email",
-          "full_name",
-          "user_status",
-          "deterministic_score",
-          "raw_score",
-          "max_session_score",
-          "suspicious_session_count",
-          "score_risk_level",
-          "risk_level",
-          "confidence",
-          "ai_above_score",
-          "breakdown",
-          "context_points",
-          "raw_counts",
-          "capped_counts",
-          "detected_combinations",
-          "reasoning"
-        ],
-        "properties": {
-          "rank": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Thứ hạng, bắt đầu từ 1."
-          },
-          "direct_match": {
-            "type": "boolean",
-            "description": "Xác định từ mã trên ảnh rò, đứng đầu bất kể điểm."
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "ID (UUID) của người đọc."
-          },
-          "email": {
-            "type": "string",
-            "description": "Email người đọc."
-          },
-          "full_name": {
-            "type": "string",
-            "description": "Họ tên người đọc."
-          },
-          "user_status": {
-            "type": "string",
-            "description": "Trạng thái tài khoản người đọc."
-          },
-          "deterministic_score": {
-            "type": "number",
-            "description": "Re(w) quy về thang 0–100."
-          },
-          "raw_score": {
-            "type": "number",
-            "description": "Re(w) chưa quy đổi: tổng `breakdown` và `context_points`."
-          },
-          "max_session_score": {
-            "type": "number",
-            "description": "Điểm cao nhất của một phiên đọc."
-          },
-          "suspicious_session_count": {
-            "type": "integer",
-            "description": "Số phiên đọc có hành vi đáng ngờ."
-          },
-          "score_risk_level": {
-            "type": "string",
-            "enum": [
-              "LOW",
-              "MEDIUM",
-              "HIGH",
-              "CRITICAL"
-            ],
-            "description": "Mức rủi ro theo điểm, do code tính."
-          },
-          "risk_level": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "LOW",
-              "MEDIUM",
-              "HIGH",
-              "CRITICAL",
-              null
-            ],
-            "description": "Nhận định của AI; `null` khi AI không trả lời cho người này."
-          },
-          "confidence": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0,
-            "maximum": 1,
-            "description": "AI tự đánh giá, chưa hiệu chuẩn; không phải xác suất."
-          },
-          "ai_above_score": {
-            "type": "boolean",
-            "description": "AI đánh giá rủi ro cao hơn mức theo điểm."
-          },
-          "breakdown": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "number"
-            },
-            "description": "Điểm từng nhóm hành vi sau trần."
-          },
-          "context_points": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "number"
-            },
-            "description": "Điểm ngữ cảnh, ví dụ `multi-ip`."
-          },
-          "raw_counts": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "Số lần thực tế của từng nhóm."
-          },
-          "capped_counts": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "Số lần được tính sau trần."
-          },
-          "detected_combinations": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Các tổ hợp hành vi đáng ngờ phát hiện được."
-          },
-          "reasoning": {
-            "type": "string",
-            "description": "Giải thích của AI."
-          }
-        },
-        "description": "Một người đọc trong bảng xếp hạng nghi vấn rò rỉ."
       },
       "PageAlignment": {
         "type": "object",
@@ -21807,6 +22609,381 @@
           "canonicalImageUrl"
         ],
         "description": "Kết quả nhận diện trang của Page-Matching."
+      },
+      "LeakAnalysisResponse": {
+        "type": "object",
+        "description": "Kết quả xếp hạng nghi vấn, nguyên văn từ ai-leak-predictor (snake_case).",
+        "required": [
+          "window",
+          "total_candidates_evaluated",
+          "model",
+          "summary",
+          "consistency",
+          "image_signals",
+          "unavailable_evidence",
+          "ranked_suspects"
+        ],
+        "properties": {
+          "window": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "book_id"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Đầu cửa sổ (UTC)."
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Cuối cửa sổ (UTC)."
+              },
+              "book_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Sách được xét; `null` là mọi sách."
+              }
+            },
+            "description": "Cửa sổ dữ liệu đã xét."
+          },
+          "total_candidates_evaluated": {
+            "type": "integer",
+            "description": "Số người đọc trong phạm vi."
+          },
+          "model": {
+            "type": "string",
+            "description": "Model Gemini đã trả lời; không cần gọi AI (không ai trong phạm vi hoặc mọi người 0 điểm) thì là model cấu hình mặc định."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Tóm tắt của AI."
+          },
+          "consistency": {
+            "type": "string",
+            "enum": [
+              "none",
+              "consistent",
+              "review",
+              "conflict"
+            ],
+            "description": "Độ nhất quán giữa mã canary trên ảnh rò và người có điểm cao nhất: `none` không có mã, `consistent` khớp người điểm cao nhất, `review` / `conflict` có người khác điểm cao hơn."
+          },
+          "image_signals": {
+            "type": "object",
+            "description": "Tín hiệu ảnh rò do admin cung cấp.",
+            "required": [
+              "page_number",
+              "captured_at"
+            ],
+            "properties": {
+              "page_number": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Số trang trên ảnh rò; `null` nếu không nhập."
+              },
+              "captured_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Thời điểm chụp ảnh rò (UTC); `null` nếu không nhập."
+              }
+            }
+          },
+          "unavailable_evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableEvidence"
+            },
+            "description": "Các nguồn bằng chứng hệ thống chưa thu thập được dữ liệu để tính."
+          },
+          "ranked_suspects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeakSuspect"
+            },
+            "description": "Người khớp trực tiếp trước, sau đó theo Re(w) giảm dần."
+          }
+        }
+      },
+      "UnavailableEvidence": {
+        "type": "object",
+        "description": "Nguồn bằng chứng mà hệ thống chưa có dữ liệu để tính.",
+        "required": [
+          "kind",
+          "label",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Mã loại bằng chứng chưa khả dụng."
+          },
+          "label": {
+            "type": "string",
+            "description": "Tên nguồn bằng chứng."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Lý do chưa có dữ liệu."
+          }
+        }
+      },
+      "EvidenceItem": {
+        "type": "object",
+        "description": "Một mảnh bằng chứng có nhãn đóng góp vào `raw_score` của người đọc.",
+        "required": [
+          "kind",
+          "group",
+          "label",
+          "points",
+          "count",
+          "strength"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Loại bằng chứng (ví dụ `canary-match`, `behavior`, `multi-ip`)."
+          },
+          "group": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nhóm hành vi nếu thuộc nhóm tính điểm; `null` nếu không."
+          },
+          "label": {
+            "type": "string",
+            "description": "Mô tả ngắn bằng tiếng Việt."
+          },
+          "points": {
+            "type": "number",
+            "description": "Số điểm đóng góp vào `raw_score`."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Số lần ghi nhận."
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "very_strong",
+              "strong",
+              "medium",
+              "weak"
+            ],
+            "description": "Độ mạnh bằng chứng."
+          }
+        }
+      },
+      "LeakSuspect": {
+        "type": "object",
+        "required": [
+          "rank",
+          "direct_match",
+          "conflict_flag",
+          "user_id",
+          "email",
+          "full_name",
+          "user_status",
+          "deterministic_score",
+          "raw_score",
+          "max_session_score",
+          "suspicious_session_count",
+          "score_risk_level",
+          "risk_level",
+          "confidence",
+          "ai_above_score",
+          "breakdown",
+          "context_points",
+          "raw_counts",
+          "capped_counts",
+          "detected_combinations",
+          "reasoning",
+          "evidence",
+          "supporting_evidence",
+          "missing_evidence",
+          "conflicts",
+          "suggested_checks"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Thứ hạng, bắt đầu từ 1."
+          },
+          "direct_match": {
+            "type": "boolean",
+            "description": "Xác định từ mã trên ảnh rò, đứng đầu bất kể điểm."
+          },
+          "conflict_flag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "outscored_by_others",
+              "outscores_canary",
+              null
+            ],
+            "description": "Cờ mâu thuẫn với mã canary: `outscored_by_others` người khớp canary bị vượt điểm, `outscores_canary` người vượt điểm người khớp canary; `null` nếu không có."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID (UUID) của người đọc."
+          },
+          "email": {
+            "type": "string",
+            "description": "Email người đọc."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Họ tên người đọc."
+          },
+          "user_status": {
+            "type": "string",
+            "description": "Trạng thái tài khoản người đọc."
+          },
+          "deterministic_score": {
+            "type": "number",
+            "description": "Re(w) quy về thang 0–100."
+          },
+          "raw_score": {
+            "type": "number",
+            "description": "Re(w) chưa quy đổi: tổng `breakdown` và `context_points`."
+          },
+          "max_session_score": {
+            "type": "number",
+            "description": "Điểm cao nhất của một phiên đọc."
+          },
+          "suspicious_session_count": {
+            "type": "integer",
+            "description": "Số phiên đọc có hành vi đáng ngờ."
+          },
+          "score_risk_level": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "CRITICAL"
+            ],
+            "description": "Mức rủi ro theo điểm, do code tính."
+          },
+          "risk_level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "CRITICAL",
+              null
+            ],
+            "description": "Nhận định của AI; `null` khi AI không trả lời cho người này."
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "AI tự đánh giá, chưa hiệu chuẩn; không phải xác suất."
+          },
+          "ai_above_score": {
+            "type": "boolean",
+            "description": "AI đánh giá rủi ro cao hơn mức theo điểm."
+          },
+          "breakdown": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Điểm từng nhóm hành vi sau trần."
+          },
+          "context_points": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Điểm ngữ cảnh, ví dụ `multi-ip`."
+          },
+          "raw_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Số lần thực tế của từng nhóm."
+          },
+          "capped_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Số lần được tính sau trần."
+          },
+          "detected_combinations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Các tổ hợp hành vi đáng ngờ phát hiện được."
+          },
+          "reasoning": {
+            "type": "string",
+            "description": "Giải thích của AI."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "description": "Danh sách từng mảnh bằng chứng cấu thành `raw_score`."
+          },
+          "supporting_evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Bằng chứng ủng hộ nghi vấn (AI tổng hợp)."
+          },
+          "missing_evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Bằng chứng lẽ ra nên có nhưng chưa thấy (AI tổng hợp)."
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Mâu thuẫn giữa các nguồn bằng chứng (AI tổng hợp)."
+          },
+          "suggested_checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Gợi ý bước kiểm tra tiếp theo cho điều tra viên."
+          }
+        },
+        "description": "Một người đọc trong bảng xếp hạng nghi vấn rò rỉ."
       },
       "ApiError": {
         "type": "object",

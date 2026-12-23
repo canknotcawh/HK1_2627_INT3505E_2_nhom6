@@ -79,8 +79,13 @@ public class BookFileServiceImpl implements BookFileService {
 
         UUID fileId = UUID.randomUUID();
         String storageKey = "books/" + book.getId() + "/" + fileId + ".pdf";
+        // Phải flush sau khi archive để UPDATE status chạy trước INSERT bản ghi mới; nếu không,
+        // unique index uq_book_file_active_kind (book_id, kind) WHERE status = 'ACTIVE' sẽ báo lỗi 500.
         bookFileRepository.findByBookIdAndKindAndStatus(bookId, kind, BookFileStatus.ACTIVE)
-                .ifPresent(BookFile::archive);
+                .ifPresent(active -> {
+                    active.archive();
+                    bookFileRepository.flush();
+                });
 
         storageService.store(storageKey, content);
         BookFile saved = bookFileRepository.save(new BookFile(
